@@ -73,7 +73,6 @@
   .slot-count { position: absolute; top: 3px; right: 5px; font-size: 11px; font-weight: bold; color: #facc15; }
   .slot-key { position: absolute; top: 3px; left: 5px; font-size: 10px; color: #aaa; }
 
-  /* Modal de Construcción */
   #build-modal {
     display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
     z-index: 30; align-items: center; justify-content: center;
@@ -124,7 +123,6 @@
 
 <div id="toast">Mensaje</div>
 
-<!-- Modal Tienda de Construcción -->
 <div id="build-modal">
   <div class="modal-card">
     <div class="modal-header">
@@ -132,7 +130,7 @@
       <button class="btn btn-danger" onclick="closeBuildModal()">Cerrar ✖</button>
     </div>
     <p style="font-size:13px; color:#fcd34d; margin-bottom:12px;">
-      Desbloquea expansiones en tu Land para habilitar nuevos planos. Los edificios producen SOL cada hora.
+      Desbloquea cada expansión en orden para habilitar nuevos planos en tu tienda.
     </p>
     <div class="build-grid" id="build-list"></div>
   </div>
@@ -171,36 +169,37 @@ resize();
 
 const TILE = 48;
 
-// Catálogo de Edificios Generadores de SOL
 const BUILDINGS_CATALOG = [
-  { id: 'sunflower', name: 'Girasol Gigante', icon: '🌻', solPerHour: 10, reqSector: 'main', cost: { sol: 40, wood: 3, stone: 0 } },
-  { id: 'sawmill',   name: 'Aserradero',      icon: '🪚', solPerHour: 20, reqSector: 'north', cost: { sol: 70, wood: 8, stone: 3 } },
-  { id: 'market',    name: 'Puesto Mercado',  icon: '🏪', solPerHour: 30, reqSector: 'west',  cost: { sol: 90, wood: 8, stone: 5 } },
-  { id: 'quarry',    name: 'Mina de Cuarzo',  icon: '💎', solPerHour: 45, reqSector: 'east',  cost: { sol: 120, wood: 10, stone: 10 } },
-  { id: 'windmill',  name: 'Molino Viento',   icon: '🌬️', solPerHour: 65, reqSector: 'nw',    cost: { sol: 160, wood: 15, stone: 10 } },
-  { id: 'bakery',    name: 'Panadería',       icon: '🥖', solPerHour: 90, reqSector: 'ne',    cost: { sol: 220, wood: 18, stone: 15 } },
-  { id: 'greenhouse',name: 'Invernadero',     icon: '🏡', solPerHour: 120, reqSector: 'sw',   cost: { sol: 300, wood: 20, stone: 18 } },
-  { id: 'forge',     name: 'Herrería',        icon: '⚒️', solPerHour: 160, reqSector: 'se',   cost: { sol: 400, wood: 25, stone: 25 } },
-  { id: 'port',      name: 'Puerto Mercante', icon: '⛵', solPerHour: 220, reqSector: 'south',cost: { sol: 550, wood: 30, stone: 30 } }
+  { id: 'sunflower', name: 'Girasol Gigante', icon: '🌻', solPerHour: 10, reqSector: 'main',  cost: { sol: 40,  wood: 3,  stone: 0 } },
+  { id: 'sawmill',   name: 'Aserradero',      icon: '🪚', solPerHour: 20, reqSector: 'exp1',  cost: { sol: 70,  wood: 8,  stone: 3 } },
+  { id: 'market',    name: 'Puesto Mercado',  icon: '🏪', solPerHour: 30, reqSector: 'exp2',  cost: { sol: 90,  wood: 8,  stone: 5 } },
+  { id: 'quarry',    name: 'Mina de Cuarzo',  icon: '💎', solPerHour: 45, reqSector: 'exp3',  cost: { sol: 120, wood: 10, stone: 10 } },
+  { id: 'windmill',  name: 'Molino Viento',   icon: '🌬️', solPerHour: 65, reqSector: 'exp4',  cost: { sol: 160, wood: 15, stone: 10 } },
+  { id: 'bakery',    name: 'Panadería',       icon: '🥖', solPerHour: 90, reqSector: 'exp5',  cost: { sol: 220, wood: 18, stone: 15 } },
+  { id: 'greenhouse',name: 'Invernadero',     icon: '🏡', solPerHour: 120,reqSector: 'exp6',  cost: { sol: 300, wood: 20, stone: 18 } },
+  { id: 'forge',     name: 'Herrería',        icon: '⚒️', solPerHour: 160,reqSector: 'exp7',  cost: { sol: 400, wood: 25, stone: 25 } },
+  { id: 'port',      name: 'Puerto Mercante', icon: '⛵', solPerHour: 220,reqSector: 'exp8',  cost: { sol: 550, wood: 30, stone: 30 } }
 ];
 
-// Speck Central + 8 Expansiones
+// Orden secuencial (1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8)
+const EXPANSION_ORDER = ['exp1', 'exp2', 'exp3', 'exp4', 'exp5', 'exp6', 'exp7', 'exp8'];
+
 const SECTORS = {
-  main:  { x: 10, y: 7,  w: 6, h: 6, name: 'Speck Inicial' },
-  north: { x: 10, y: 3,  w: 6, h: 4, name: 'Claro del Bosque',  unlocks: 'Aserradero',      cost: { sol: 30, wood: 3, stone: 0 },  signX: 12, signY: 6 },
-  west:  { x: 5,  y: 7,  w: 5, h: 6, name: 'Valle Fértil',      unlocks: 'Puesto Mercado',  cost: { sol: 40, wood: 3, stone: 2 },  signX: 10, signY: 9 },
-  east:  { x: 16, y: 7,  w: 5, h: 6, name: 'Cantera Costera',   unlocks: 'Mina de Cuarzo',  cost: { sol: 50, wood: 4, stone: 3 },  signX: 15, signY: 9 },
-  nw:    { x: 5,  y: 3,  w: 5, h: 4, name: 'Pradera del Viento',unlocks: 'Molino Viento',   cost: { sol: 70, wood: 6, stone: 4 },  signX: 10, signY: 7 },
-  ne:    { x: 16, y: 3,  w: 5, h: 4, name: 'Colina del Horno',  unlocks: 'Panadería',       cost: { sol: 90, wood: 8, stone: 6 },  signX: 15, signY: 7 },
-  sw:    { x: 5,  y: 13, w: 5, h: 4, name: 'Jardín Botánico',   unlocks: 'Invernadero',     cost: { sol: 120, wood: 10, stone: 8 },signX: 10, signY: 12 },
-  se:    { x: 16, y: 13, w: 5, h: 4, name: 'Risco de Forja',    unlocks: 'Herrería',        cost: { sol: 150, wood: 12, stone: 12 },signX: 15, signY: 12 },
-  south: { x: 10, y: 13, w: 6, h: 4, name: 'Bahía Mercante',    unlocks: 'Puerto Mercante', cost: { sol: 200, wood: 15, stone: 15 },signX: 13, signY: 12 }
+  main: { x: 10, y: 7,  w: 6, h: 6, name: 'Speck Inicial' },
+  exp1: { x: 10, y: 3,  w: 6, h: 4, name: 'Expansión 1: Claro del Bosque',   unlocks: 'Aserradero',      cost: { sol: 30,  wood: 3,  stone: 0 },  signX: 12, signY: 6 },
+  exp2: { x: 16, y: 7,  w: 5, h: 6, name: 'Expansión 2: Cantera Costera',    unlocks: 'Puesto Mercado',  cost: { sol: 40,  wood: 3,  stone: 2 },  signX: 15, signY: 9 },
+  exp3: { x: 16, y: 3,  w: 5, h: 4, name: 'Expansión 3: Colina de Cuarzo',   unlocks: 'Mina de Cuarzo',  cost: { sol: 50,  wood: 4,  stone: 3 },  signX: 15, signY: 7 },
+  exp4: { x: 5,  y: 7,  w: 5, h: 6, name: 'Expansión 4: Valle Fértil',       unlocks: 'Molino Viento',   cost: { sol: 70,  wood: 6,  stone: 4 },  signX: 10, signY: 9 },
+  exp5: { x: 5,  y: 3,  w: 5, h: 4, name: 'Expansión 5: Pradera del Horno',  unlocks: 'Panadería',       cost: { sol: 90,  wood: 8,  stone: 6 },  signX: 10, signY: 7 },
+  exp6: { x: 5,  y: 13, w: 5, h: 4, name: 'Expansión 6: Jardín Botánico',    unlocks: 'Invernadero',     cost: { sol: 120, wood: 10, stone: 8 },  signX: 10, signY: 12 },
+  exp7: { x: 10, y: 13, w: 6, h: 4, name: 'Expansión 7: Risco de Forja',     unlocks: 'Herrería',        cost: { sol: 150, wood: 12, stone: 12 }, signX: 12, signY: 12 },
+  exp8: { x: 16, y: 13, w: 5, h: 4, name: 'Expansión 8: Bahía Mercante',     unlocks: 'Puerto Mercante', cost: { sol: 200, wood: 15, stone: 15 }, signX: 15, signY: 12 }
 };
 
 const ISLAND_LEVELS = [
-  { name: 'Islote Brisa', grass: '#4ade80', sand: '#fde047' },
-  { name: 'Prado Ámbar',  grass: '#a3e635', sand: '#fcd34d' },
-  { name: 'Costa Cuarzo', grass: '#34d399', sand: '#bae6fd' },
+  { name: 'Islote Brisa',    grass: '#4ade80', sand: '#fde047' },
+  { name: 'Prado Ámbar',     grass: '#a3e635', sand: '#fcd34d' },
+  { name: 'Costa Cuarzo',    grass: '#34d399', sand: '#bae6fd' },
   { name: 'Santuario Solar', grass: '#fde047', sand: '#fef9c3' }
 ];
 
@@ -217,8 +216,8 @@ const DEFAULT_STATE = {
   tutorialStep: 0,
   placingBuilding: null,
   unlockedSectors: {
-    main: true, north: false, west: false, east: false,
-    nw: false, ne: false, sw: false, se: false, south: false
+    main: true, exp1: false, exp2: false, exp3: false,
+    exp4: false, exp5: false, exp6: false, exp7: false, exp8: false
   },
   player: { x: 12 * TILE + 24, y: 10 * TILE + 24, dir: 'down', walkCycle: 0, actionAnim: 0 },
   objects: [
@@ -230,18 +229,18 @@ const DEFAULT_STATE = {
     { id: 'p3', type: 'plot', tx: 11, ty: 11, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
     { id: 'p4', type: 'plot', tx: 12, ty: 11, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
 
-    // Recursos en expansiones
-    { id: 'nt1', type: 'tree', tx: 11, ty: 4, hp: 3, maxHp: 3, regenAt: 0, sector: 'north' },
-    { id: 'nt2', type: 'tree', tx: 14, ty: 4, hp: 3, maxHp: 3, regenAt: 0, sector: 'north' },
-    { id: 'er1', type: 'rock', tx: 18, ty: 8, hp: 3, maxHp: 3, regenAt: 0, sector: 'east' },
-    { id: 'er2', type: 'rock', tx: 19, ty: 11, hp: 3, maxHp: 3, regenAt: 0, sector: 'east' },
-    { id: 'wp1', type: 'plot', tx: 7, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'west' },
-    { id: 'wp2', type: 'plot', tx: 8, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'west' },
-    { id: 'wp3', type: 'plot', tx: 7, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'west' },
-    { id: 'wp4', type: 'plot', tx: 8, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'west' }
+    // Recursos dentro de las expansiones
+    { id: 'e1_t1', type: 'tree', tx: 11, ty: 4, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp1' },
+    { id: 'e1_t2', type: 'tree', tx: 14, ty: 4, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp1' },
+    { id: 'e2_r1', type: 'rock', tx: 18, ty: 8, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp2' },
+    { id: 'e2_r2', type: 'rock', tx: 19, ty: 11, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp2' },
+    { id: 'e4_p1', type: 'plot', tx: 7, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' },
+    { id: 'e4_p2', type: 'plot', tx: 8, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' },
+    { id: 'e4_p3', type: 'plot', tx: 7, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' },
+    { id: 'e4_p4', type: 'plot', tx: 8, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' }
   ]
 };
-let state = JSON.parse(localStorage.getItem('pokifarm_v2')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+let state = JSON.parse(localStorage.getItem('pokifarm_v3')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
 let selectedSlot = 0;
 const keys = {};
 const mouse = { screenX: 0, screenY: 0, tx: -1, ty: -1 };
@@ -251,11 +250,11 @@ const TUTORIAL_STEPS = [
   "Equipa el Hacha (1) y haz CLIC en un árbol para conseguir madera.",
   "Equipa la Semilla (3) y haz CLIC en una parcela para sembrar.",
   "Equipa la Regadera (4) y haz CLIC en el brote (sin agua no crecerá).",
-  "¡Cosecha con la Mano (5), abre 'Construir Edificios' o compra expansiones!"
+  "¡Cosecha con la Mano (5), abre 'Construir Edificios' o desbloquea la Expansión 1!"
 ];
 
-function saveGame() { localStorage.setItem('pokifarm_v2', JSON.stringify(state)); }
-function resetGame() { localStorage.removeItem('pokifarm_v2'); location.reload(); }
+function saveGame() { localStorage.setItem('pokifarm_v3', JSON.stringify(state)); }
+function resetGame() { localStorage.removeItem('pokifarm_v3'); location.reload(); }
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -279,8 +278,13 @@ function advanceTutorial(stepCompleted) {
   }
 }
 
+// Devuelve únicamente la próxima expansión disponible (estilo Sunflower Land)
+function getNextExpansionKey() {
+  return EXPANSION_ORDER.find(k => !state.unlockedSectors[k]) || null;
+}
+
 function getUnlockedCount() {
-  return Object.entries(state.unlockedSectors).filter(([k, v]) => k !== 'main' && v).length;
+  return EXPANSION_ORDER.filter(k => state.unlockedSectors[k]).length;
 }
 
 function updateHUD() {
@@ -363,7 +367,6 @@ function evolveIsland() {
   if (state.sol < 300) return showToast("❌ Necesitas 300 SOL para evolucionar de isla");
   state.sol -= 300;
   state.islandLevel++;
-  // Reiniciar expansiones pero conservar edificios, recursos, SOL y POKI
   Object.keys(state.unlockedSectors).forEach(k => { state.unlockedSectors[k] = (k === 'main'); });
   showToast(`🌟 ¡Evolucionaste a ${ISLAND_LEVELS[state.islandLevel].name}! (+20% producción)`);
   updateHUD();
@@ -400,7 +403,7 @@ canvas.addEventListener('click', e => {
 
 function isTileInRange(tx, ty) {
   const dist = Math.hypot(state.player.x - (tx * TILE + 24), state.player.y - (ty * TILE + 24));
-  return dist <= TILE * 2.0;
+  return dist <= TILE * 2.1;
 }
 
 function getSectorAt(tx, ty) {
@@ -444,7 +447,7 @@ function isWalkable(px, py) {
 function interactAt(tx, ty) {
   state.player.actionAnim = 10;
 
-  // Modo colocación de edificio comprado
+  // Modo colocación de edificio
   if (state.placingBuilding) {
     if (!isTileFree(tx, ty)) return showToast("❌ Ese cuadro está ocupado o fuera de tu terreno");
     const secKey = getSectorAt(tx, ty);
@@ -467,16 +470,20 @@ function interactAt(tx, ty) {
     return;
   }
 
-  // 1. Revisar letrero de expansión
-  for (const [key, sec] of Object.entries(SECTORS)) {
-    if (!state.unlockedSectors[key] && tx === sec.signX && ty === sec.signY) {
-      if (!isTileInRange(tx, ty)) return showToast("👣 Acércate un poco más al cartel");
+  // 1. Revisar si hizo clic en el cartel o área de la PRÓXIMA expansión
+  const nextKey = getNextExpansionKey();
+  if (nextKey) {
+    const sec = SECTORS[nextKey];
+    const clickedSign = (tx === sec.signX && ty === sec.signY);
+    const clickedArea = (tx >= sec.x && tx < sec.x + sec.w && ty >= sec.y && ty < sec.y + sec.h);
+    if (clickedSign || clickedArea) {
+      if (!isTileInRange(sec.signX, sec.signY)) return showToast("👣 Acércate al cartel de VENTA");
       const c = sec.cost;
       if (state.sol >= c.sol && state.wood >= c.wood && state.stone >= c.stone) {
         state.sol -= c.sol;
         state.wood -= c.wood;
         state.stone -= c.stone;
-        state.unlockedSectors[key] = true;
+        state.unlockedSectors[nextKey] = true;
         showToast(`🎉 ¡Desbloqueaste ${sec.name} y el plano: ${sec.unlocks}!`);
         updateHUD();
         saveGame();
@@ -492,7 +499,6 @@ function interactAt(tx, ty) {
   if (!obj) return;
   if (!isTileInRange(tx, ty)) return showToast("👣 Acércate un poco más para interactuar");
 
-  // Recoger Soles generados por un edificio
   if (obj.type === 'building') {
     if (obj.storedSol >= 1) {
       const gained = Math.floor(obj.storedSol);
@@ -502,8 +508,7 @@ function interactAt(tx, ty) {
     } else {
       showToast(`⏳ ${obj.name}: Produciendo (${obj.solPerHour} SOL/h)...`);
     }
-  }
-  else if (obj.type === 'tree' && obj.hp > 0) {
+  } else if (obj.type === 'tree' && obj.hp > 0) {
     if (selectedSlot !== 0) return showToast("🪓 Equipa el Hacha (1) para talar");
     if (state.energy < 5) return showToast("⚡ Sin energía");
     state.energy -= 5;
@@ -514,8 +519,7 @@ function interactAt(tx, ty) {
       showToast("🪵 +3 de Madera");
       advanceTutorial(1);
     }
-  }
-  else if (obj.type === 'rock' && obj.hp > 0) {
+  } else if (obj.type === 'rock' && obj.hp > 0) {
     if (selectedSlot !== 1) return showToast("⛏️ Equipa el Pico (2) para picar");
     if (state.energy < 6) return showToast("⚡ Sin energía");
     state.energy -= 6;
@@ -525,8 +529,7 @@ function interactAt(tx, ty) {
       obj.regenAt = Date.now() + 25000;
       showToast("🪨 +3 de Piedra");
     }
-  }
-  else if (obj.type === 'plot') {
+  } else if (obj.type === 'plot') {
     if (obj.state === 'empty') {
       if (selectedSlot !== 2) return showToast("🌱 Equipa las Semillas (3)");
       if (state.seeds <= 0) return showToast("Sin semillas");
@@ -598,7 +601,6 @@ function update(dt) {
     if (obj.type === 'plot' && obj.state === 'planted' && obj.watered) {
       if (now - obj.plantedAt >= 6000) obj.state = 'ready';
     }
-    // Producción de SOL en edificios (acelerada x60 en prototipo para probar en segundos)
     if (obj.type === 'building') {
       const elapsedHours = ((now - obj.lastTick) / 3600000) * 60;
       obj.lastTick = now;
@@ -663,43 +665,68 @@ function draw() {
   ctx.save();
   ctx.translate(camX, camY);
 
-  // Sectores de la isla
+  // 1. Dibujar primero TODA la arena exterior de los sectores desbloqueados (para que se unifique sin bordes internos)
+  ctx.fillStyle = isl.sand;
   for (const [key, sec] of Object.entries(SECTORS)) {
-    const rx = sec.x * TILE, ry = sec.y * TILE, rw = sec.w * TILE, rh = sec.h * TILE;
-
     if (state.unlockedSectors[key]) {
-      ctx.fillStyle = isl.sand;
-      ctx.beginPath(); ctx.roundRect(rx - 6, ry - 6, rw + 12, rh + 12, 14); ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(sec.x * TILE - 7, sec.y * TILE - 7, sec.w * TILE + 14, sec.h * TILE + 14, 14);
+      ctx.fill();
+    }
+  }
 
-      ctx.fillStyle = isl.grass;
-      ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 8); ctx.fill();
+  // 2. Dibujar encima TODO el pasto de los sectores desbloqueados (se funden en una sola isla continua)
+  ctx.fillStyle = isl.grass;
+  for (const [key, sec] of Object.entries(SECTORS)) {
+    if (state.unlockedSectors[key]) {
+      ctx.fillRect(sec.x * TILE, sec.y * TILE, sec.w * TILE, sec.h * TILE);
+    }
+  }
 
-      ctx.strokeStyle = 'rgba(22, 101, 52, 0.14)';
-      ctx.lineWidth = 1;
+  // 3. Dibujar cuadrícula suave sobre el pasto unificado
+  ctx.strokeStyle = 'rgba(22, 101, 52, 0.14)';
+  ctx.lineWidth = 1;
+  for (const [key, sec] of Object.entries(SECTORS)) {
+    if (state.unlockedSectors[key]) {
       for (let x = sec.x; x < sec.x + sec.w; x++) {
         for (let y = sec.y; y < sec.y + sec.h; y++) {
           ctx.strokeRect(x * TILE, y * TILE, TILE, TILE);
         }
       }
-    } else {
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-      ctx.beginPath(); ctx.roundRect(rx + 4, ry + 4, rw - 8, rh - 8, 10); ctx.fill();
-      ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
-      ctx.strokeRect(rx + 4, ry + 4, rw - 8, rh - 8);
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`🔒 ${sec.name}`, rx + rw / 2, ry + rh / 2 - 4);
-      ctx.fillStyle = '#fde047';
-      ctx.font = '10px sans-serif';
-      ctx.fillText(`+${sec.unlocks}`, rx + rw / 2, ry + rh / 2 + 10);
     }
   }
 
-  // Objetos del mapa
+  // 4. Dibujar ÚNICAMENTE la próxima expansión disponible (estilo Sunflower Land)
+  const nextKey = getNextExpansionKey();
+  if (nextKey) {
+    const sec = SECTORS[nextKey];
+    const rx = sec.x * TILE, ry = sec.y * TILE, rw = sec.w * TILE, rh = sec.h * TILE;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+    ctx.beginPath(); ctx.roundRect(rx + 2, ry + 2, rw - 4, rh - 4, 10); ctx.fill();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(rx + 2, ry + 2, rw - 4, rh - 4);
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`🔒 ${sec.name}`, rx + rw / 2, ry + rh / 2 - 6);
+    ctx.fillStyle = '#fde047';
+    ctx.font = '11px sans-serif';
+    ctx.fillText(`Desbloquea: ${sec.unlocks}`, rx + rw / 2, ry + rh / 2 + 10);
+
+    // Cartel de VENTA de la próxima expansión
+    const sx = sec.signX * TILE, sy = sec.signY * TILE;
+    ctx.fillStyle = '#b45309'; ctx.fillRect(sx + 8, sy + 10, 32, 20);
+    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.5; ctx.strokeRect(sx + 8, sy + 10, 32, 20);
+    ctx.fillStyle = '#fef08a'; ctx.font = 'bold 9px sans-serif';
+    ctx.fillText('VENTA', sx + 24, sy + 23);
+  }
+
+  // 5. Objetos del mapa
   for (const obj of state.objects) {
     if (!state.unlockedSectors[obj.sector]) continue;
     const ox = obj.tx * TILE, oy = obj.ty * TILE;
@@ -718,7 +745,6 @@ function draw() {
       ctx.font = '24px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(obj.icon, ox + 24, oy + 32);
 
-      // Sol flotante estilo PvZ listo para recoger
       if (obj.storedSol >= 1) {
         const bounce = Math.sin(Date.now() / 250) * 4;
         ctx.font = '18px sans-serif';
@@ -756,17 +782,7 @@ function draw() {
     }
   }
 
-  // Carteles de VENTA
-  for (const [key, sec] of Object.entries(SECTORS)) {
-    if (!state.unlockedSectors[key]) {
-      const sx = sec.signX * TILE, sy = sec.signY * TILE;
-      ctx.fillStyle = '#b45309'; ctx.fillRect(sx + 10, sy + 10, 28, 20);
-      ctx.fillStyle = '#fef08a'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('VENTA', sx + 24, sy + 23);
-    }
-  }
-
-  // Cuadro indicador del cursor
+  // 6. Cuadro indicador del cursor
   if (mouse.tx >= 0 && mouse.ty >= 0) {
     const valid = state.placingBuilding ? isTileFree(mouse.tx, mouse.ty) : isTileInRange(mouse.tx, mouse.ty);
     ctx.strokeStyle = valid ? 'rgba(255, 255, 255, 0.85)' : 'rgba(248, 113, 113, 0.5)';
@@ -792,6 +808,7 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
 
 
 
