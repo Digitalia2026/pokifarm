@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PokiFarm - Prototipo Fase 1: La Land</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #0f2942;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #fff;
+    overflow: hidden;
+    height: 100vh;
+  }
+  #hud-top {
+    position: fixed; top: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 10;
+  }
+  .panel {
+    background: rgba(34, 24, 16, 0.92);
+    border: 3px solid #8c5828;
+    border-radius: 12px;
+    padding: 10px 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    pointer-events: auto;
+  }
+  .stats { display: flex; gap: 16px; font-weight: bold; font-size: 15px; }
+  .stat-item { display: flex; align-items: center; gap: 6px; }
+  .energy-bar {
+    width: 110px; height: 14px; background: #333;
+    border-radius: 7px; overflow: hidden; border: 1px solid #000;
+  }
+  .energy-fill {
+    height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981);
+    width: 100%; transition: width 0.2s;
+  }
+  #tutorial-box {
+    max-width: 440px; text-align: center;
+    background: rgba(25, 42, 30, 0.95);
+    border: 3px solid #4ade80;
+  }
+  #tutorial-title { font-size: 13px; color: #86efac; text-transform: uppercase; letter-spacing: 1px; }
+  #tutorial-text { font-size: 15px; margin-top: 4px; font-weight: 600; }
+  #hud-bottom {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; z-index: 10;
+  }
+  .slot {
+    width: 64px; height: 64px;
+    background: rgba(45, 31, 20, 0.92);
+    border: 3px solid #784b22;
+    border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; position: relative; transition: transform 0.1s;
+  }
+  .slot.active { border-color: #facc15; transform: translateY(-6px); background: rgba(75, 52, 33, 0.98); }
+  .slot-icon { font-size: 24px; }
+  .slot-name { font-size: 10px; margin-top: 2px; color: #e5d3b3; }
+  .slot-count { position: absolute; top: 3px; right: 5px; font-size: 11px; font-weight: bold; color: #facc15; }
+  .slot-key { position: absolute; top: 3px; left: 5px; font-size: 10px; color: #aaa; }
+  #toast {
+    position: fixed; top: 85px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.85); padding: 8px 18px; border-radius: 20px;
+    font-size: 14px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 20;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+
+<div id="hud-top">
+  <div class="panel stats">
+    <div class="stat-item">🪙 <span id="ui-gold">50</span></div>
+    <div class="stat-item">🪵 <span id="ui-wood">0</span></div>
+    <div class="stat-item">🪨 <span id="ui-stone">0</span></div>
+    <div class="stat-item">🌾 <span id="ui-wheat">0</span></div>
+    <div class="stat-item">⚡ <div class="energy-bar"><div id="ui-energy" class="energy-fill"></div></div></div>
+  </div>
+
+  <div id="tutorial-box" class="panel">
+    <div id="tutorial-title">📖 Tutorial Guiado (Paso 1/5)</div>
+    <div id="tutorial-text">Usa las teclas W, A, S, D para caminar por tu isla.</div>
+  </div>
+
+  <div class="panel" style="font-size: 13px;">
+    <div><b>Controles:</b></div>
+    <div>WASD: Moverse | 1-5: Herramienta</div>
+    <div>ESPACIO / Clic: Usar / Interactuar</div>
+    <button onclick="resetGame()" style="margin-top:6px; padding:4px 8px; background:#991b1b; color:#fff; border:none; border-radius:6px; cursor:pointer; font-size:11px;">Reiniciar Isla</button>
+  </div>
+</div>
+
+<div id="toast">Mensaje</div>
+
+<div id="hud-bottom">
+  <div class="slot active" onclick="selectSlot(0)" id="slot-0">
+    <span class="slot-key">1</span><span class="slot-icon">🪓</span><span class="slot-name">Hacha</span>
+  </div>
+  <div class="slot" onclick="selectSlot(1)" id="slot-1">
+    <span class="slot-key">2</span><span class="slot-icon">⛏️</span><span class="slot-name">Pico</span>
+  </div>
+  <div class="slot" onclick="selectSlot(2)" id="slot-2">
+    <span class="slot-key">3</span><span class="slot-icon">🌱</span><span class="slot-name">Semilla</span>
+    <span class="slot-count" id="ui-seeds">5</span>
+  </div>
+  <div class="slot" onclick="selectSlot(3)" id="slot-3">
+    <span class="slot-key">4</span><span class="slot-icon">💧</span><span class="slot-name">Regadera</span>
+  </div>
+  <div class="slot" onclick="selectSlot(4)" id="slot-4">
+    <span class="slot-key">5</span><span class="slot-icon">✋</span><span class="slot-name">Mano</span>
+  </div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const TILE = 48;
+const MAP_W = 24;
+const MAP_H = 18;
+
+const DEFAULT_STATE = {
+  gold: 50,
+  wood: 0,
+  stone: 0,
+  wheat: 0,
+  seeds: 5,
+  energy: 100,
+  maxEnergy: 100,
+  tutorialStep: 0,
+  unlockedSectors: {
+    main: true,
+    north: false,
+    east: false,
+    west: false
+  },
+  player: {
+    x: 11 * TILE + 24,
+    y: 9 * TILE + 24,
+    dir: 'down',
+    walkCycle: 0,
+    actionAnim: 0
+  },
+  objects: [
+    { id: 'cabin', type: 'cabin', tx: 10, ty: 5, w: 3, h: 2, sector: 'main' },
+    { id: 'dock', type: 'dock', tx: 11, ty: 13, w: 2, h: 2, sector: 'main' },
+    { id: 't1', type: 'tree', tx: 8, ty: 6, hp: 3, maxHp: 3, regenAt: 0, sector: 'main' },
+    { id: 't2', type: 'tree', tx: 14, ty: 7, hp: 3, maxHp: 3, regenAt: 0, sector: 'main' },
+    { id: 'r1', type: 'rock', tx: 14, ty: 10, hp: 3, maxHp: 3, regenAt: 0, sector: 'main' },
+    { id: 'p1', type: 'plot', tx: 9, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
+    { id: 'p2', type: 'plot', tx: 10, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
+    { id: 'p3', type: 'plot', tx: 9, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
+    { id: 'p4', type: 'plot', tx: 10, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
+
+    { id: 'nt1', type: 'tree', tx: 9, ty: 2, hp: 3, maxHp: 3, regenAt: 0, sector: 'north' },
+    { id: 'nt2', type: 'tree', tx: 11, ty: 2, hp: 3, maxHp: 3, regenAt: 0, sector: 'north' },
+    { id: 'nt3', type: 'tree', tx: 13, ty: 2, hp: 3, maxHp: 3, regenAt: 0, sector: 'north' },
+
+    { id: 'er1', type: 'rock', tx: 17, ty: 7, hp: 3, maxHp: 3, regenAt: 0, sector: 'east' },
+    { id: 'er2', type: 'rock', tx: 18, ty: 9, hp: 3, maxHp: 3, regenAt: 0, sector: 'east' },
+    { id: 'er3', type: 'rock', tx: 17, ty: 11, hp: 3, maxHp: 3, regenAt: 0, sector: 'east' },
+
+    { id: 'wp1', type: 'plot', tx: 5, ty: 8, state: 'empty', plantedAt: 0, watered: false, sector: 'west' },
+    { id: 'wp2', type: 'plot', tx: 6, ty: 8, state: 'empty', plantedAt: 0, watered: false, sector: 'west' },
+    { id: 'wp3', type: 'plot', tx: 5, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'west' },
+    { id: 'wp4', type: 'plot', tx: 6, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'west' }
+  ]
+};
+
+const SECTORS = {
+  main:  { x: 8,  y: 5, w: 8, h: 8, name: 'Isla Central' },
+  north: { x: 8,  y: 1, w: 8, h: 4, name: 'Claro del Bosque', cost: { gold: 30, wood: 6, stone: 0 }, signX: 11, signY: 4 },
+  east:  { x: 16, y: 6, w: 4, h: 7, name: 'Cantera Costera',  cost: { gold: 40, wood: 6, stone: 3 }, signX: 16, signY: 9 },
+  west:  { x: 4,  y: 6, w: 4, h: 7, name: 'Valle Fértil',     cost: { gold: 50, wood: 9, stone: 6 }, signX: 7,  signY: 9 }
+};
+
+let state = JSON.parse(localStorage.getItem('pokifarm_v1')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+let selectedSlot = 0;
+const keys = {};
+
+const TUTORIAL_STEPS = [
+  "Usa las teclas W, A, S, D para caminar por tu isla.",
+  "Equipa el Hacha (tecla 1), acércate a un árbol y presiona ESPACIO para talarlo.",
+  "Equipa la Semilla (tecla 3), párate sobre una parcela de tierra y presiona ESPACIO.",
+  "Equipa la Regadera (tecla 4) y riega tu cultivo para acelerar el crecimiento.",
+  "¡Espera unos segundos a que brille y coséchalo con la Mano (tecla 5)! Luego explora las expansiones."
+];
+
+function saveGame() { localStorage.setItem('pokifarm_v1', JSON.stringify(state)); }
+function resetGame() { localStorage.removeItem('pokifarm_v1'); location.reload(); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = 1;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.opacity = 0; }, 2400);
+}
+
+function selectSlot(idx) {
+  selectedSlot = idx;
+  document.querySelectorAll('.slot').forEach((el, i) => el.classList.toggle('active', i === idx));
+}
+
+function advanceTutorial(stepCompleted) {
+  if (state.tutorialStep === stepCompleted && state.tutorialStep < TUTORIAL_STEPS.length - 1) {
+    state.tutorialStep++;
+    updateHUD();
+    saveGame();
+  }
+}
+
+function updateHUD() {
+  document.getElementById('ui-gold').textContent = state.gold;
+  document.getElementById('ui-wood').textContent = state.wood;
+  document.getElementById('ui-stone').textContent = state.stone;
+  document.getElementById('ui-wheat').textContent = state.wheat;
+  document.getElementById('ui-seeds').textContent = state.seeds;
+  document.getElementById('ui-energy').style.width = `${(state.energy / state.maxEnergy) * 100}%`;
+  const step = state.tutorialStep;
+  document.getElementById('tutorial-title').textContent = `📖 Tutorial Guiado (Paso ${step + 1}/${TUTORIAL_STEPS.length})`;
+  document.getElementById('tutorial-text').textContent = TUTORIAL_STEPS[step];
+}
+window.addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (['1','2','3','4','5'].includes(e.key)) selectSlot(parseInt(e.key) - 1);
+  if (e.code === 'Space') { e.preventDefault(); interact(); }
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+canvas.addEventListener('click', () => interact());
+
+function isWalkable(px, py) {
+  const tx = Math.floor(px / TILE);
+  const ty = Math.floor(py / TILE);
+  let onLand = false;
+
+  for (const [key, sec] of Object.entries(SECTORS)) {
+    if (state.unlockedSectors[key]) {
+      if (tx >= sec.x && tx < sec.x + sec.w && ty >= sec.y && ty < sec.y + sec.h) {
+        onLand = true;
+        break;
+      }
+    }
+  }
+  if (tx >= 11 && tx <= 12 && ty >= 13 && ty <= 14) onLand = true;
+  if (!onLand) return false;
+
+  for (const obj of state.objects) {
+    if (!state.unlockedSectors[obj.sector]) continue;
+    if (obj.type === 'cabin') {
+      if (tx >= obj.tx && tx < obj.tx + obj.w && ty >= obj.ty && ty < obj.ty + obj.h) return false;
+    }
+    if ((obj.type === 'tree' || obj.type === 'rock') && obj.hp > 0) {
+      if (tx === obj.tx && ty === obj.ty) return false;
+    }
+  }
+  return true;
+}
+
+function getTargetTile() {
+  const p = state.player;
+  let ox = 0, oy = 0;
+  if (p.dir === 'up') oy = -32;
+  if (p.dir === 'down') oy = 32;
+  if (p.dir === 'left') ox = -32;
+  if (p.dir === 'right') ox = 32;
+  return {
+    tx: Math.floor((p.x + ox) / TILE),
+    ty: Math.floor((p.y + oy) / TILE),
+    selfTx: Math.floor(p.x / TILE),
+    selfTy: Math.floor(p.y / TILE)
+  };
+}
+
+function interact() {
+  state.player.actionAnim = 10;
+  const { tx, ty, selfTx, selfTy } = getTargetTile();
+
+  for (const [key, sec] of Object.entries(SECTORS)) {
+    if (!state.unlockedSectors[key]) {
+      if ((tx === sec.signX && ty === sec.signY) || (selfTx === sec.signX && selfTy === sec.signY)) {
+        const c = sec.cost;
+        if (state.gold >= c.gold && state.wood >= c.wood && state.stone >= c.stone) {
+          state.gold -= c.gold;
+          state.wood -= c.wood;
+          state.stone -= c.stone;
+          state.unlockedSectors[key] = true;
+          showToast(`🎉 ¡Has desbloqueado ${sec.name}!`);
+          updateHUD();
+          saveGame();
+        } else {
+          showToast(`🔒 ${sec.name}: Necesitas ${c.gold} Oro, ${c.wood} Madera, ${c.stone} Piedra`);
+        }
+        return;
+      }
+    }
+  }
+
+  if ((tx >= 11 && tx <= 12 && ty >= 13) || (selfTx >= 11 && selfTx <= 12 && selfTy >= 13)) {
+    showToast("⛵ Muelle hacia Terraville (Próximamente en la Fase 2)");
+    return;
+  }
+
+  const obj = state.objects.find(o =>
+    state.unlockedSectors[o.sector] &&
+    ((o.tx === tx && o.ty === ty) || (o.tx === selfTx && o.ty === selfTy))
+  );
+  if (!obj) return;
+
+  if (obj.type === 'tree' && obj.hp > 0) {
+    if (selectedSlot !== 0) return showToast("🪓 Equipa el Hacha (1) para talar");
+    if (state.energy < 5) return showToast("⚡ Sin energía suficiente");
+    state.energy -= 5;
+    obj.hp--;
+    showToast(`🪓 ¡Golpe al árbol! (${obj.hp}/${obj.maxHp})`);
+    if (obj.hp === 0) {
+      state.wood += 3;
+      obj.regenAt = Date.now() + 20000;
+      showToast("🪵 +3 de Madera obtenida");
+      advanceTutorial(1);
+    }
+  } else if (obj.type === 'rock' && obj.hp > 0) {
+    if (selectedSlot !== 1) return showToast("⛏️ Equipa el Pico (2) para picar");
+    if (state.energy < 6) return showToast("⚡ Sin energía suficiente");
+    state.energy -= 6;
+    obj.hp--;
+    showToast(`⛏️ ¡Golpe a la roca! (${obj.hp}/${obj.maxHp})`);
+    if (obj.hp === 0) {
+      state.stone += 3;
+      obj.regenAt = Date.now() + 25000;
+      showToast("🪨 +3 de Piedra obtenida");
+    }
+  } else if (obj.type === 'plot') {
+    if (obj.state === 'empty') {
+      if (selectedSlot !== 2) return showToast("🌱 Equipa las Semillas (3) para sembrar");
+      if (state.seeds <= 0) return showToast("No tienes semillas");
+      state.seeds--;
+      obj.state = 'planted';
+      obj.plantedAt = Date.now();
+      obj.watered = false;
+      showToast("🌱 Semilla de Trigo plantada");
+      advanceTutorial(2);
+    } else if (obj.state === 'planted' && !obj.watered) {
+      if (selectedSlot !== 3) return showToast("💧 Equipa la Regadera (4) para regar");
+      obj.watered = true;
+      obj.plantedAt -= 3000;
+      showToast("💧 ¡Cultivo regado! Crecerá más rápido");
+      advanceTutorial(3);
+    } else if (obj.state === 'ready') {
+      if (selectedSlot !== 4) return showToast("✋ Equipa la Mano (5) para cosechar");
+      obj.state = 'empty';
+      obj.watered = false;
+      state.wheat += 1;
+      state.gold += 10;
+      state.seeds += 1;
+      showToast("🌾 ¡Trigo cosechado! +10 Oro y +1 Semilla");
+      advanceTutorial(4);
+    } else {
+      showToast("⏳ El cultivo aún está creciendo...");
+    }
+  }
+
+  updateHUD();
+  saveGame();
+}
+
+function update(dt) {
+  const p = state.player;
+  const speed = 170 * dt;
+  let dx = 0, dy = 0;
+
+  if (keys['w'] || keys['arrowup'])    { dy -= 1; p.dir = 'up'; }
+  if (keys['s'] || keys['arrowdown'])  { dy += 1; p.dir = 'down'; }
+  if (keys['a'] || keys['arrowleft'])  { dx -= 1; p.dir = 'left'; }
+  if (keys['d'] || keys['arrowright']) { dx += 1; p.dir = 'right'; }
+
+  if (dx !== 0 || dy !== 0) {
+    const len = Math.hypot(dx, dy);
+    dx = (dx / len) * speed;
+    dy = (dy / len) * speed;
+    if (isWalkable(p.x + dx, p.y)) p.x += dx;
+    if (isWalkable(p.x, p.y + dy)) p.y += dy;
+    p.walkCycle += dt * 12;
+    advanceTutorial(0);
+  } else {
+    p.walkCycle = 0;
+  }
+
+  if (p.actionAnim > 0) p.actionAnim--;
+
+  if (state.energy < state.maxEnergy) {
+    state.energy = Math.min(state.maxEnergy, state.energy + dt * 2.5);
+    document.getElementById('ui-energy').style.width = `${(state.energy / state.maxEnergy) * 100}%`;
+  }
+
+  const now = Date.now();
+  for (const obj of state.objects) {
+    if ((obj.type === 'tree' || obj.type === 'rock') && obj.hp === 0 && now >= obj.regenAt) {
+      obj.hp = obj.maxHp;
+    }
+    if (obj.type === 'plot' && obj.state === 'planted') {
+      const growTime = obj.watered ? 6000 : 10000;
+      if (now - obj.plantedAt >= growTime) obj.state = 'ready';
+    }
+  }
+}
+function drawPlayer(p) {
+  const swing = Math.sin(p.walkCycle) * 5;
+  const punch = p.actionAnim > 0 ? Math.sin(p.actionAnim * 0.6) * 8 : 0;
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(0, 14, 12, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#4a2c11';
+  ctx.beginPath();
+  ctx.arc(-5, 11 + swing * 0.6, 4.5, 0, Math.PI * 2);
+  ctx.arc(5, 11 - swing * 0.6, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#2563eb';
+  ctx.beginPath();
+  ctx.roundRect(-9, -4, 18, 15, 5);
+  ctx.fill();
+  ctx.strokeStyle = '#1e3a8a';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#fcd34d';
+  const handOffsetY = p.dir === 'up' ? -punch : (p.dir === 'down' ? punch : 0);
+  const handOffsetX = p.dir === 'left' ? -punch : (p.dir === 'right' ? punch : 0);
+  ctx.beginPath();
+  ctx.arc(-11 + handOffsetX, 3 - swing * 0.7 + handOffsetY, 4, 0, Math.PI * 2);
+  ctx.arc(11 + handOffsetX, 3 + swing * 0.7 + handOffsetY, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath();
+  ctx.arc(0, -13, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#92400e';
+  ctx.stroke();
+
+  ctx.fillStyle = '#d97706';
+  ctx.beginPath();
+  ctx.ellipse(0, -20, 14, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, -21, 8, Math.PI, 0);
+  ctx.fill();
+
+  if (p.dir !== 'up') {
+    const eyeShiftX = p.dir === 'left' ? -3 : (p.dir === 'right' ? 3 : 0);
+    ctx.fillStyle = '#1f2937';
+    ctx.beginPath();
+    ctx.arc(-3.5 + eyeShiftX, -13, 1.8, 0, Math.PI * 2);
+    ctx.arc(3.5 + eyeShiftX, -13, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(eyeShiftX, -10, 2.5, 0, Math.PI);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function draw() {
+  ctx.fillStyle = '#0ea5e9';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const camX = Math.floor(canvas.width / 2 - state.player.x);
+  const camY = Math.floor(canvas.height / 2 - state.player.y);
+
+  ctx.save();
+  ctx.translate(camX, camY);
+
+  const wave = Math.sin(Date.now() / 600) * 4;
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 2;
+  for (let gx = 0; gx < MAP_W; gx += 2) {
+    for (let gy = 0; gy < MAP_H; gy += 2) {
+      ctx.beginPath();
+      ctx.moveTo(gx * TILE + 10 + wave, gy * TILE + 20);
+      ctx.lineTo(gx * TILE + 28 + wave, gy * TILE + 20);
+      ctx.stroke();
+    }
+  }
+
+  for (const [key, sec] of Object.entries(SECTORS)) {
+    const rx = sec.x * TILE, ry = sec.y * TILE, rw = sec.w * TILE, rh = sec.h * TILE;
+
+    if (state.unlockedSectors[key]) {
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.roundRect(rx - 8, ry - 8, rw + 16, rh + 16, 16);
+      ctx.fill();
+
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, rw, rh, 10);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(22, 101, 52, 0.15)';
+      ctx.lineWidth = 1;
+      for (let x = sec.x; x < sec.x + sec.w; x++) {
+        for (let y = sec.y; y < sec.y + sec.h; y++) {
+          ctx.strokeRect(x * TILE, y * TILE, TILE, TILE);
+        }
+      }
+    } else {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.beginPath();
+      ctx.roundRect(rx + 4, ry + 4, rw - 8, rh - 8, 12);
+      ctx.fill();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.strokeRect(rx + 4, ry + 4, rw - 8, rh - 8);
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`🔒 ${sec.name}`, rx + rw / 2, ry + rh / 2);
+    }
+  }
+
+  for (const obj of state.objects) {
+    if (!state.unlockedSectors[obj.sector]) continue;
+    const ox = obj.tx * TILE, oy = obj.ty * TILE;
+
+    if (obj.type === 'cabin') {
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(ox + 6, oy + 18, obj.w * TILE - 12, obj.h * TILE - 22);
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(ox, oy + 22);
+      ctx.lineTo(ox + (obj.w * TILE) / 2, oy - 6);
+      ctx.lineTo(ox + obj.w * TILE, oy + 22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(ox + (obj.w * TILE) / 2 - 10, oy + obj.h * TILE - 28, 20, 24);
+    } else if (obj.type === 'dock') {
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(ox + 8, oy, obj.w * TILE - 16, obj.h * TILE - 8);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⛵ Terraville', ox + TILE, oy + 36);
+    } else if (obj.type === 'plot') {
+      ctx.fillStyle = obj.watered ? '#5c3a21' : '#855834';
+      ctx.beginPath();
+      ctx.roundRect(ox + 4, oy + 4, TILE - 8, TILE - 8, 6);
+      ctx.fill();
+
+      if (obj.state === 'planted') {
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(ox + 24, oy + 24, 8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (obj.state === 'ready') {
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(ox + 10, oy + 10, TILE - 20, TILE - 20);
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🌾', ox + 24, oy + 32);
+      }
+    } else if (obj.type === 'tree') {
+      if (obj.hp > 0) {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(ox + 18, oy + 24, 12, 18);
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(ox + 24, oy + 18, 18, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath();
+        ctx.arc(ox + 24, oy + 30, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (obj.type === 'rock') {
+      if (obj.hp > 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath();
+        ctx.arc(ox + 24, oy + 26, 16, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.arc(ox + 24, oy + 30, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  for (const [key, sec] of Object.entries(SECTORS)) {
+    if (!state.unlockedSectors[key]) {
+      const sx = sec.signX * TILE, sy = sec.signY * TILE;
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(sx + 10, sy + 10, 28, 20);
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('VENTA', sx + 24, sy + 24);
+    }
+  }
+
+  const { tx, ty } = getTargetTile();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(tx * TILE + 2, ty * TILE + 2, TILE - 4, TILE - 4);
+
+  drawPlayer(state.player);
+  ctx.restore();
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.1);
+  lastTime = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+updateHUD();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
