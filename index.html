@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8" />
@@ -65,7 +65,7 @@
     background: rgba(0,0,0,0.85); padding: 8px 18px; border-radius: 20px;
     font-size: 14px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 20;
   }
-  canvas { display: block; width: 100%; height: 100%; }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -87,7 +87,7 @@
   <div class="panel" style="font-size: 13px;">
     <div><b>Controles:</b></div>
     <div>WASD: Moverse | 1-5: Herramienta</div>
-    <div>ESPACIO / Clic: Usar / Interactuar</div>
+    <div>Clic: Usar herramienta / Interactuar</div>
     <button onclick="resetGame()" style="margin-top:6px; padding:4px 8px; background:#991b1b; color:#fff; border:none; border-radius:6px; cursor:pointer; font-size:11px;">Reiniciar Isla</button>
   </div>
 </div>
@@ -187,13 +187,14 @@ const SECTORS = {
 let state = JSON.parse(localStorage.getItem('pokifarm_v1')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
 let selectedSlot = 0;
 const keys = {};
+const mouse = { screenX: 0, screenY: 0, tx: -1, ty: -1 };
 
 const TUTORIAL_STEPS = [
   "Usa las teclas W, A, S, D para caminar por tu isla.",
-  "Equipa el Hacha (tecla 1), acércate a un árbol y presiona ESPACIO para talarlo.",
-  "Equipa la Semilla (tecla 3), párate sobre una parcela de tierra y presiona ESPACIO.",
-  "Equipa la Regadera (tecla 4) y riega tu cultivo para acelerar el crecimiento.",
-  "¡Espera unos segundos a que brille y coséchalo con la Mano (tecla 5)! Luego explora las expansiones."
+  "Equipa el Hacha (1), acércate a un árbol y haz CLIC sobre él para talarlo.",
+  "Equipa la Semilla (3), acércate a una parcela y haz CLIC para sembrar.",
+  "Equipa la Regadera (4) y haz CLIC en tu cultivo (sin agua no crecerá).",
+  "¡Espera unos segundos a que brille y haz CLIC con la Mano (5) para cosechar!"
 ];
 
 function saveGame() { localStorage.setItem('pokifarm_v1', JSON.stringify(state)); }
@@ -234,10 +235,49 @@ function updateHUD() {
 window.addEventListener('keydown', e => {
   keys[e.key.toLowerCase()] = true;
   if (['1','2','3','4','5'].includes(e.key)) selectSlot(parseInt(e.key) - 1);
-  if (e.code === 'Space') { e.preventDefault(); interact(); }
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-canvas.addEventListener('click', () => interact());
+
+function updateMouseTile() {
+  const camX = Math.floor(canvas.width / 2 - state.player.x);
+  const camY = Math.floor(canvas.height / 2 - state.player.y);
+  const worldX = mouse.screenX - camX;
+  const worldY = mouse.screenY - camY;
+  mouse.tx = Math.floor(worldX / TILE);
+  mouse.ty = Math.floor(worldY / TILE);
+}
+
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.screenX = e.clientX - rect.left;
+  mouse.screenY = e.clientY - rect.top;
+  updateMouseTile();
+});
+
+canvas.addEventListener('click', e => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.screenX = e.clientX - rect.left;
+  mouse.screenY = e.clientY - rect.top;
+  updateMouseTile();
+  interactAt(mouse.tx, mouse.ty);
+});
+
+function isTileInRange(tx, ty) {
+  const tileCenterX = tx * TILE + TILE / 2;
+  const tileCenterY = ty * TILE + TILE / 2;
+  const dist = Math.hypot(state.player.x - tileCenterX, state.player.y - tileCenterY);
+  return dist <= TILE * 1.9; // Permite interactuar estando al lado o a un paso sin pisar el cuadro
+}
+
+function faceTile(tx, ty) {
+  const dx = (tx * TILE + TILE / 2) - state.player.x;
+  const dy = (ty * TILE + TILE / 2) - state.player.y;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    state.player.dir = dx > 0 ? 'right' : 'left';
+  } else {
+    state.player.dir = dy > 0 ? 'down' : 'up';
+  }
+}
 
 function isWalkable(px, py) {
   const tx = Math.floor(px / TILE);
@@ -267,55 +307,44 @@ function isWalkable(px, py) {
   return true;
 }
 
-function getTargetTile() {
-  const p = state.player;
-  let ox = 0, oy = 0;
-  if (p.dir === 'up') oy = -32;
-  if (p.dir === 'down') oy = 32;
-  if (p.dir === 'left') ox = -32;
-  if (p.dir === 'right') ox = 32;
-  return {
-    tx: Math.floor((p.x + ox) / TILE),
-    ty: Math.floor((p.y + oy) / TILE),
-    selfTx: Math.floor(p.x / TILE),
-    selfTy: Math.floor(p.y / TILE)
-  };
-}
-
-function interact() {
+function interactAt(tx, ty) {
+  faceTile(tx, ty);
   state.player.actionAnim = 10;
-  const { tx, ty, selfTx, selfTy } = getTargetTile();
 
+  // 1. Revisar si hizo clic en un letrero de expansión
   for (const [key, sec] of Object.entries(SECTORS)) {
-    if (!state.unlockedSectors[key]) {
-      if ((tx === sec.signX && ty === sec.signY) || (selfTx === sec.signX && selfTy === sec.signY)) {
-        const c = sec.cost;
-        if (state.gold >= c.gold && state.wood >= c.wood && state.stone >= c.stone) {
-          state.gold -= c.gold;
-          state.wood -= c.wood;
-          state.stone -= c.stone;
-          state.unlockedSectors[key] = true;
-          showToast(`🎉 ¡Has desbloqueado ${sec.name}!`);
-          updateHUD();
-          saveGame();
-        } else {
-          showToast(`🔒 ${sec.name}: Necesitas ${c.gold} Oro, ${c.wood} Madera, ${c.stone} Piedra`);
-        }
-        return;
+    if (!state.unlockedSectors[key] && tx === sec.signX && ty === sec.signY) {
+      if (!isTileInRange(tx, ty)) return showToast("👣 Acércate un poco más al cartel");
+      const c = sec.cost;
+      if (state.gold >= c.gold && state.wood >= c.wood && state.stone >= c.stone) {
+        state.gold -= c.gold;
+        state.wood -= c.wood;
+        state.stone -= c.stone;
+        state.unlockedSectors[key] = true;
+        showToast(`🎉 ¡Has desbloqueado ${sec.name}!`);
+        updateHUD();
+        saveGame();
+      } else {
+        showToast(`🔒 ${sec.name}: Necesitas ${c.gold} Oro, ${c.wood} Madera, ${c.stone} Piedra`);
       }
+      return;
     }
   }
 
-  if ((tx >= 11 && tx <= 12 && ty >= 13) || (selfTx >= 11 && selfTx <= 12 && selfTy >= 13)) {
+  // 2. Revisar clic en el muelle hacia Terraville
+  if (tx >= 11 && tx <= 12 && ty >= 13 && ty <= 14) {
+    if (!isTileInRange(tx, ty)) return showToast("👣 Acércate al muelle");
     showToast("⛵ Muelle hacia Terraville (Próximamente en la Fase 2)");
     return;
   }
 
-  const obj = state.objects.find(o =>
-    state.unlockedSectors[o.sector] &&
-    ((o.tx === tx && o.ty === ty) || (o.tx === selfTx && o.ty === selfTy))
-  );
+  // 3. Revisar clic en algún objeto del mapa
+  const obj = state.objects.find(o => state.unlockedSectors[o.sector] && o.tx === tx && o.ty === ty);
   if (!obj) return;
+
+  if (!isTileInRange(tx, ty)) {
+    return showToast("👣 Acércate un poco más para interactuar");
+  }
 
   if (obj.type === 'tree' && obj.hp > 0) {
     if (selectedSlot !== 0) return showToast("🪓 Equipa el Hacha (1) para talar");
@@ -346,27 +375,28 @@ function interact() {
       if (state.seeds <= 0) return showToast("No tienes semillas");
       state.seeds--;
       obj.state = 'planted';
-      obj.plantedAt = Date.now();
+      obj.plantedAt = 0;
       obj.watered = false;
-      showToast("🌱 Semilla de Trigo plantada");
+      showToast("🌱 Sembrado. ¡Riégalo para que empiece a crecer!");
       advanceTutorial(2);
     } else if (obj.state === 'planted' && !obj.watered) {
       if (selectedSlot !== 3) return showToast("💧 Equipa la Regadera (4) para regar");
       obj.watered = true;
-      obj.plantedAt -= 3000;
-      showToast("💧 ¡Cultivo regado! Crecerá más rápido");
+      obj.plantedAt = Date.now();
+      showToast("💧 ¡Cultivo regado! Ahora empezará a crecer");
       advanceTutorial(3);
     } else if (obj.state === 'ready') {
       if (selectedSlot !== 4) return showToast("✋ Equipa la Mano (5) para cosechar");
       obj.state = 'empty';
       obj.watered = false;
+      obj.plantedAt = 0;
       state.wheat += 1;
       state.gold += 10;
       state.seeds += 1;
       showToast("🌾 ¡Trigo cosechado! +10 Oro y +1 Semilla");
       advanceTutorial(4);
     } else {
-      showToast("⏳ El cultivo aún está creciendo...");
+      showToast("⏳ El cultivo ya tiene agua y está creciendo...");
     }
   }
 
@@ -391,6 +421,7 @@ function update(dt) {
     if (isWalkable(p.x + dx, p.y)) p.x += dx;
     if (isWalkable(p.x, p.y + dy)) p.y += dy;
     p.walkCycle += dt * 12;
+    updateMouseTile();
     advanceTutorial(0);
   } else {
     p.walkCycle = 0;
@@ -408,9 +439,9 @@ function update(dt) {
     if ((obj.type === 'tree' || obj.type === 'rock') && obj.hp === 0 && now >= obj.regenAt) {
       obj.hp = obj.maxHp;
     }
-    if (obj.type === 'plot' && obj.state === 'planted') {
-      const growTime = obj.watered ? 6000 : 10000;
-      if (now - obj.plantedAt >= growTime) obj.state = 'ready';
+    // Solo crece si está regado
+    if (obj.type === 'plot' && obj.state === 'planted' && obj.watered) {
+      if (now - obj.plantedAt >= 6000) obj.state = 'ready';
     }
   }
 }
@@ -570,8 +601,13 @@ function draw() {
       if (obj.state === 'planted') {
         ctx.fillStyle = '#22c55e';
         ctx.beginPath();
-        ctx.arc(ox + 24, oy + 24, 8, 0, Math.PI * 2);
+        ctx.arc(ox + 24, oy + 26, 8, 0, Math.PI * 2);
         ctx.fill();
+        if (!obj.watered) {
+          ctx.font = '13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('💧', ox + 34, oy + 16);
+        }
       } else if (obj.state === 'ready') {
         ctx.fillStyle = '#facc15';
         ctx.fillRect(ox + 10, oy + 10, TILE - 20, TILE - 20);
@@ -620,10 +656,13 @@ function draw() {
     }
   }
 
-  const { tx, ty } = getTargetTile();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(tx * TILE + 2, ty * TILE + 2, TILE - 4, TILE - 4);
+  // Cuadro indicador donde apunta el ratón
+  if (mouse.tx >= 0 && mouse.ty >= 0) {
+    const inRange = isTileInRange(mouse.tx, mouse.ty);
+    ctx.strokeStyle = inRange ? 'rgba(255, 255, 255, 0.8)' : 'rgba(248, 113, 113, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(mouse.tx * TILE + 2, mouse.ty * TILE + 2, TILE - 4, TILE - 4);
+  }
 
   drawPlayer(state.player);
   ctx.restore();
@@ -643,3 +682,6 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
+
+
