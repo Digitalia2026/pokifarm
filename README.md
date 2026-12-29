@@ -121,7 +121,7 @@ const DEFAULT_STATE = {
 ### D. Cabaña
 * La cabaña tiene dos escenas interiores conectadas por escaleras: `cabin_interior` y `cabin_second_floor`. Sus imágenes JPEG se dibujan a `18×11` tiles, con sprites del jugador y cofres encima.
 * Los cofres de cada piso se guardan por separado en `state.cabinObjects` y `state.cabinFloor2Objects`; ambos usan el mismo inventario y transferencia de recursos.
-* La cabaña exterior carga `assets/cabin.png?v=2`, recorta márgenes transparentes usando el alpha del PNG y se dibuja con `148px` de alto, conservando su proporción y el humo sutil de la chimenea.
+* La cabaña exterior carga `assets/cabin.png?v=2`, recorta márgenes transparentes usando el alpha del PNG y se dibuja con `178px` de alto, ligeramente más estrecha que la proporción recortada, con humo sutil de la chimenea.
 
 ### E. Mapa de La Land
 * `SECTORS` cubre una cuadrícula continua de `33×18` tiles (`x: 3..35`, `y: 3..20`) y `drawIslandTerrain` escala el mapa con su proporción nativa, centrando la explanada verde sobre la cuadrícula.

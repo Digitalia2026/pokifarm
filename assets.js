@@ -768,8 +768,8 @@
 
   function drawSunnysideTree(ctx, obj, x, y, tileSize) {
     const depleted = obj.hp <= 0;
-    const width = Math.round(tileSize * 1.67);
-    const height = Math.round(tileSize * 1.92);
+    const width = Math.round(tileSize * 1.67 * 1.15);
+    const height = Math.round(tileSize * 1.92 * 1.15);
     const drawX = Math.round(x + (tileSize - width) / 2);
     const drawY = Math.round(y + tileSize - 4 - height);
     if (obj.tier === 4) {
@@ -862,8 +862,8 @@
 
     const cabin = getImage(CABIN_IMAGE_PATH);
     if (cabin && cabinCropBounds) {
-      const drawHeight = 148;
-      const drawWidth = Math.round(drawHeight * (cabinCropBounds.width / cabinCropBounds.height));
+      const drawHeight = 178;
+      const drawWidth = Math.round(drawHeight * (cabinCropBounds.width / cabinCropBounds.height) * 0.92);
       const drawX = Math.round(ox + w / 2 - drawWidth / 2);
       const drawY = Math.round(oy + h - drawHeight);
       ctx.drawImage(
