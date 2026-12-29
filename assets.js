@@ -192,119 +192,62 @@
     if (!atlas) return false;
 
     const tileSize = 48;
+    const beachWidth = 10;
     const startX = Math.floor(-camX / tileSize) - 1;
     const endX = Math.ceil((viewW - camX) / tileSize) + 1;
     const startY = Math.floor(-camY / tileSize) - 1;
     const endY = Math.ceil((viewH - camY) / tileSize) + 1;
-    const cache = new Map();
-    const isLand = (tx, ty) => {
-      const key = `${tx},${ty}`;
-      if (!cache.has(key)) cache.set(key, Boolean(isTileLandFn(tx, ty)));
-      return cache.get(key);
-    };
+    const landTiles = [];
+    for (let ty = startY; ty <= endY; ty++) {
+      for (let tx = startX; tx <= endX; tx++) {
+        if (isTileLandFn(tx, ty)) landTiles.push({ tx, ty });
+      }
+    }
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = biomeColors.water || '#1689b5';
+    ctx.fillStyle = '#0284c7';
     ctx.fillRect(-camX, -camY, viewW, viewH);
 
-    for (let ty = startY; ty <= endY; ty++) {
-      for (let tx = startX; tx <= endX; tx++) {
-        if (!isLand(tx, ty)) {
-          ctx.drawImage(atlas, 64, 16, 16, 16, tx * tileSize, ty * tileSize, tileSize, tileSize);
-        }
-      }
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.12)';
+    const shimmerSpacing = tileSize * 3;
+    const firstShimmerY = Math.floor(-camY / shimmerSpacing) * shimmerSpacing;
+    for (let y = firstShimmerY; y <= viewH - camY; y += shimmerSpacing) {
+      ctx.fillRect(-camX, y, viewW, 1);
     }
 
-    const drawBeachCorner = (x, y, corner) => {
-      const unit = tileSize / 3;
-      ctx.save();
-      ctx.beginPath();
-      if (corner === 'nw') {
-        ctx.moveTo(x, y); ctx.lineTo(x + unit * 2, y); ctx.lineTo(x, y + unit * 2);
-      } else if (corner === 'ne') {
-        ctx.moveTo(x + tileSize, y); ctx.lineTo(x + tileSize - unit * 2, y); ctx.lineTo(x + tileSize, y + unit * 2);
-      } else if (corner === 'sw') {
-        ctx.moveTo(x, y + tileSize); ctx.lineTo(x + unit * 2, y + tileSize); ctx.lineTo(x, y + tileSize - unit * 2);
-      } else {
-        ctx.moveTo(x + tileSize, y + tileSize); ctx.lineTo(x + tileSize - unit * 2, y + tileSize); ctx.lineTo(x + tileSize, y + tileSize - unit * 2);
-      }
-      ctx.closePath();
-      ctx.clip();
-      ctx.drawImage(atlas, 112, 16, 16, 16, x, y, tileSize, tileSize);
-      ctx.globalAlpha = 0.14;
-      ctx.fillStyle = biomeColors.sand || '#e4d572';
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    for (const { tx, ty } of landTiles) {
+      const x = tx * tileSize;
+      const y = ty * tileSize;
+      ctx.roundRect(
+        x - beachWidth,
+        y - beachWidth,
+        tileSize + beachWidth * 2,
+        tileSize + beachWidth * 2,
+        beachWidth
+      );
+    }
+    ctx.fill();
+
+    const grassTint = biomeColors.grass || '#67b85a';
+    for (const { tx, ty } of landTiles) {
+      const x = tx * tileSize;
+      const y = ty * tileSize;
+      ctx.drawImage(atlas, 16, 16, 16, 16, x, y, tileSize, tileSize);
+      ctx.globalAlpha = 0.12;
+      ctx.fillStyle = grassTint;
       ctx.fillRect(x, y, tileSize, tileSize);
-      ctx.restore();
-    };
-    const drawOceanCorner = (x, y, corner) => {
-      const unit = tileSize / 3;
-      ctx.save();
-      ctx.beginPath();
-      if (corner === 'nw') {
-        ctx.moveTo(x, y); ctx.lineTo(x + unit * 2, y); ctx.lineTo(x, y + unit * 2);
-      } else if (corner === 'ne') {
-        ctx.moveTo(x + tileSize, y); ctx.lineTo(x + tileSize - unit * 2, y); ctx.lineTo(x + tileSize, y + unit * 2);
-      } else if (corner === 'sw') {
-        ctx.moveTo(x, y + tileSize); ctx.lineTo(x + unit * 2, y + tileSize); ctx.lineTo(x, y + tileSize - unit * 2);
-      } else {
-        ctx.moveTo(x + tileSize, y + tileSize); ctx.lineTo(x + tileSize - unit * 2, y + tileSize); ctx.lineTo(x + tileSize, y + tileSize - unit * 2);
-      }
-      ctx.closePath();
-      ctx.clip();
-      ctx.drawImage(atlas, 64, 16, 16, 16, x, y, tileSize, tileSize);
-      ctx.restore();
-    };
+      ctx.globalAlpha = 1;
 
-    for (let ty = startY; ty <= endY; ty++) {
-      for (let tx = startX; tx <= endX; tx++) {
-        if (!isLand(tx, ty)) continue;
-        const x = tx * tileSize;
-        const y = ty * tileSize;
-        const north = isLand(tx, ty - 1);
-        const south = isLand(tx, ty + 1);
-        const east = isLand(tx + 1, ty);
-        const west = isLand(tx - 1, ty);
-        const northwest = isLand(tx - 1, ty - 1);
-        const northeast = isLand(tx + 1, ty - 1);
-        const southwest = isLand(tx - 1, ty + 1);
-        const southeast = isLand(tx + 1, ty + 1);
-        const coastal = !north || !south || !east || !west;
-        ctx.drawImage(atlas, coastal ? 112 : 16, 16, 16, 16, x, y, tileSize, tileSize);
-        ctx.globalAlpha = 0.14;
-        ctx.fillStyle = coastal ? (biomeColors.sand || '#e4d572') : (biomeColors.grass || '#67b85a');
-        ctx.fillRect(x, y, tileSize, tileSize);
-        ctx.globalAlpha = 1;
-        if (!north && !west && !northwest) drawOceanCorner(x, y, 'nw');
-        else if (!coastal && !northwest) drawBeachCorner(x, y, 'nw');
-        if (!north && !east && !northeast) drawOceanCorner(x, y, 'ne');
-        else if (!coastal && !northeast) drawBeachCorner(x, y, 'ne');
-        if (!south && !west && !southwest) drawOceanCorner(x, y, 'sw');
-        else if (!coastal && !southwest) drawBeachCorner(x, y, 'sw');
-        if (!south && !east && !southeast) drawOceanCorner(x, y, 'se');
-        else if (!coastal && !southeast) drawBeachCorner(x, y, 'se');
-      }
-    }
-
-    for (let ty = startY; ty <= endY; ty++) {
-      for (let tx = startX; tx <= endX; tx++) {
-        if (isLand(tx, ty)) continue;
-        let rotation = null;
-        if (isLand(tx, ty - 1)) rotation = Math.PI;
-        else if (isLand(tx + 1, ty)) rotation = -Math.PI / 2;
-        else if (isLand(tx, ty + 1)) rotation = 0;
-        else if (isLand(tx - 1, ty)) rotation = Math.PI / 2;
-        if (rotation === null) continue;
-        const waveFrame = Math.floor((Math.sin(Date.now() / 600 + (tx + ty) * 0.45) + 1) * 2) % 4;
-
-        ctx.save();
-        ctx.translate(tx * tileSize + tileSize / 2, ty * tileSize + tileSize / 2);
-        ctx.rotate(rotation);
-        ctx.drawImage(
-          atlas, 480 + waveFrame * 16, 96, 16, 16,
-          -tileSize / 2, -tileSize / 2, tileSize, tileSize
-        );
-        ctx.restore();
+      const variation = ((tx * 73856093) ^ (ty * 19349663)) >>> 0;
+      if (variation % 13 === 0) {
+        ctx.fillStyle = 'rgba(224, 245, 163, 0.55)';
+        ctx.fillRect(x + 11 + (variation % 24), y + 9 + ((variation >>> 4) % 28), 2, 2);
+      } else if (variation % 29 === 0) {
+        ctx.fillStyle = 'rgba(255, 241, 168, 0.65)';
+        ctx.fillRect(x + 13 + (variation % 20), y + 12 + ((variation >>> 5) % 23), 2, 2);
       }
     }
     ctx.restore();
@@ -608,37 +551,17 @@
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    const drawTexture = (sx, sy, x, y, width, height, radius) => {
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(x, y, width, height, radius);
-      ctx.clip();
-      const startX = Math.floor(x / tileSize) * tileSize;
-      const startY = Math.floor(y / tileSize) * tileSize;
-      for (let ty = startY; ty < y + height; ty += tileSize) {
-        for (let tx = startX; tx < x + width; tx += tileSize) {
-          ctx.drawImage(atlas, sx, sy, 16, 16, tx, ty, tileSize, tileSize);
-        }
-      }
-      ctx.restore();
-    };
-
-    const hasCoastRenderer = drawIslandTerrain(
+    if (!drawIslandTerrain(
       ctx,
       (tx, ty) => tx >= 2 && tx <= 57 && ty >= 2 && ty <= 43,
       camX,
       camY,
       viewW,
       viewH,
-      { grass: '#67b85a', sand: '#e4d572', water: '#1689b5' }
-    );
-    if (!hasCoastRenderer) {
-      const islandX = 2 * tileSize;
-      const islandY = 2 * tileSize;
-      const islandWidth = 56 * tileSize;
-      const islandHeight = 42 * tileSize;
-      drawTexture(112, 16, islandX - 8, islandY - 8, islandWidth + 16, islandHeight + 16, 18);
-      drawTexture(16, 16, islandX, islandY, islandWidth, islandHeight, 12);
+      { grass: '#67b85a' }
+    )) {
+      ctx.restore();
+      return false;
     }
 
     const paths = new Set();
