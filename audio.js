@@ -3,7 +3,7 @@
 (() => {
   const MUTE_KEY = 'pokifarm_audio_muted';
   const SFX_VOLUME = 0.4;
-  const MUSIC_VOLUME = 0.12;
+  const MUSIC_VOLUME = 0.1;
   const LOOKAHEAD_SEC = 0.25;
   const SCHEDULE_EVERY_MS = 60;
 
@@ -155,40 +155,51 @@
     SFX[type](c.currentTime + 0.01);
   }
 
-  // Un compás: acorde en pad, bajo y melodía con algo de azar para no repetirse.
+  // Un compás relajante: pad de acordes muy suave y bajo grave, sin melodía.
   function scheduleBar(t0) {
     const sc = SCENES[scene];
     const [rootOffset, minor] = sc.prog[barCount % sc.prog.length];
     barCount++;
     const barSec = (60 / sc.bpm) * 4;
-    const eighth = barSec / 8;
     const chordRoot = sc.base + rootOffset;
     const third = minor ? 3 : 4;
-    const chordTones = [0, third, 7];
+    const padFilter = { type: 'lowpass', freq: 700, Q: 0.4 };
 
-    chordTones.forEach(iv => {
-      voice({ type: 'triangle', f0: midi(chordRoot + iv - 12), start: t0, dur: barSec, gain: 0.07, attack: 0.4, release: 0.5, bus: musicBus });
+    [0, third, 7].forEach(iv => {
+      voice({ type: 'sine', f0: midi(chordRoot + iv - 12), start: t0, dur: barSec, gain: 0.06, attack: 0.8, release: 0.9, bus: musicBus, filter: padFilter });
     });
-    voice({ type: 'sine', f0: midi(chordRoot - 12), start: t0, dur: barSec / 2, gain: 0.14, attack: 0.02, release: 0.2, bus: musicBus });
-    voice({ type: 'sine', f0: midi(chordRoot - 12), start: t0 + barSec / 2, dur: barSec / 2, gain: 0.12, attack: 0.02, release: 0.2, bus: musicBus });
+    voice({ type: 'sine', f0: midi(chordRoot - 12), start: t0, dur: barSec, gain: 0.1, attack: 0.5, release: 0.8, bus: musicBus, filter: padFilter });
+  }
 
-    for (let step = 0; step < 8; step++) {
-      const strong = step % 4 === 0;
-      if (Math.random() > (strong ? 0.8 : 0.4)) continue;
-      const pool = strong ? chordTones : sc.scale;
-      const interval = pool[Math.floor(Math.random() * pool.length)];
-      const octave = Math.random() < 0.3 ? 12 : 0;
+  // Cantos de pájaros: chirridos cortos, bajos de volumen y espaciados al azar.
+  let birdTimer = null;
+  function chirp(t, base) {
+    const notes = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < notes; i++) {
+      const f = base * (0.9 + Math.random() * 0.25);
       voice({
-        type: 'triangle',
-        f0: midi(chordRoot + 12 + interval + octave),
-        start: t0 + step * eighth,
-        dur: eighth * 1.6,
-        gain: 0.1,
-        attack: 0.02,
-        release: 0.12,
-        bus: musicBus
+        type: 'sine',
+        f0: f,
+        f1: f * (Math.random() < 0.5 ? 1.2 : 0.85),
+        start: t + i * 0.09,
+        dur: 0.07,
+        gain: 0.018,
+        attack: 0.01,
+        release: 0.05,
+        filter: { type: 'lowpass', freq: 3000, Q: 0.5 }
       });
     }
+  }
+  function birdLoop() {
+    birdTimer = null;
+    if (!ctx || ctx.state !== 'running' || muted || scene !== 'land') {
+      birdTimer = setTimeout(birdLoop, 2000);
+      return;
+    }
+    const t = ctx.currentTime + 0.05;
+    chirp(t, 2400);
+    if (Math.random() < 0.5) chirp(t + 0.6 + Math.random() * 0.8, 2900);
+    birdTimer = setTimeout(birdLoop, 4000 + Math.random() * 7000);
   }
 
   function scheduler() {
@@ -206,6 +217,7 @@
     musicStarted = true;
     nextBarTime = ctx.currentTime + 0.1;
     setInterval(scheduler, SCHEDULE_EVERY_MS);
+    birdLoop();
   }
 
   function setSceneMusic(name) {
