@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PokiFarm - La Land y Edificios de Soles</title>
+<title>PokiFarm - Tiers, Amenazas y Defensas NFT</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   body {
@@ -14,53 +14,49 @@
     height: 100vh;
   }
   #hud-top {
-    position: fixed; top: 12px; left: 12px; right: 12px;
+    position: fixed; top: 10px; left: 10px; right: 10px;
     display: flex; justify-content: space-between; align-items: flex-start;
-    pointer-events: none; z-index: 10; gap: 10px;
+    pointer-events: none; z-index: 10; gap: 8px;
   }
   .panel {
-    background: rgba(34, 24, 16, 0.94);
+    background: rgba(34, 24, 16, 0.95);
     border: 3px solid #8c5828;
     border-radius: 12px;
-    padding: 10px 14px;
+    padding: 8px 12px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.5);
     pointer-events: auto;
   }
-  .stats { display: flex; flex-wrap: wrap; gap: 14px; font-weight: bold; font-size: 14px; align-items: center; }
-  .stat-item { display: flex; align-items: center; gap: 5px; }
-  .island-badge {
-    background: #15803d; padding: 3px 8px; border-radius: 6px; font-size: 12px; border: 1px solid #4ade80;
-  }
-  .energy-bar {
-    width: 90px; height: 12px; background: #333;
-    border-radius: 6px; overflow: hidden; border: 1px solid #000;
-  }
-  .energy-fill {
-    height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981);
-    width: 100%; transition: width 0.2s;
-  }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; font-weight: bold; font-size: 13px; align-items: center; max-width: 540px; }
+  .stat-item { display: flex; align-items: center; gap: 4px; }
+  .badge { background: #15803d; padding: 3px 7px; border-radius: 6px; font-size: 11px; border: 1px solid #4ade80; }
+  .lvl-badge { background: #1d4ed8; padding: 3px 7px; border-radius: 6px; font-size: 11px; border: 1px solid #93c5fd; }
+  .energy-bar { width: 80px; height: 11px; background: #333; border-radius: 6px; overflow: hidden; border: 1px solid #000; }
+  .energy-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); width: 100%; transition: width 0.2s; }
+
   #tutorial-box {
-    max-width: 400px; text-align: center;
+    max-width: 370px; text-align: center;
     background: rgba(25, 42, 30, 0.95);
     border: 3px solid #4ade80;
   }
-  #tutorial-title { font-size: 12px; color: #86efac; text-transform: uppercase; letter-spacing: 1px; }
-  #tutorial-text { font-size: 14px; margin-top: 4px; font-weight: 600; }
+  #tutorial-title { font-size: 11px; color: #86efac; text-transform: uppercase; letter-spacing: 1px; }
+  #tutorial-text { font-size: 13px; margin-top: 3px; font-weight: 600; }
+
   .btn {
-    padding: 6px 12px; border: none; border-radius: 8px; font-weight: bold;
-    cursor: pointer; font-size: 12px; transition: transform 0.1s;
+    padding: 6px 10px; border: none; border-radius: 8px; font-weight: bold;
+    cursor: pointer; font-size: 11px; transition: transform 0.1s;
   }
   .btn:active { transform: scale(0.96); }
   .btn-build { background: #eab308; color: #1f2937; border: 2px solid #fef08a; }
+  .btn-defense { background: #0284c7; color: #fff; border: 2px solid #7dd3fc; }
   .btn-evolve { background: #9333ea; color: #fff; border: 2px solid #e9d5ff; display: none; }
   .btn-danger { background: #991b1b; color: #fff; }
 
   #hud-bottom {
-    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
     display: flex; gap: 8px; z-index: 10;
   }
   .slot {
-    width: 64px; height: 64px;
+    width: 62px; height: 62px;
     background: rgba(45, 31, 20, 0.92);
     border: 3px solid #784b22;
     border-radius: 10px;
@@ -68,30 +64,33 @@
     cursor: pointer; position: relative; transition: transform 0.1s;
   }
   .slot.active { border-color: #facc15; transform: translateY(-6px); background: rgba(75, 52, 33, 0.98); }
-  .slot-icon { font-size: 24px; }
-  .slot-name { font-size: 10px; margin-top: 2px; color: #e5d3b3; }
+  .slot-icon { font-size: 22px; }
+  .slot-name { font-size: 9px; margin-top: 2px; color: #e5d3b3; text-align: center; }
   .slot-count { position: absolute; top: 3px; right: 5px; font-size: 11px; font-weight: bold; color: #facc15; }
   .slot-key { position: absolute; top: 3px; left: 5px; font-size: 10px; color: #aaa; }
 
-  #build-modal {
-    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
     z-index: 30; align-items: center; justify-content: center;
   }
   .modal-card {
     background: #291d12; border: 4px solid #a16207; border-radius: 16px;
-    width: 90%; max-width: 680px; max-height: 82vh; overflow-y: auto; padding: 20px;
+    width: 92%; max-width: 720px; max-height: 84vh; overflow-y: auto; padding: 18px;
   }
-  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-  .build-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; }
-  .build-item {
-    background: #3b2a1a; border: 2px solid #78350f; border-radius: 10px; padding: 12px;
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .grid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .card-item {
+    background: #3b2a1a; border: 2px solid #78350f; border-radius: 10px; padding: 10px;
     display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
   }
-  .build-item.locked { opacity: 0.55; border-style: dashed; }
+  .card-item.nft { border-color: #a855f7; background: #2e1a47; }
+  .card-item.locked { opacity: 0.55; border-style: dashed; }
+
   #toast {
-    position: fixed; top: 88px; left: 50%; transform: translateX(-50%);
-    background: rgba(0,0,0,0.88); padding: 8px 18px; border-radius: 20px;
-    font-size: 14px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 25;
+    position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.9); padding: 8px 18px; border-radius: 20px;
+    font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 25;
+    border: 1px solid #facc15;
   }
   canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
 </style>
@@ -100,39 +99,55 @@
 
 <div id="hud-top">
   <div class="panel stats">
-    <span class="island-badge" id="ui-island">🏝️ Islote Brisa (0/8)</span>
-    <div class="stat-item">☀️ <span id="ui-sol">80</span> SOL</div>
-    <div class="stat-item">🪙 <span id="ui-poki">0</span> POKI</div>
-    <div class="stat-item">🪵 <span id="ui-wood">5</span></div>
-    <div class="stat-item">🪨 <span id="ui-stone">5</span></div>
-    <div class="stat-item">🌾 <span id="ui-wheat">0</span></div>
+    <span class="badge" id="ui-island">🏝️ Islote Brisa (0/8)</span>
+    <span class="lvl-badge" id="ui-lvl">⭐ Nv.1 (0/50 XP)</span>
+    <div class="stat-item">☀️ <span id="ui-sol">100</span> SOL</div>
+    <div class="stat-item">🪙 <span id="ui-poki">5</span> POKI</div>
+    <div class="stat-item" title="Madera Común (Tier 1)">🪵 <span id="ui-wood">6</span></div>
+    <div class="stat-item" title="Madera de Roble (Tier 2)">🌳 <span id="ui-oak">0</span></div>
+    <div class="stat-item" title="Piedra (Tier 1)">🪨 <span id="ui-stone">6</span></div>
+    <div class="stat-item" title="Hierro (Tier 2)">⛓️ <span id="ui-iron">0</span></div>
+    <div class="stat-item" title="Trigo / Miel">🌾 <span id="ui-wheat">0</span> | 🍯 <span id="ui-honey">0</span></div>
     <div class="stat-item">⚡ <div class="energy-bar"><div id="ui-energy" class="energy-fill"></div></div></div>
   </div>
 
   <div id="tutorial-box" class="panel">
-    <div id="tutorial-title">📖 Tutorial Guiado (Paso 1/5)</div>
-    <div id="tutorial-text">Usa las teclas W, A, S, D para caminar por tu isla.</div>
+    <div id="tutorial-title">📖 Tutorial Guiado</div>
+    <div id="tutorial-text">Usa W, A, S, D para caminar. ¡Cuidado con los Topos y Cuervos!</div>
   </div>
 
-  <div class="panel" style="display:flex; flex-direction:column; gap:6px;">
-    <button class="btn btn-build" onclick="openBuildModal()">🔨 Construir Edificios</button>
-    <button class="btn btn-evolve" id="btn-evolve" onclick="evolveIsland()">✨ Evolucionar a Prado Ámbar</button>
-    <button class="btn btn-danger" onclick="resetGame()">Reiniciar Isla</button>
+  <div class="panel" style="display:flex; flex-direction:column; gap:5px;">
+    <button class="btn btn-build" onclick="openBuildModal()">🔨 Edificios SOL</button>
+    <button class="btn btn-defense" onclick="openDefenseModal()">🛡️ Defensas y NFTs</button>
+    <button class="btn btn-evolve" id="btn-evolve" onclick="evolveIsland()">✨ Evolucionar Isla</button>
+    <button class="btn btn-danger" onclick="resetGame()">Reiniciar</button>
   </div>
 </div>
 
 <div id="toast">Mensaje</div>
 
-<div id="build-modal">
+<!-- Modal Edificios -->
+<div id="build-modal" class="modal-overlay">
   <div class="modal-card">
     <div class="modal-header">
       <h2>🔨 Edificios Generadores de SOL</h2>
-      <button class="btn btn-danger" onclick="closeBuildModal()">Cerrar ✖</button>
+      <button class="btn btn-danger" onclick="closeModals()">Cerrar ✖</button>
     </div>
-    <p style="font-size:13px; color:#fcd34d; margin-bottom:12px;">
-      Desbloquea cada expansión en orden para habilitar nuevos planos en tu tienda.
+    <div class="grid-list" id="build-list"></div>
+  </div>
+</div>
+
+<!-- Modal Defensas y NFTs -->
+<div id="defense-modal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>🛡️ Defensas Crafteables y Guardianes NFT</h2>
+      <button class="btn btn-danger" onclick="closeModals()">Cerrar ✖</button>
+    </div>
+    <p style="font-size:12px; color:#d8b4fe; margin-bottom:10px;">
+      Protege tus cultivos de Cuervos (🐦‍⬛) y tus edificios/rocas de Topos ladrones (🦡). Los NFT son permanentes y dan bonos extra.
     </p>
-    <div class="build-grid" id="build-list"></div>
+    <div class="grid-list" id="defense-list"></div>
   </div>
 </div>
 
@@ -153,6 +168,9 @@
   <div class="slot" onclick="selectSlot(4)" id="slot-4">
     <span class="slot-key">5</span><span class="slot-icon">✋</span><span class="slot-name">Mano</span>
   </div>
+  <div class="slot" onclick="selectSlot(5)" id="slot-5">
+    <span class="slot-key">6</span><span class="slot-icon">⬆️</span><span class="slot-name">Mejorar T2</span>
+  </div>
 </div>
 
 <canvas id="gameCanvas"></canvas>
@@ -160,40 +178,66 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-function resize() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
 window.addEventListener('resize', resize);
 resize();
 
 const TILE = 48;
 
+// Edificios que piden distintos Tiers de madera (wood = T1, oak = T2) y hierro (iron = T2)
 const BUILDINGS_CATALOG = [
-  { id: 'sunflower', name: 'Girasol Gigante', icon: '🌻', solPerHour: 10, reqSector: 'main',  cost: { sol: 40,  wood: 3,  stone: 0 } },
-  { id: 'sawmill',   name: 'Aserradero',      icon: '🪚', solPerHour: 20, reqSector: 'exp1',  cost: { sol: 70,  wood: 8,  stone: 3 } },
-  { id: 'market',    name: 'Puesto Mercado',  icon: '🏪', solPerHour: 30, reqSector: 'exp2',  cost: { sol: 90,  wood: 8,  stone: 5 } },
-  { id: 'quarry',    name: 'Mina de Cuarzo',  icon: '💎', solPerHour: 45, reqSector: 'exp3',  cost: { sol: 120, wood: 10, stone: 10 } },
-  { id: 'windmill',  name: 'Molino Viento',   icon: '🌬️', solPerHour: 65, reqSector: 'exp4',  cost: { sol: 160, wood: 15, stone: 10 } },
-  { id: 'bakery',    name: 'Panadería',       icon: '🥖', solPerHour: 90, reqSector: 'exp5',  cost: { sol: 220, wood: 18, stone: 15 } },
-  { id: 'greenhouse',name: 'Invernadero',     icon: '🏡', solPerHour: 120,reqSector: 'exp6',  cost: { sol: 300, wood: 20, stone: 18 } },
-  { id: 'forge',     name: 'Herrería',        icon: '⚒️', solPerHour: 160,reqSector: 'exp7',  cost: { sol: 400, wood: 25, stone: 25 } },
-  { id: 'port',      name: 'Puerto Mercante', icon: '⛵', solPerHour: 220,reqSector: 'exp8',  cost: { sol: 550, wood: 30, stone: 30 } }
+  { id: 'sunflower', name: 'Girasol Gigante', icon: '🌻', solPerHour: 12, reqSector: 'main', reqLvl: 1, cost: { sol: 40, wood: 3, oak: 0, stone: 0, iron: 0 } },
+  { id: 'sawmill',   name: 'Aserradero',      icon: '🪚', solPerHour: 24, reqSector: 'exp1', reqLvl: 1, cost: { sol: 70, wood: 6, oak: 0, stone: 3, iron: 0 } },
+  { id: 'market',    name: 'Puesto Mercado',  icon: '🏪', solPerHour: 36, reqSector: 'exp2', reqLvl: 2, cost: { sol: 90, wood: 6, oak: 0, stone: 4, iron: 2 } },
+  { id: 'quarry',    name: 'Mina de Cuarzo',  icon: '💎', solPerHour: 50, reqSector: 'exp3', reqLvl: 2, cost: { sol: 120, wood: 8, oak: 0, stone: 8, iron: 4 } },
+  { id: 'windmill',  name: 'Molino Viento',   icon: '🌬️', solPerHour: 75, reqSector: 'exp4', reqLvl: 3, cost: { sol: 160, wood: 10, oak: 3, stone: 8, iron: 4 } },
+  { id: 'bakery',    name: 'Panadería',       icon: '🥖', solPerHour: 105,reqSector: 'exp5', reqLvl: 3, cost: { sol: 220, wood: 10, oak: 5, stone: 10, iron: 6 } },
+  { id: 'greenhouse',name: 'Invernadero',     icon: '🏡', solPerHour: 140,reqSector: 'exp6', reqLvl: 4, cost: { sol: 300, wood: 12, oak: 8, stone: 12, iron: 8 } },
+  { id: 'forge',     name: 'Herrería',        icon: '⚒️', solPerHour: 185,reqSector: 'exp7', reqLvl: 4, cost: { sol: 400, wood: 15, oak: 10, stone: 15, iron: 12 } },
+  { id: 'port',      name: 'Puerto Mercante', icon: '⛵', solPerHour: 250,reqSector: 'exp8', reqLvl: 5, cost: { sol: 550, wood: 20, oak: 15, stone: 20, iron: 15 } }
 ];
 
-// Orden secuencial (1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8)
+// Catálogo de Defensas Crafteables y NFTs Permanentes
+const DEFENSES_CATALOG = [
+  {
+    id: 'scarecrow', name: 'Espantapájaros Común', icon: '🎃', isNft: false, radius: 2.5,
+    desc: 'Ahuyenta Cuervos en 2.5 cuadros.',
+    cost: { sol: 35, wood: 4, stone: 0, iron: 0, poki: 0 }
+  },
+  {
+    id: 'mole_trap', name: 'Trampa Anti-Topos', icon: '🪤', isNft: false, radius: 2.5,
+    desc: 'Frena Topos ladrones en 2.5 cuadros.',
+    cost: { sol: 45, wood: 3, stone: 2, iron: 1, poki: 0 }
+  },
+  {
+    id: 'golem_nft', name: 'Gólem Guardián (NFT)', icon: '🗿', isNft: true, radius: 4.5,
+    desc: 'NFT Permanente: Elimina Topos en 4.5 cuadros y da +15% SOL a edificios vecinos.',
+    cost: { sol: 0, wood: 0, stone: 0, iron: 0, poki: 2 }
+  },
+  {
+    id: 'golden_scarecrow_nft', name: 'Espantapájaros Dorado (NFT)', icon: '👑', isNft: true, radius: 5.0,
+    desc: 'NFT Permanente: Protege de Cuervos en 5 cuadros y acelera cultivos +25%.',
+    cost: { sol: 0, wood: 0, stone: 0, iron: 0, poki: 2 }
+  },
+  {
+    id: 'sun_totem_nft', name: 'Tótem del Sol (NFT Épico)', icon: '🌞', isNft: true, radius: 8.0,
+    desc: 'NFT Épico: Protege TODA la isla de amenazas y da +25% SOL global.',
+    cost: { sol: 0, wood: 0, stone: 0, iron: 0, poki: 4 }
+  }
+];
+
 const EXPANSION_ORDER = ['exp1', 'exp2', 'exp3', 'exp4', 'exp5', 'exp6', 'exp7', 'exp8'];
 
 const SECTORS = {
   main: { x: 10, y: 7,  w: 6, h: 6, name: 'Speck Inicial' },
-  exp1: { x: 10, y: 3,  w: 6, h: 4, name: 'Expansión 1: Claro del Bosque',   unlocks: 'Aserradero',      cost: { sol: 30,  wood: 3,  stone: 0 },  signX: 12, signY: 6 },
-  exp2: { x: 16, y: 7,  w: 5, h: 6, name: 'Expansión 2: Cantera Costera',    unlocks: 'Puesto Mercado',  cost: { sol: 40,  wood: 3,  stone: 2 },  signX: 15, signY: 9 },
-  exp3: { x: 16, y: 3,  w: 5, h: 4, name: 'Expansión 3: Colina de Cuarzo',   unlocks: 'Mina de Cuarzo',  cost: { sol: 50,  wood: 4,  stone: 3 },  signX: 15, signY: 7 },
-  exp4: { x: 5,  y: 7,  w: 5, h: 6, name: 'Expansión 4: Valle Fértil',       unlocks: 'Molino Viento',   cost: { sol: 70,  wood: 6,  stone: 4 },  signX: 10, signY: 9 },
-  exp5: { x: 5,  y: 3,  w: 5, h: 4, name: 'Expansión 5: Pradera del Horno',  unlocks: 'Panadería',       cost: { sol: 90,  wood: 8,  stone: 6 },  signX: 10, signY: 7 },
-  exp6: { x: 5,  y: 13, w: 5, h: 4, name: 'Expansión 6: Jardín Botánico',    unlocks: 'Invernadero',     cost: { sol: 120, wood: 10, stone: 8 },  signX: 10, signY: 12 },
-  exp7: { x: 10, y: 13, w: 6, h: 4, name: 'Expansión 7: Risco de Forja',     unlocks: 'Herrería',        cost: { sol: 150, wood: 12, stone: 12 }, signX: 12, signY: 12 },
-  exp8: { x: 16, y: 13, w: 5, h: 4, name: 'Expansión 8: Bahía Mercante',     unlocks: 'Puerto Mercante', cost: { sol: 200, wood: 15, stone: 15 }, signX: 15, signY: 12 }
+  exp1: { x: 10, y: 3,  w: 6, h: 4, name: 'Exp 1: Claro del Bosque',   unlocks: 'Aserradero',      cost: { sol: 30,  wood: 3,  stone: 0 },  signX: 12, signY: 6 },
+  exp2: { x: 16, y: 7,  w: 5, h: 6, name: 'Exp 2: Cantera de Hierro',  unlocks: 'Puesto Mercado + Hierro T2', cost: { sol: 45, wood: 4, stone: 3 }, signX: 15, signY: 9 },
+  exp3: { x: 16, y: 3,  w: 5, h: 4, name: 'Exp 3: Colina de Cuarzo',   unlocks: 'Mina de Cuarzo',  cost: { sol: 60,  wood: 5,  stone: 4 },  signX: 15, signY: 7 },
+  exp4: { x: 5,  y: 7,  w: 5, h: 6, name: 'Exp 4: Valle Fértil',       unlocks: 'Molino Viento',   cost: { sol: 80,  wood: 6,  stone: 5 },  signX: 10, signY: 9 },
+  exp5: { x: 5,  y: 3,  w: 5, h: 4, name: 'Exp 5: Pradera del Horno',  unlocks: 'Panadería',       cost: { sol: 100, wood: 8,  stone: 6 },  signX: 10, signY: 7 },
+  exp6: { x: 5,  y: 13, w: 5, h: 4, name: 'Exp 6: Jardín Botánico',    unlocks: 'Invernadero',     cost: { sol: 130, wood: 10, stone: 8 },  signX: 10, signY: 12 },
+  exp7: { x: 10, y: 13, w: 6, h: 4, name: 'Exp 7: Risco de Forja',     unlocks: 'Herrería',        cost: { sol: 160, wood: 12, stone: 12 }, signX: 12, signY: 12 },
+  exp8: { x: 16, y: 13, w: 5, h: 4, name: 'Exp 8: Bahía Mercante',     unlocks: 'Puerto Mercante', cost: { sol: 220, wood: 15, stone: 15 }, signX: 15, signY: 12 }
 };
 
 const ISLAND_LEVELS = [
@@ -205,56 +249,61 @@ const ISLAND_LEVELS = [
 
 const DEFAULT_STATE = {
   islandLevel: 0,
-  sol: 80,
-  poki: 0,
-  wood: 5,
-  stone: 5,
+  level: 1,
+  xp: 0,
+  sol: 100,
+  poki: 5, // 5 POKI de prueba inicial para testear NFTs
+  wood: 6,
+  oak: 0,
+  stone: 6,
+  iron: 0,
   wheat: 0,
+  honey: 0,
   seeds: 5,
   energy: 100,
   maxEnergy: 100,
   tutorialStep: 0,
-  placingBuilding: null,
+  placingItem: null,
   unlockedSectors: {
     main: true, exp1: false, exp2: false, exp3: false,
     exp4: false, exp5: false, exp6: false, exp7: false, exp8: false
   },
   player: { x: 12 * TILE + 24, y: 10 * TILE + 24, dir: 'down', walkCycle: 0, actionAnim: 0 },
+  threats: [], // Topos y cuervos activos
   objects: [
     { id: 'cabin', type: 'cabin', tx: 12, ty: 7, w: 2, h: 2, sector: 'main' },
-    { id: 't1', type: 'tree', tx: 10, ty: 8, hp: 3, maxHp: 3, regenAt: 0, sector: 'main' },
-    { id: 'r1', type: 'rock', tx: 15, ty: 11, hp: 3, maxHp: 3, regenAt: 0, sector: 'main' },
-    { id: 'p1', type: 'plot', tx: 11, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
-    { id: 'p2', type: 'plot', tx: 12, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
-    { id: 'p3', type: 'plot', tx: 11, ty: 11, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
-    { id: 'p4', type: 'plot', tx: 12, ty: 11, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
+    { id: 't1', type: 'tree', tier: 1, tx: 10, ty: 8, hp: 3, maxHp: 3, regenAt: 0, sector: 'main' },
+    { id: 'r1', type: 'rock', tier: 1, tx: 15, ty: 11, hp: 3, maxHp: 3, regenAt: 0, sector: 'main' },
+    { id: 'p1', type: 'plot', tier: 1, tx: 11, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
+    { id: 'p2', type: 'plot', tier: 1, tx: 12, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
+    { id: 'p3', type: 'plot', tier: 1, tx: 11, ty: 11, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
+    { id: 'p4', type: 'plot', tier: 1, tx: 12, ty: 11, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
 
-    // Recursos dentro de las expansiones
-    { id: 'e1_t1', type: 'tree', tx: 11, ty: 4, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp1' },
-    { id: 'e1_t2', type: 'tree', tx: 14, ty: 4, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp1' },
-    { id: 'e2_r1', type: 'rock', tx: 18, ty: 8, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp2' },
-    { id: 'e2_r2', type: 'rock', tx: 19, ty: 11, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp2' },
-    { id: 'e4_p1', type: 'plot', tx: 7, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' },
-    { id: 'e4_p2', type: 'plot', tx: 8, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' },
-    { id: 'e4_p3', type: 'plot', tx: 7, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' },
-    { id: 'e4_p4', type: 'plot', tx: 8, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' }
+    // Recursos en expansiones (incluye Veta de Hierro Tier 2 en exp2)
+    { id: 'e1_t1', type: 'tree', tier: 1, tx: 11, ty: 4, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp1' },
+    { id: 'e1_t2', type: 'tree', tier: 1, tx: 14, ty: 4, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp1' },
+    { id: 'e2_r1', type: 'rock', tier: 1, tx: 18, ty: 8, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp2' },
+    { id: 'e2_i1', type: 'rock', tier: 2, tx: 19, ty: 10, hp: 4, maxHp: 4, regenAt: 0, sector: 'exp2' }, // Hierro T2
+    { id: 'e4_p1', type: 'plot', tier: 1, tx: 7, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' },
+    { id: 'e4_p2', type: 'plot', tier: 1, tx: 8, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' }
   ]
 };
-let state = JSON.parse(localStorage.getItem('pokifarm_v3')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+let state = JSON.parse(localStorage.getItem('pokifarm_v4')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
 let selectedSlot = 0;
 const keys = {};
 const mouse = { screenX: 0, screenY: 0, tx: -1, ty: -1 };
+let threatSpawnTimer = 14; // Primer enemigo aparece a los 14s para probar
 
 const TUTORIAL_STEPS = [
-  "Usa W, A, S, D para caminar por tu Speck.",
-  "Equipa el Hacha (1) y haz CLIC en un árbol para conseguir madera.",
-  "Equipa la Semilla (3) y haz CLIC en una parcela para sembrar.",
-  "Equipa la Regadera (4) y haz CLIC en el brote (sin agua no crecerá).",
-  "¡Cosecha con la Mano (5), abre 'Construir Edificios' o desbloquea la Expansión 1!"
+  "Usa W, A, S, D para caminar. ¡Atento a los Topos (🦡) y Cuervos (🐦‍⬛)!",
+  "Equipa el Hacha (1) y haz CLIC en un árbol para ganar Madera y XP.",
+  "Equipa la Semilla (3) y siembra en una parcela (puedes mejorarlas a Tier 2 con tecla 6).",
+  "Equipa la Regadera (4) y riega tu cultivo para que crezca.",
+  "¡Construye edificios SOL, pon Defensas/NFTs y evoluciona a Prado Ámbar!"
 ];
 
-function saveGame() { localStorage.setItem('pokifarm_v3', JSON.stringify(state)); }
-function resetGame() { localStorage.removeItem('pokifarm_v3'); location.reload(); }
+function saveGame() { localStorage.setItem('pokifarm_v4', JSON.stringify(state)); }
+function resetGame() { localStorage.removeItem('pokifarm_v4'); location.reload(); }
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -264,9 +313,21 @@ function showToast(msg) {
   t._timer = setTimeout(() => { t.style.opacity = 0; }, 2800);
 }
 
+function addXp(amount) {
+  state.xp += amount;
+  const req = state.level * 50;
+  if (state.xp >= req) {
+    state.xp -= req;
+    state.level++;
+    state.maxEnergy += 10;
+    state.energy = state.maxEnergy;
+    showToast(`🎉 ¡SUBISTE A NIVEL ${state.level}! (+10 Energía máxima)`);
+  }
+}
+
 function selectSlot(idx) {
   selectedSlot = idx;
-  state.placingBuilding = null;
+  state.placingItem = null;
   document.querySelectorAll('.slot').forEach((el, i) => el.classList.toggle('active', i === idx));
 }
 
@@ -278,7 +339,6 @@ function advanceTutorial(stepCompleted) {
   }
 }
 
-// Devuelve únicamente la próxima expansión disponible (estilo Sunflower Land)
 function getNextExpansionKey() {
   return EXPANSION_ORDER.find(k => !state.unlockedSectors[k]) || null;
 }
@@ -291,10 +351,14 @@ function updateHUD() {
   document.getElementById('ui-sol').textContent = Math.floor(state.sol);
   document.getElementById('ui-poki').textContent = state.poki;
   document.getElementById('ui-wood').textContent = state.wood;
+  document.getElementById('ui-oak').textContent = state.oak;
   document.getElementById('ui-stone').textContent = state.stone;
+  document.getElementById('ui-iron').textContent = state.iron;
   document.getElementById('ui-wheat').textContent = state.wheat;
+  document.getElementById('ui-honey').textContent = state.honey;
   document.getElementById('ui-seeds').textContent = state.seeds;
   document.getElementById('ui-energy').style.width = `${(state.energy / state.maxEnergy) * 100}%`;
+  document.getElementById('ui-lvl').textContent = `⭐ Nv.${state.level} (${state.xp}/${state.level * 50} XP)`;
 
   const unlocked = getUnlockedCount();
   const isl = ISLAND_LEVELS[state.islandLevel] || ISLAND_LEVELS[0];
@@ -311,8 +375,8 @@ function updateHUD() {
 
   const step = state.tutorialStep;
   document.getElementById('tutorial-title').textContent = `📖 Tutorial Guiado (Paso ${step + 1}/${TUTORIAL_STEPS.length})`;
-  document.getElementById('tutorial-text').textContent = state.placingBuilding
-    ? `🏗️ Haz CLIC en un cuadro de pasto libre para construir: ${state.placingBuilding.name}`
+  document.getElementById('tutorial-text').textContent = state.placingItem
+    ? `🏗️ Haz CLIC en tu pasto libre para colocar: ${state.placingItem.data.name}`
     : TUTORIAL_STEPS[step];
 }
 
@@ -321,61 +385,126 @@ function openBuildModal() {
   list.innerHTML = '';
 
   BUILDINGS_CATALOG.forEach(b => {
-    const isUnlocked = state.unlockedSectors[b.reqSector];
+    const secOk = state.unlockedSectors[b.reqSector];
+    const lvlOk = state.level >= b.reqLvl;
+    const isUnlocked = secOk && lvlOk;
     const secName = SECTORS[b.reqSector].name;
+    const oakTxt = b.cost.oak > 0 ? `, ${b.cost.oak} 🌳` : '';
+    const ironTxt = b.cost.iron > 0 ? `, ${b.cost.iron} ⛓️` : '';
+
     const card = document.createElement('div');
-    card.className = `build-item ${isUnlocked ? '' : 'locked'}`;
+    card.className = `card-item ${isUnlocked ? '' : 'locked'}`;
     card.innerHTML = `
       <div>
-        <div style="font-size:22px;">${b.icon} <b>${b.name}</b></div>
-        <div style="font-size:12px; color:#86efac; margin-top:4px;">Produce: +${b.solPerHour} SOL/hora</div>
-        <div style="font-size:11px; color:#fde047; margin-top:4px;">
-          Costo: ${b.cost.sol} SOL, ${b.cost.wood} 🪵, ${b.cost.stone} 🪨
+        <div style="font-size:18px;">${b.icon} <b>${b.name}</b></div>
+        <div style="font-size:12px; color:#86efac; margin-top:3px;">+${b.solPerHour} SOL/hora</div>
+        <div style="font-size:11px; color:#fde047; margin-top:3px;">
+          Costo: ${b.cost.sol} SOL, ${b.cost.wood} 🪵${oakTxt}, ${b.cost.stone} 🪨${ironTxt}
         </div>
       </div>
       ${isUnlocked
         ? `<button class="btn btn-build" onclick="buyBuilding('${b.id}')">Comprar y Colocar</button>`
-        : `<div style="font-size:11px; color:#fca5a5;">🔒 Requiere: ${secName}</div>`
+        : `<div style="font-size:11px; color:#fca5a5;">🔒 Req: ${secName} + Nv.${b.reqLvl}</div>`
       }
     `;
     list.appendChild(card);
   });
-
   document.getElementById('build-modal').style.display = 'flex';
 }
 
-function closeBuildModal() {
+function openDefenseModal() {
+  const list = document.getElementById('defense-list');
+  list.innerHTML = '';
+
+  DEFENSES_CATALOG.forEach(d => {
+    const card = document.createElement('div');
+    card.className = `card-item ${d.isNft ? 'nft' : ''}`;
+    const costTxt = d.isNft
+      ? `<b>${d.cost.poki} 🪙 POKI</b>`
+      : `${d.cost.sol} SOL, ${d.cost.wood} 🪵, ${d.cost.stone} 🪨, ${d.cost.iron} ⛓️`;
+
+    card.innerHTML = `
+      <div>
+        <div style="font-size:18px;">${d.icon} <b>${d.name}</b></div>
+        <div style="font-size:11px; color:#e2e8f0; margin-top:4px;">${d.desc}</div>
+        <div style="font-size:11px; color:#fde047; margin-top:6px;">Costo: ${costTxt}</div>
+      </div>
+      <button class="btn ${d.isNft ? 'btn-evolve' : 'btn-defense'}" style="display:block;" onclick="buyDefense('${d.id}')">
+        ${d.isNft ? 'Adquirir NFT' : 'Fabricar Defensa'}
+      </button>
+    `;
+    list.appendChild(card);
+  });
+  document.getElementById('defense-modal').style.display = 'flex';
+}
+
+function closeModals() {
   document.getElementById('build-modal').style.display = 'none';
+  document.getElementById('defense-modal').style.display = 'none';
 }
 
 function buyBuilding(id) {
   const b = BUILDINGS_CATALOG.find(item => item.id === id);
   if (!b) return;
-  if (state.sol < b.cost.sol || state.wood < b.cost.wood || state.stone < b.cost.stone) {
-    return showToast("❌ No tienes suficientes SOL o materiales");
+  if (state.sol < b.cost.sol || state.wood < b.cost.wood || state.oak < b.cost.oak || state.stone < b.cost.stone || state.iron < b.cost.iron) {
+    return showToast("❌ Faltan SOL o materiales (revisa Madera T2 / Hierro T2)");
   }
   state.sol -= b.cost.sol;
   state.wood -= b.cost.wood;
+  state.oak -= b.cost.oak;
   state.stone -= b.cost.stone;
-  state.placingBuilding = b;
-  closeBuildModal();
+  state.iron -= b.cost.iron;
+  state.placingItem = { kind: 'building', data: b };
+  closeModals();
   updateHUD();
-  showToast(`🏗️ Haz clic en tu pasto para colocar: ${b.name}`);
+  showToast(`🏗️ Haz clic en tu pasto libre para colocar: ${b.name}`);
+}
+
+function buyDefense(id) {
+  const d = DEFENSES_CATALOG.find(item => item.id === id);
+  if (!d) return;
+  if (d.isNft) {
+    if (state.poki < d.cost.poki) return showToast("❌ No tienes suficientes tokens POKI");
+    state.poki -= d.cost.poki;
+  } else {
+    if (state.sol < d.cost.sol || state.wood < d.cost.wood || state.stone < d.cost.stone || state.iron < d.cost.iron) {
+      return showToast("❌ Faltan SOL o materiales para fabricar la defensa");
+    }
+    state.sol -= d.cost.sol;
+    state.wood -= d.cost.wood;
+    state.stone -= d.cost.stone;
+    state.iron -= d.cost.iron;
+  }
+  state.placingItem = { kind: 'defense', data: d };
+  closeModals();
+  updateHUD();
+  showToast(`🛡️ Haz clic en tu isla para desplegar: ${d.name}`);
 }
 
 function evolveIsland() {
-  if (state.sol < 300) return showToast("❌ Necesitas 300 SOL para evolucionar de isla");
+  if (state.sol < 300) return showToast("❌ Necesitas 300 SOL para evolucionar");
   state.sol -= 300;
   state.islandLevel++;
   Object.keys(state.unlockedSectors).forEach(k => { state.unlockedSectors[k] = (k === 'main'); });
-  showToast(`🌟 ¡Evolucionaste a ${ISLAND_LEVELS[state.islandLevel].name}! (+20% producción)`);
+
+  // Al evolucionar a Prado Ámbar (Primavera), desbloquea Árbol de Roble (Tier 2) y Panal de Abejas
+  if (state.islandLevel === 1) {
+    state.objects.push(
+      { id: 'oak_' + Date.now(), type: 'tree', tier: 2, tx: 14, ty: 8, hp: 4, maxHp: 4, regenAt: 0, sector: 'main' },
+      { id: 'hive_' + Date.now(), type: 'beehive', tx: 10, ty: 12, honeyReadyAt: Date.now() + 12000, sector: 'main' }
+    );
+    showToast("🌸 ¡Bienvenido a Prado Ámbar! Desbloqueaste Roble (Tier 2) y Panales de Abejas (🍯)");
+  } else {
+    showToast(`🌟 ¡Evolucionaste a ${ISLAND_LEVELS[state.islandLevel].name}!`);
+  }
+  addXp(100);
   updateHUD();
   saveGame();
 }
 window.addEventListener('keydown', e => {
   keys[e.key.toLowerCase()] = true;
-  if (['1','2','3','4','5'].includes(e.key)) selectSlot(parseInt(e.key) - 1);
-  if (e.key === 'Escape') { state.placingBuilding = null; closeBuildModal(); updateHUD(); }
+  if (['1','2','3','4','5','6'].includes(e.key)) selectSlot(parseInt(e.key) - 1);
+  if (e.key === 'Escape') { state.placingItem = null; closeModals(); updateHUD(); }
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
@@ -403,7 +532,7 @@ canvas.addEventListener('click', e => {
 
 function isTileInRange(tx, ty) {
   const dist = Math.hypot(state.player.x - (tx * TILE + 24), state.player.y - (ty * TILE + 24));
-  return dist <= TILE * 2.1;
+  return dist <= TILE * 2.2;
 }
 
 function getSectorAt(tx, ty) {
@@ -416,8 +545,7 @@ function getSectorAt(tx, ty) {
 }
 
 function isTileFree(tx, ty) {
-  const sec = getSectorAt(tx, ty);
-  if (!sec) return false;
+  if (!getSectorAt(tx, ty)) return false;
   for (const obj of state.objects) {
     if (!state.unlockedSectors[obj.sector]) continue;
     const w = obj.w || 1, h = obj.h || 1;
@@ -433,7 +561,7 @@ function isWalkable(px, py) {
 
   for (const obj of state.objects) {
     if (!state.unlockedSectors[obj.sector]) continue;
-    if (obj.type === 'cabin' || obj.type === 'building') {
+    if (['cabin', 'building', 'defense', 'beehive'].includes(obj.type)) {
       const w = obj.w || 1, h = obj.h || 1;
       if (tx >= obj.tx && tx < obj.tx + w && ty >= obj.ty && ty < obj.ty + h) return false;
     }
@@ -447,30 +575,49 @@ function isWalkable(px, py) {
 function interactAt(tx, ty) {
   state.player.actionAnim = 10;
 
-  // Modo colocación de edificio
-  if (state.placingBuilding) {
-    if (!isTileFree(tx, ty)) return showToast("❌ Ese cuadro está ocupado o fuera de tu terreno");
-    const secKey = getSectorAt(tx, ty);
-    state.objects.push({
-      id: 'b_' + Date.now(),
-      type: 'building',
-      buildingId: state.placingBuilding.id,
-      name: state.placingBuilding.name,
-      icon: state.placingBuilding.icon,
-      solPerHour: state.placingBuilding.solPerHour,
-      storedSol: 0,
-      lastTick: Date.now(),
-      tx, ty, w: 1, h: 1,
-      sector: secKey
-    });
-    showToast(`🎉 ¡${state.placingBuilding.name} construido! Generará SOL cada hora.`);
-    state.placingBuilding = null;
+  // 0. Golpear / Ahuyentar amenazas (Topos o Cuervos) al hacer clic encima
+  const threatIdx = state.threats.findIndex(th => th.tx === tx && th.ty === ty);
+  if (threatIdx !== -1) {
+    const th = state.threats[threatIdx];
+    if (!isTileInRange(tx, ty)) return showToast("👣 ¡Acércate rápido para ahuyentar al invasor!");
+    state.threats.splice(threatIdx, 1);
+    addXp(15);
+    state.sol += 10;
+    showToast(`💥 ¡Ahuyentaste al ${th.type === 'mole' ? 'Topo ladrón' : 'Cuervo'}! +10 SOL y +15 XP`);
     updateHUD();
     saveGame();
     return;
   }
 
-  // 1. Revisar si hizo clic en el cartel o área de la PRÓXIMA expansión
+  // Modo colocación de edificio o defensa
+  if (state.placingItem) {
+    if (!isTileFree(tx, ty)) return showToast("❌ Ese cuadro está ocupado o fuera de tu terreno");
+    const secKey = getSectorAt(tx, ty);
+    const item = state.placingItem;
+    if (item.kind === 'building') {
+      state.objects.push({
+        id: 'b_' + Date.now(), type: 'building', buildingId: item.data.id,
+        name: item.data.name, icon: item.data.icon, solPerHour: item.data.solPerHour,
+        storedSol: 0, lastTick: Date.now(), tx, ty, w: 1, h: 1, sector: secKey
+      });
+      addXp(25);
+      showToast(`🎉 ¡${item.data.name} construido! (+25 XP)`);
+    } else if (item.kind === 'defense') {
+      state.objects.push({
+        id: 'd_' + Date.now(), type: 'defense', defenseId: item.data.id,
+        name: item.data.name, icon: item.data.icon, isNft: item.data.isNft,
+        radius: item.data.radius, tx, ty, w: 1, h: 1, sector: secKey
+      });
+      addXp(30);
+      showToast(`🛡️ ¡${item.data.name} desplegado en tu isla!`);
+    }
+    state.placingItem = null;
+    updateHUD();
+    saveGame();
+    return;
+  }
+
+  // 1. Revisar próxima expansión
   const nextKey = getNextExpansionKey();
   if (nextKey) {
     const sec = SECTORS[nextKey];
@@ -480,15 +627,14 @@ function interactAt(tx, ty) {
       if (!isTileInRange(sec.signX, sec.signY)) return showToast("👣 Acércate al cartel de VENTA");
       const c = sec.cost;
       if (state.sol >= c.sol && state.wood >= c.wood && state.stone >= c.stone) {
-        state.sol -= c.sol;
-        state.wood -= c.wood;
-        state.stone -= c.stone;
+        state.sol -= c.sol; state.wood -= c.wood; state.stone -= c.stone;
         state.unlockedSectors[nextKey] = true;
-        showToast(`🎉 ¡Desbloqueaste ${sec.name} y el plano: ${sec.unlocks}!`);
+        addXp(40);
+        showToast(`🎉 ¡Desbloqueaste ${sec.name} y ${sec.unlocks}! (+40 XP)`);
         updateHUD();
         saveGame();
       } else {
-        showToast(`🔒 ${sec.name} (Desbloquea ${sec.unlocks}): Pide ${c.sol} SOL, ${c.wood} 🪵, ${c.stone} 🪨`);
+        showToast(`🔒 ${sec.name} (${sec.unlocks}): Pide ${c.sol} SOL, ${c.wood} 🪵, ${c.stone} 🪨`);
       }
       return;
     }
@@ -497,39 +643,78 @@ function interactAt(tx, ty) {
   // 2. Revisar objetos del mapa
   const obj = state.objects.find(o => state.unlockedSectors[o.sector] && o.tx === tx && o.ty === ty);
   if (!obj) return;
-  if (!isTileInRange(tx, ty)) return showToast("👣 Acércate un poco más para interactuar");
+  if (!isTileInRange(tx, ty)) return showToast("👣 Acércate un poco más");
 
   if (obj.type === 'building') {
     if (obj.storedSol >= 1) {
       const gained = Math.floor(obj.storedSol);
       state.sol += gained;
       obj.storedSol -= gained;
-      showToast(`☀️ ¡Recogiste +${gained} SOL de ${obj.name}!`);
+      addXp(5);
+      showToast(`☀️ +${gained} SOL recogidos de ${obj.name}`);
     } else {
       showToast(`⏳ ${obj.name}: Produciendo (${obj.solPerHour} SOL/h)...`);
     }
+  } else if (obj.type === 'beehive') {
+    if (Date.now() >= obj.honeyReadyAt) {
+      state.honey += 1;
+      state.sol += 25;
+      obj.honeyReadyAt = Date.now() + 15000;
+      addXp(20);
+      showToast("🍯 ¡Miel pura recolectada! +1 Miel y +25 SOL");
+    } else {
+      showToast("🐝 Las abejas están produciendo miel...");
+    }
   } else if (obj.type === 'tree' && obj.hp > 0) {
-    if (selectedSlot !== 0) return showToast("🪓 Equipa el Hacha (1) para talar");
+    if (selectedSlot !== 0) return showToast("🪓 Equipa el Hacha (1)");
     if (state.energy < 5) return showToast("⚡ Sin energía");
     state.energy -= 5;
     obj.hp--;
     if (obj.hp === 0) {
-      state.wood += 3;
-      obj.regenAt = Date.now() + 20000;
-      showToast("🪵 +3 de Madera");
+      obj.regenAt = Date.now() + 18000;
+      if (obj.tier === 2) {
+        state.oak += 2;
+        addXp(20);
+        showToast("🌳 +2 Madera de Roble (Tier 2)");
+      } else {
+        state.wood += 3;
+        addXp(10);
+        showToast("🪵 +3 Madera Común (Tier 1)");
+      }
       advanceTutorial(1);
     }
   } else if (obj.type === 'rock' && obj.hp > 0) {
-    if (selectedSlot !== 1) return showToast("⛏️ Equipa el Pico (2) para picar");
+    if (selectedSlot !== 1) return showToast("⛏️ Equipa el Pico (2)");
     if (state.energy < 6) return showToast("⚡ Sin energía");
     state.energy -= 6;
     obj.hp--;
     if (obj.hp === 0) {
-      state.stone += 3;
-      obj.regenAt = Date.now() + 25000;
-      showToast("🪨 +3 de Piedra");
+      obj.regenAt = Date.now() + 22000;
+      if (obj.tier === 2) {
+        state.iron += 2;
+        addXp(22);
+        showToast("⛓️ +2 Hierro Bruto (Tier 2)");
+      } else {
+        state.stone += 3;
+        addXp(10);
+        showToast("🪨 +3 Piedra Común (Tier 1)");
+      }
     }
   } else if (obj.type === 'plot') {
+    // Mejorar Parcela Tier 1 -> Tier 2 (Slot 5 / Tecla 6)
+    if (selectedSlot === 5) {
+      if (obj.tier >= 2) return showToast("✨ Esta parcela ya es Tier 2");
+      if (state.sol < 30 || state.wood < 4 || state.stone < 2) {
+        return showToast("⬆️ Mejorar a Parcela Tier 2 pide: 30 SOL, 4 🪵, 2 🪨");
+      }
+      state.sol -= 30; state.wood -= 4; state.stone -= 2;
+      obj.tier = 2;
+      addXp(25);
+      showToast("✨ ¡Parcela mejorada a Tier 2! Crece 40% más rápido y da más SOL");
+      updateHUD(); saveGame();
+      return;
+    }
+
     if (obj.state === 'empty') {
       if (selectedSlot !== 2) return showToast("🌱 Equipa las Semillas (3)");
       if (state.seeds <= 0) return showToast("Sin semillas");
@@ -547,13 +732,15 @@ function interactAt(tx, ty) {
       advanceTutorial(3);
     } else if (obj.state === 'ready') {
       if (selectedSlot !== 4) return showToast("✋ Equipa la Mano (5)");
+      const mult = obj.tier === 2 ? 2 : 1;
       obj.state = 'empty';
       obj.watered = false;
       obj.plantedAt = 0;
-      state.wheat += 1;
-      state.sol += 12;
+      state.wheat += 1 * mult;
+      state.sol += 12 * mult;
       state.seeds += 1;
-      showToast("🌾 ¡Cosechado! +12 SOL y +1 Semilla");
+      addXp(12 * mult);
+      showToast(`🌾 ¡Cosechado (Tier ${obj.tier})! +${12 * mult} SOL`);
       advanceTutorial(4);
     }
   }
@@ -561,6 +748,52 @@ function interactAt(tx, ty) {
   updateHUD();
   saveGame();
 }
+function isTileProtected(tx, ty, threatType) {
+  for (const obj of state.objects) {
+    if (obj.type !== 'defense' || !state.unlockedSectors[obj.sector]) continue;
+    const dist = Math.hypot(obj.tx - tx, obj.ty - ty);
+    if (dist > obj.radius) continue;
+
+    if (obj.defenseId === 'sun_totem_nft') return true;
+    if (threatType === 'mole' && (obj.defenseId === 'mole_trap' || obj.defenseId === 'golem_nft')) return true;
+    if (threatType === 'crow' && (obj.defenseId === 'scarecrow' || obj.defenseId === 'golden_scarecrow_nft')) return true;
+  }
+  return false;
+}
+
+function getBuildingBonus(bObj) {
+  let bonus = 1 + state.islandLevel * 0.2;
+  for (const obj of state.objects) {
+    if (obj.type !== 'defense' || !state.unlockedSectors[obj.sector]) continue;
+    const dist = Math.hypot(obj.tx - bObj.tx, obj.ty - bObj.ty);
+    if (dist <= obj.radius) {
+      if (obj.defenseId === 'golem_nft') bonus += 0.15;
+      if (obj.defenseId === 'sun_totem_nft') bonus += 0.25;
+    }
+  }
+  return bonus;
+}
+
+function spawnRandomThreat() {
+  if (state.threats.length >= 2) return;
+  const activePlots = state.objects.filter(o => o.type === 'plot' && state.unlockedSectors[o.sector] && o.state !== 'empty');
+  const activeBuildings = state.objects.filter(o => o.type === 'building' && state.unlockedSectors[o.sector]);
+
+  if (activeBuildings.length > 0 && Math.random() < 0.55) {
+    const target = activeBuildings[Math.floor(Math.random() * activeBuildings.length)];
+    if (!isTileProtected(target.tx, target.ty, 'mole')) {
+      state.threats.push({ id: 'th_' + Date.now(), type: 'mole', tx: target.tx, ty: target.ty, stealAt: Date.now() + 9000 });
+      showToast("⚠️ ¡Un Topo ladrón apareció junto a tu edificio! Hazle CLIC rápido");
+    }
+  } else if (activePlots.length > 0) {
+    const target = activePlots[Math.floor(Math.random() * activePlots.length)];
+    if (!isTileProtected(target.tx, target.ty, 'crow')) {
+      state.threats.push({ id: 'th_' + Date.now(), type: 'crow', tx: target.tx, ty: target.ty, stealAt: Date.now() + 9000 });
+      showToast("⚠️ ¡Un Cuervo bajó a tus cultivos! Hazle CLIC para espantarlo");
+    }
+  }
+}
+
 function update(dt) {
   const p = state.player;
   const speed = 175 * dt;
@@ -591,24 +824,49 @@ function update(dt) {
     document.getElementById('ui-energy').style.width = `${(state.energy / state.maxEnergy) * 100}%`;
   }
 
+  // Temporizador de aparición de Topos y Cuervos
+  threatSpawnTimer -= dt;
+  if (threatSpawnTimer <= 0) {
+    spawnRandomThreat();
+    threatSpawnTimer = 28; // Cada 28s intenta aparecer una amenaza si no hay defensas
+  }
+
   const now = Date.now();
-  const bonusMult = 1 + state.islandLevel * 0.2;
+
+  // Resolver robos si el jugador no ahuyentó la amenaza a tiempo
+  for (let i = state.threats.length - 1; i >= 0; i--) {
+    const th = state.threats[i];
+    if (now >= th.stealAt) {
+      if (th.type === 'mole') {
+        const stolen = Math.min(state.sol, 15);
+        state.sol -= stolen;
+        showToast(`🦡 ¡El Topo huyó robándote ${stolen} SOL! Coloca una Trampa o Gólem NFT`);
+      } else {
+        const plot = state.objects.find(o => o.type === 'plot' && o.tx === th.tx && o.ty === th.ty);
+        if (plot) { plot.state = 'empty'; plot.watered = false; }
+        showToast("🐦‍⬛ ¡El Cuervo se comió tu cultivo! Coloca un Espantapájaros");
+      }
+      state.threats.splice(i, 1);
+      updateHUD();
+    }
+  }
 
   for (const obj of state.objects) {
     if ((obj.type === 'tree' || obj.type === 'rock') && obj.hp === 0 && now >= obj.regenAt) {
       obj.hp = obj.maxHp;
     }
     if (obj.type === 'plot' && obj.state === 'planted' && obj.watered) {
-      if (now - obj.plantedAt >= 6000) obj.state = 'ready';
+      const growMs = obj.tier === 2 ? 3800 : 6000;
+      if (now - obj.plantedAt >= growMs) obj.state = 'ready';
     }
     if (obj.type === 'building') {
+      const mult = getBuildingBonus(obj);
       const elapsedHours = ((now - obj.lastTick) / 3600000) * 60;
       obj.lastTick = now;
-      obj.storedSol = Math.min(obj.solPerHour * 8, obj.storedSol + obj.solPerHour * elapsedHours * bonusMult);
+      obj.storedSol = Math.min(obj.solPerHour * 8, obj.storedSol + obj.solPerHour * elapsedHours * mult);
     }
   }
 }
-
 function drawPlayer(p) {
   const swing = Math.sin(p.walkCycle) * 5;
   const punch = p.actionAnim > 0 ? Math.sin(p.actionAnim * 0.6) * 8 : 0;
@@ -665,7 +923,7 @@ function draw() {
   ctx.save();
   ctx.translate(camX, camY);
 
-  // 1. Dibujar primero TODA la arena exterior de los sectores desbloqueados (para que se unifique sin bordes internos)
+  // 1. Arena exterior unificada
   ctx.fillStyle = isl.sand;
   for (const [key, sec] of Object.entries(SECTORS)) {
     if (state.unlockedSectors[key]) {
@@ -675,7 +933,7 @@ function draw() {
     }
   }
 
-  // 2. Dibujar encima TODO el pasto de los sectores desbloqueados (se funden en una sola isla continua)
+  // 2. Pasto unificado sin divisiones internas
   ctx.fillStyle = isl.grass;
   for (const [key, sec] of Object.entries(SECTORS)) {
     if (state.unlockedSectors[key]) {
@@ -683,7 +941,7 @@ function draw() {
     }
   }
 
-  // 3. Dibujar cuadrícula suave sobre el pasto unificado
+  // 3. Cuadrícula sutil
   ctx.strokeStyle = 'rgba(22, 101, 52, 0.14)';
   ctx.lineWidth = 1;
   for (const [key, sec] of Object.entries(SECTORS)) {
@@ -696,7 +954,7 @@ function draw() {
     }
   }
 
-  // 4. Dibujar ÚNICAMENTE la próxima expansión disponible (estilo Sunflower Land)
+  // 4. Únicamente la próxima expansión disponible
   const nextKey = getNextExpansionKey();
   if (nextKey) {
     const sec = SECTORS[nextKey];
@@ -718,7 +976,6 @@ function draw() {
     ctx.font = '11px sans-serif';
     ctx.fillText(`Desbloquea: ${sec.unlocks}`, rx + rw / 2, ry + rh / 2 + 10);
 
-    // Cartel de VENTA de la próxima expansión
     const sx = sec.signX * TILE, sy = sec.signY * TILE;
     ctx.fillStyle = '#b45309'; ctx.fillRect(sx + 8, sy + 10, 32, 20);
     ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.5; ctx.strokeRect(sx + 8, sy + 10, 32, 20);
@@ -753,9 +1010,34 @@ function draw() {
         ctx.font = 'bold 10px sans-serif';
         ctx.fillText(`+${Math.floor(obj.storedSol)}`, ox + 24, oy - 18 + bounce);
       }
+    } else if (obj.type === 'defense') {
+      // Halo de protección sutil
+      ctx.strokeStyle = obj.isNft ? 'rgba(168, 85, 247, 0.25)' : 'rgba(56, 189, 248, 0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(ox + 24, oy + 24, obj.radius * TILE, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = obj.isNft ? '#3b0764' : '#1e3a8a';
+      ctx.beginPath(); ctx.roundRect(ox + 6, oy + 6, TILE - 12, TILE - 12, 8); ctx.fill();
+      ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(obj.icon, ox + 24, oy + 31);
+    } else if (obj.type === 'beehive') {
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath(); ctx.roundRect(ox + 8, oy + 8, TILE - 16, TILE - 16, 8); ctx.fill();
+      ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🐝', ox + 24, oy + 31);
+      if (Date.now() >= obj.honeyReadyAt) {
+        ctx.font = '16px sans-serif';
+        ctx.fillText('🍯', ox + 24, oy - 2);
+      }
     } else if (obj.type === 'plot') {
       ctx.fillStyle = obj.watered ? '#5c3a21' : '#855834';
       ctx.beginPath(); ctx.roundRect(ox + 4, oy + 4, TILE - 8, TILE - 8, 6); ctx.fill();
+      if (obj.tier === 2) {
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+        ctx.strokeRect(ox + 4, oy + 4, TILE - 8, TILE - 8);
+      }
       if (obj.state === 'planted') {
         ctx.fillStyle = '#22c55e';
         ctx.beginPath(); ctx.arc(ox + 24, oy + 26, 8, 0, Math.PI * 2); ctx.fill();
@@ -769,22 +1051,34 @@ function draw() {
     } else if (obj.type === 'tree') {
       if (obj.hp > 0) {
         ctx.fillStyle = '#78350f'; ctx.fillRect(ox + 18, oy + 24, 12, 18);
-        ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(ox + 24, oy + 18, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = obj.tier === 2 ? '#d97706' : '#15803d'; // Roble T2 dorado-otoñal
+        ctx.beginPath(); ctx.arc(ox + 24, oy + 18, 18, 0, Math.PI * 2); ctx.fill();
       } else {
         ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.arc(ox + 24, oy + 30, 8, 0, Math.PI * 2); ctx.fill();
       }
     } else if (obj.type === 'rock') {
       if (obj.hp > 0) {
-        ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(ox + 24, oy + 26, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = obj.tier === 2 ? '#38bdf8' : '#64748b'; // Hierro T2 azulado metálico
+        ctx.beginPath(); ctx.arc(ox + 24, oy + 26, 16, 0, Math.PI * 2); ctx.fill();
       } else {
         ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(ox + 24, oy + 30, 6, 0, Math.PI * 2); ctx.fill();
       }
     }
   }
 
-  // 6. Cuadro indicador del cursor
+  // 6. Dibujar Amenazas Activas (Topos y Cuervos)
+  for (const th of state.threats) {
+    const tx = th.tx * TILE, ty = th.ty * TILE;
+    const pulse = Math.sin(Date.now() / 120) * 3;
+    ctx.fillStyle = 'rgba(220, 38, 38, 0.45)';
+    ctx.beginPath(); ctx.arc(tx + 24, ty + 24, 22 + pulse, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '26px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(th.type === 'mole' ? '🦡' : '🐦‍⬛', tx + 24, ty + 32);
+  }
+
+  // 7. Indicador del cursor
   if (mouse.tx >= 0 && mouse.ty >= 0) {
-    const valid = state.placingBuilding ? isTileFree(mouse.tx, mouse.ty) : isTileInRange(mouse.tx, mouse.ty);
+    const valid = state.placingItem ? isTileFree(mouse.tx, mouse.ty) : isTileInRange(mouse.tx, mouse.ty);
     ctx.strokeStyle = valid ? 'rgba(255, 255, 255, 0.85)' : 'rgba(248, 113, 113, 0.5)';
     ctx.lineWidth = 2;
     ctx.strokeRect(mouse.tx * TILE + 2, mouse.ty * TILE + 2, TILE - 4, TILE - 4);
@@ -808,6 +1102,11 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
+
+
+
+
 
 
 
