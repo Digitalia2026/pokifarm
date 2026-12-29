@@ -1,0 +1,493 @@
+// =========================================================
+// SUN VILLE - Pueblo Social, Interiores, NPCs y Pase
+// =========================================================
+
+const SUNVILLE_BUILDINGS = [
+  { id: 'store',   name: 'Almacén General',   icon: '🏪', x: 4,  y: 3,  w: 4, h: 3, doorX: 5,  doorY: 6,  color: '#b45309', npc: 'Clara',       role: 'Tendera' },
+  { id: 'bank',    name: 'Banco Sun Ville',   icon: '🏦', x: 11, y: 3,  w: 4, h: 3, doorX: 12, doorY: 6,  color: '#ca8a04', npc: 'Don Aurelio', role: 'Banquero' },
+  { id: 'pets',    name: 'Tienda Mascotas',   icon: '🐾', x: 18, y: 3,  w: 4, h: 3, doorX: 19, doorY: 6,  color: '#be185d', npc: 'Luna',        role: 'Cuidadora' },
+  { id: 'nft',     name: 'Galería NFT',       icon: '🖼️', x: 4,  y: 12, w: 4, h: 3, doorX: 5,  doorY: 15, color: '#6b21a8', npc: 'Orion',       role: 'Coleccionista' },
+  { id: 'tavern',  name: 'Taberna del Sol',   icon: '🍺', x: 18, y: 12, w: 4, h: 3, doorX: 19, doorY: 15, color: '#9a3412', npc: 'Beto',        role: 'Tabernero' },
+  { id: 'guild',   name: 'Gremio y Pase',     icon: '👑', x: 11, y: 12, w: 4, h: 3, doorX: 12, doorY: 15, color: '#1d4ed8', npc: 'Alcalde Mateo',role: 'Líder' }
+];
+
+const PETS_CATALOG = [
+  { id: 'dog',  name: 'Perrito Granjero', icon: '🐕', bonus: '+10% SOL en cosechas', costSol: 150, costPoki: 0 },
+  { id: 'fox',  name: 'Zorrito Solar',    icon: '🦊', bonus: '+15% velocidad edificios', costSol: 0, costPoki: 2 },
+  { id: 'owl',  name: 'Búho Sabio',       icon: '🦉', bonus: '+20% XP en todas las acciones', costSol: 0, costPoki: 3 }
+];
+
+const SEASON_PASS_TIERS = [
+  { lvl: 1, free: '30 SOL + 3 Semillas',       vip: '100 SOL + 1 POKI',          rewardFree: { sol: 30, seeds: 3 }, rewardVip: { sol: 100, poki: 1 } },
+  { lvl: 2, free: '50 SOL + 5 Madera',         vip: '150 SOL + 2 POKI',          rewardFree: { sol: 50, wood: 5 },  rewardVip: { sol: 150, poki: 2 } },
+  { lvl: 3, free: '80 SOL + 5 Hierro',         vip: '250 SOL + 3 POKI',          rewardFree: { sol: 80, iron: 5 },  rewardVip: { sol: 250, poki: 3 } },
+  { lvl: 4, free: '120 SOL + 3 Miel',          vip: '400 SOL + 5 POKI',          rewardFree: { sol: 120, honey: 3 },rewardVip: { sol: 400, poki: 5 } }
+];
+
+// Jugadores simulados caminando por la plaza (en Fase Cloudflare serán jugadores reales)
+const OTHER_PLAYERS = [
+  { name: 'Valeria_ETH', x: 11 * 48, y: 9 * 48,  color: '#ec4899', hat: '#fef08a', tx: 14 * 48, ty: 9 * 48,  msg: '¡Vendo trigo fresco!', timer: 0 },
+  { name: 'CryptoJuan',  x: 14 * 48, y: 10 * 48, color: '#10b981', hat: '#38bdf8', tx: 10 * 48, ty: 10 * 48, msg: 'Ya tengo 3 Girasoles', timer: 2 },
+  { name: 'SofiFarmer',  x: 12 * 48, y: 8 * 48,  color: '#f59e0b', hat: '#f43f5e', tx: 13 * 48, ty: 11 * 48, msg: '¿Vamos al Gremio?', timer: 4 }
+];
+
+let sunvilleSubMap = 'plaza'; // 'plaza' o el id de un edificio ('store', 'bank', 'pets', 'nft', 'tavern', 'guild')
+let svPlayer = { x: 12 * 48 + 24, y: 16 * 48 + 24, dir: 'up', walkCycle: 0 };
+function enterSunVille() {
+  if (typeof designMode !== 'undefined' && designMode) toggleDesignMode();
+  currentScene = 'sunville';
+  sunvilleSubMap = 'plaza';
+  svPlayer.x = 12 * TILE + 24;
+  svPlayer.y = 16 * TILE + 24;
+  svPlayer.dir = 'up';
+  updateHUD();
+  showToast("⛵ ¡Bienvenido a Sun Ville! Entra a los edificios y haz clic en los mostradores");
+}
+
+function returnToLand() {
+  currentScene = 'land';
+  sunvilleSubMap = 'plaza';
+  updateHUD();
+  saveGame();
+  showToast("🏝️ De vuelta en tu Land");
+}
+
+function isSunVilleWalkable(px, py) {
+  const tx = Math.floor(px / TILE);
+  const ty = Math.floor(py / TILE);
+
+  if (sunvilleSubMap === 'plaza') {
+    if (tx < 2 || tx > 23 || ty < 2 || ty > 17) return false;
+    // Colisión con edificios exteriores (excepto su puerta)
+    for (const b of SUNVILLE_BUILDINGS) {
+      if (tx === b.doorX && ty === b.doorY - 1) return true;
+      if (tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h) return false;
+    }
+    // Fuente central (12,9)
+    if (tx >= 12 && tx <= 13 && ty >= 9 && ty <= 10) return false;
+    return true;
+  } else {
+    // Interior del edificio (salón de 10x8 cuadros: x de 8 a 17, y de 5 a 12)
+    if (tx < 8 || tx > 17 || ty < 5 || ty > 12) return false;
+    // Mostrador de madera en y=7 (de x=10 a x=15)
+    if (ty === 7 && tx >= 10 && tx <= 15) return false;
+    return true;
+  }
+}
+
+function updateSunVille(dt) {
+  const speed = 185 * dt;
+  let dx = 0, dy = 0;
+
+  if (keys['w'] || keys['arrowup'])    { dy -= 1; svPlayer.dir = 'up'; }
+  if (keys['s'] || keys['arrowdown'])  { dy += 1; svPlayer.dir = 'down'; }
+  if (keys['a'] || keys['arrowleft'])  { dx -= 1; svPlayer.dir = 'left'; }
+  if (keys['d'] || keys['arrowright']) { dx += 1; svPlayer.dir = 'right'; }
+
+  if (dx !== 0 || dy !== 0) {
+    const len = Math.hypot(dx, dy);
+    dx = (dx / len) * speed;
+    dy = (dy / len) * speed;
+    if (isSunVilleWalkable(svPlayer.x + dx, svPlayer.y)) svPlayer.x += dx;
+    if (isSunVilleWalkable(svPlayer.x, svPlayer.y + dy)) svPlayer.y += dy;
+    svPlayer.walkCycle += dt * 12;
+  } else {
+    svPlayer.walkCycle = 0;
+  }
+
+  const ptx = Math.floor(svPlayer.x / TILE);
+  const pty = Math.floor(svPlayer.y / TILE);
+
+  if (sunvilleSubMap === 'plaza') {
+    // Entrar por la puerta de un edificio al acercarse
+    for (const b of SUNVILLE_BUILDINGS) {
+      if (ptx === b.doorX && (pty === b.doorY || pty === b.doorY - 1)) {
+        sunvilleSubMap = b.id;
+        svPlayer.x = 12 * TILE + 24;
+        svPlayer.y = 11 * TILE + 24;
+        svPlayer.dir = 'up';
+        showToast(`🚪 Entraste a: ${b.name} (Haz clic en el mostrador o en ${b.npc})`);
+        return;
+      }
+    }
+    // Muelle sur para volver a la Land
+    if (ptx >= 11 && ptx <= 13 && pty >= 17) {
+      returnToLand();
+      return;
+    }
+
+    // Movimiento de otros jugadores en la plaza
+    for (const op of OTHER_PLAYERS) {
+      const dist = Math.hypot(op.tx - op.x, op.ty - op.y);
+      if (dist < 6) {
+        op.tx = (9 + Math.floor(Math.random() * 7)) * TILE;
+        op.ty = (8 + Math.floor(Math.random() * 4)) * TILE;
+      } else {
+        op.x += ((op.tx - op.x) / dist) * 55 * dt;
+        op.y += ((op.ty - op.y) / dist) * 55 * dt;
+      }
+    }
+  } else {
+    // Alfombra roja de salida en el interior (x=12..13, y=12)
+    if (ptx >= 12 && ptx <= 13 && pty >= 12) {
+      const b = SUNVILLE_BUILDINGS.find(item => item.id === sunvilleSubMap);
+      sunvilleSubMap = 'plaza';
+      svPlayer.x = (b ? b.doorX : 12) * TILE + 24;
+      svPlayer.y = (b ? b.doorY + 1 : 10) * TILE + 24;
+      svPlayer.dir = 'down';
+      showToast("🚶 Saliste a la Plaza de Sun Ville");
+    }
+  }
+}
+
+function handleSunVilleClick(tx, ty) {
+  if (sunvilleSubMap === 'plaza') {
+    // Clic directo en puerta de edificio si está cerca
+    for (const b of SUNVILLE_BUILDINGS) {
+      if (tx >= b.x && tx < b.x + b.w && ty >= b.y && ty <= b.y + b.h) {
+        const dist = Math.hypot(svPlayer.x - (b.doorX * TILE + 24), svPlayer.y - (b.doorY * TILE + 24));
+        if (dist <= TILE * 2.5) {
+          sunvilleSubMap = b.id;
+          svPlayer.x = 12 * TILE + 24;
+          svPlayer.y = 11 * TILE + 24;
+          showToast(`🚪 Entraste a ${b.name}`);
+        } else {
+          showToast(`👣 Acércate a la puerta de ${b.name}`);
+        }
+        return;
+      }
+    }
+    if (tx >= 11 && tx <= 13 && ty >= 16) {
+      returnToLand();
+    }
+  } else {
+    // En interior: clic en el mostrador (y=7) o en el NPC (y=6)
+    if ((ty === 6 || ty === 7) && tx >= 10 && tx <= 15) {
+      const dist = Math.hypot(svPlayer.x - (12.5 * TILE), svPlayer.y - (7 * TILE));
+      if (dist > TILE * 2.6) return showToast("👣 Acércate al mostrador para hablar con el NPC");
+      openNpcModal(sunvilleSubMap);
+    }
+  }
+}
+function openNpcModal(buildingId) {
+  const b = SUNVILLE_BUILDINGS.find(item => item.id === buildingId);
+  const modal = document.getElementById('npc-modal');
+  const title = document.getElementById('npc-modal-title');
+  const body = document.getElementById('npc-modal-body');
+
+  title.textContent = `${b.icon} ${b.name} — ${b.npc} (${b.role})`;
+  body.innerHTML = '';
+
+  if (buildingId === 'store') {
+    body.innerHTML = `
+      <p style="margin-bottom:10px; color:#fde047;">"¡Hola granjero! Aquí puedes comprar semillas o vender tus cosechas por SOL."</p>
+      <div class="grid-list">
+        <div class="card-item">
+          <b>🌱 Pack 5 Semillas de Trigo</b>
+          <span style="font-size:12px; color:#86efac;">Costo: 25 SOL</span>
+          <button class="btn btn-build" onclick="svBuySeeds()">Comprar Semillas</button>
+        </div>
+        <div class="card-item">
+          <b>🌾 Vender Todo tu Trigo (${state.wheat})</b>
+          <span style="font-size:12px; color:#fde047;">Recibes: ${state.wheat * 18} SOL</span>
+          <button class="btn btn-design" onclick="svSellWheat()">Vender Trigo</button>
+        </div>
+        <div class="card-item">
+          <b>🍯 Vender Toda tu Miel (${state.honey})</b>
+          <span style="font-size:12px; color:#fde047;">Recibes: ${state.honey * 45} SOL</span>
+          <button class="btn btn-design" onclick="svSellHoney()">Vender Miel</button>
+        </div>
+      </div>
+    `;
+  }
+  else if (buildingId === 'bank') {
+    body.innerHTML = `
+      <p style="margin-bottom:10px; color:#fde047;">"Bienvenido al Banco Central. Convierte tus SOL producidos en tokens POKI."</p>
+      <div class="card-item" style="max-width:360px;">
+        <b>💱 Cambio Oficial: 500 SOL ➔ 1 🪙 POKI</b>
+        <span style="font-size:12px; color:#e2e8f0;">Tu saldo actual: ${Math.floor(state.sol)} SOL | ${state.poki} POKI</span>
+        <button class="btn btn-build" style="margin-top:8px;" onclick="svExchangePoki()">Canjear 500 SOL por 1 POKI</button>
+      </div>
+    `;
+  }
+  else if (buildingId === 'pets') {
+    let html = `<p style="margin-bottom:10px; color:#f9a8d4;">"¡Adopta una mascota! Te seguirá a todas partes y potenciará tu granja."</p><div class="grid-list">`;
+    PETS_CATALOG.forEach(pet => {
+      const owned = state.activePet && state.activePet.id === pet.id;
+      const price = pet.costPoki > 0 ? `${pet.costPoki} 🪙 POKI` : `${pet.costSol} ☀️ SOL`;
+      html += `
+        <div class="card-item ${pet.costPoki > 0 ? 'nft' : ''}">
+          <div style="font-size:20px;">${pet.icon} <b>${pet.name}</b></div>
+          <div style="font-size:12px; color:#86efac;">${pet.bonus}</div>
+          <div style="font-size:11px; color:#fde047;">Precio: ${price}</div>
+          <button class="btn btn-build" onclick="svAdoptPet('${pet.id}')">${owned ? '✅ Equipada' : 'Adoptar'}</button>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    body.innerHTML = html;
+  }
+  else if (buildingId === 'nft') {
+    let html = `<p style="margin-bottom:10px; color:#d8b4fe;">"Reliquias NFT verificadas para proteger tu Land y multiplicar tus SOL."</p><div class="grid-list">`;
+    DEFENSES_CATALOG.filter(d => d.isNft).forEach(d => {
+      html += `
+        <div class="card-item nft">
+          <div style="font-size:18px;">${d.icon} <b>${d.name}</b></div>
+          <div style="font-size:11px;">${d.desc}</div>
+          <div style="font-size:12px; color:#fde047;">Precio: ${d.cost.poki} 🪙 POKI</div>
+          <button class="btn btn-evolve" style="display:block;" onclick="svBuyNftToInventory('${d.id}')">Comprar NFT</button>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    body.innerHTML = html;
+  }
+  else if (buildingId === 'tavern') {
+    body.innerHTML = `
+      <p style="margin-bottom:10px; color:#fdba74;">"¿Cansado de talar y picar? ¡Toma un estofado solar y recupera toda tu energía!"</p>
+      <div class="grid-list">
+        <div class="card-item">
+          <b>🍲 Estofado del Sol (+100% Energía ⚡)</b>
+          <span style="font-size:12px; color:#fde047;">Costo: 20 SOL</span>
+          <button class="btn btn-build" onclick="svBuyFood()">Comer y Recargar</button>
+        </div>
+      </div>
+    `;
+  }
+  else if (buildingId === 'guild') {
+    state.claimedFreePass = state.claimedFreePass || [];
+    state.claimedVipPass = state.claimedVipPass || [];
+    let html = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span>Tu Nivel Actual: <b>⭐ Nivel ${state.level}</b></span>
+        ${state.vipPass
+          ? `<span class="badge" style="background:#7e22ce;">👑 PASE VIP ACTIVO</span>`
+          : `<button class="btn btn-evolve" style="display:block;" onclick="svBuyVipPass()">Activar Pase VIP (3 🪙 POKI)</button>`}
+      </div>
+      <div class="grid-list">
+    `;
+    SEASON_PASS_TIERS.forEach(t => {
+      const unlocked = state.level >= t.lvl;
+      const freeDone = state.claimedFreePass.includes(t.lvl);
+      const vipDone = state.claimedVipPass.includes(t.lvl);
+      html += `
+        <div class="card-item ${unlocked ? '' : 'locked'}">
+          <b>Nivel ${t.lvl}</b>
+          <div style="font-size:11px; color:#86efac;">Gratis: ${t.free}</div>
+          <button class="btn btn-design" ${(!unlocked || freeDone) ? 'disabled' : ''} onclick="svClaimPass(${t.lvl}, false)">
+            ${freeDone ? '✅ Reclamado' : (unlocked ? 'Reclamar Gratis' : 'Bloqueado')}
+          </button>
+          <div style="font-size:11px; color:#e9d5ff; margin-top:4px;">VIP: ${t.vip}</div>
+          <button class="btn btn-evolve" style="display:block;" ${(!unlocked || !state.vipPass || vipDone) ? 'disabled' : ''} onclick="svClaimPass(${t.lvl}, true)">
+            ${vipDone ? '✅ VIP Reclamado' : (state.vipPass ? 'Reclamar VIP' : 'Requiere VIP')}
+          </button>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    body.innerHTML = html;
+  }
+
+  modal.style.display = 'flex';
+}
+
+function closeNpcModal() { document.getElementById('npc-modal').style.display = 'none'; }
+
+function svBuySeeds() {
+  if (state.sol < 25) return showToast("❌ Necesitas 25 SOL");
+  state.sol -= 25; state.seeds += 5;
+  updateHUD(); saveGame(); openNpcModal('store');
+  showToast("🌱 ¡Compraste 5 semillas!");
+}
+function svSellWheat() {
+  if (state.wheat <= 0) return showToast("❌ No tienes trigo para vender");
+  const gain = state.wheat * 18;
+  state.sol += gain; state.wheat = 0; addXp(10);
+  updateHUD(); saveGame(); openNpcModal('store');
+  showToast(`☀️ ¡Vendiste tu trigo por +${gain} SOL!`);
+}
+function svSellHoney() {
+  if (state.honey <= 0) return showToast("❌ No tienes miel para vender");
+  const gain = state.honey * 45;
+  state.sol += gain; state.honey = 0; addXp(15);
+  updateHUD(); saveGame(); openNpcModal('store');
+  showToast(`☀️ ¡Vendiste tu miel por +${gain} SOL!`);
+}
+function svExchangePoki() {
+  if (state.sol < 500) return showToast("❌ Necesitas al menos 500 SOL");
+  state.sol -= 500; state.poki += 1;
+  updateHUD(); saveGame(); openNpcModal('bank');
+  showToast("🪙 ¡Canjeaste 500 SOL por 1 token POKI!");
+}
+function svAdoptPet(petId) {
+  const pet = PETS_CATALOG.find(p => p.id === petId);
+  if (!pet) return;
+  if (pet.costPoki > 0) {
+    if (state.poki < pet.costPoki) return showToast("❌ No tienes suficientes POKI");
+    state.poki -= pet.costPoki;
+  } else {
+    if (state.sol < pet.costSol) return showToast("❌ No tienes suficientes SOL");
+    state.sol -= pet.costSol;
+  }
+  state.activePet = pet;
+  updateHUD(); saveGame(); openNpcModal('pets');
+  showToast(`🐾 ¡${pet.name} ahora te sigue a todas partes!`);
+}
+function svBuyNftToInventory(nftId) {
+  const d = DEFENSES_CATALOG.find(item => item.id === nftId);
+  if (!d || state.poki < d.cost.poki) return showToast("❌ No tienes suficientes POKI");
+  state.poki -= d.cost.poki;
+  closeNpcModal();
+  returnToLand();
+  state.placingItem = { kind: 'defense', data: d };
+  updateHUD();
+  showToast(`👑 ¡NFT adquirido! Haz clic en tu isla para colocar: ${d.name}`);
+}
+function svBuyFood() {
+  if (state.sol < 20) return showToast("❌ Necesitas 20 SOL");
+  state.sol -= 20; state.energy = state.maxEnergy;
+  updateHUD(); saveGame(); openNpcModal('tavern');
+  showToast("⚡ ¡Energía recargada al 100%!");
+}
+function svBuyVipPass() {
+  if (state.poki < 3) return showToast("❌ Necesitas 3 POKI para activar el Pase VIP");
+  state.poki -= 3; state.vipPass = true;
+  updateHUD(); saveGame(); openNpcModal('guild');
+  showToast("👑 ¡Pase de Temporada VIP Activado!");
+}
+function svClaimPass(lvl, isVip) {
+  const tier = SEASON_PASS_TIERS.find(t => t.lvl === lvl);
+  if (!tier) return;
+  const r = isVip ? tier.rewardVip : tier.rewardFree;
+  if (r.sol) state.sol += r.sol;
+  if (r.poki) state.poki += r.poki;
+  if (r.seeds) state.seeds += r.seeds;
+  if (r.wood) state.wood += r.wood;
+  if (r.iron) state.iron += r.iron;
+  if (r.honey) state.honey += r.honey;
+
+  if (isVip) state.claimedVipPass.push(lvl);
+  else state.claimedFreePass.push(lvl);
+
+  updateHUD(); saveGame(); openNpcModal('guild');
+  showToast("🎁 ¡Recompensa del Pase de Temporada reclamada!");
+}
+function drawSunVille() {
+  ctx.fillStyle = '#0284c7';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const camX = Math.floor(canvas.width / 2 - svPlayer.x);
+  const camY = Math.floor(canvas.height / 2 - svPlayer.y);
+
+  ctx.save();
+  ctx.translate(camX, camY);
+
+  if (sunvilleSubMap === 'plaza') {
+    // Suelo de la isla de Sun Ville
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath(); ctx.roundRect(2 * TILE - 8, 2 * TILE - 8, 22 * TILE + 16, 16 * TILE + 16, 18); ctx.fill();
+    ctx.fillStyle = '#86efac';
+    ctx.beginPath(); ctx.roundRect(2 * TILE, 2 * TILE, 22 * TILE, 16 * TILE, 12); ctx.fill();
+
+    // Caminos empedrados de la Plaza Central
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(8 * TILE, 7 * TILE, 10 * TILE, 5 * TILE);
+    ctx.fillRect(11 * TILE, 6 * TILE, 4 * TILE, 12 * TILE);
+
+    // Fuente Dorada en el centro de la Plaza
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(13 * TILE, 10 * TILE, 36, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.font = '24px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('⛲', 13 * TILE, 10 * TILE + 8);
+
+    // Muelle de regreso a la Land (Sur)
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(11 * TILE, 17 * TILE, 3 * TILE, 1.5 * TILE);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('⛵ Volver a tu Land', 12.5 * TILE, 18 * TILE);
+
+    // Los 6 Edificios con puertas
+    for (const b of SUNVILLE_BUILDINGS) {
+      const bx = b.x * TILE, by = b.y * TILE, bw = b.w * TILE, bh = b.h * TILE;
+      ctx.fillStyle = b.color;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 10); ctx.fill();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2; ctx.stroke();
+
+      // Techo y letrero
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(bx + 8, by + 8, bw - 16, 26);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`${b.icon} ${b.name}`, bx + bw / 2, by + 25);
+
+      // Puerta abierta
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(b.doorX * TILE + 8, (b.doorY - 1) * TILE + 12, 32, 36);
+      ctx.fillStyle = '#facc15'; ctx.font = '10px sans-serif';
+      ctx.fillText('ENTRAR', b.doorX * TILE + 24, b.doorY * TILE + 12);
+    }
+
+    // Otros jugadores caminando por la plaza
+    for (const op of OTHER_PLAYERS) {
+      ctx.save();
+      ctx.translate(op.x, op.y);
+      ctx.fillStyle = op.color;
+      ctx.beginPath(); ctx.roundRect(-8, -4, 16, 14, 4); ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath(); ctx.arc(0, -12, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(op.name, 0, -26);
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(-48, -46, 96, 15);
+      ctx.fillStyle = '#fef08a'; ctx.font = '9px sans-serif';
+      ctx.fillText(op.msg, 0, -35);
+      ctx.restore();
+    }
+  } else {
+    // INTERIOR DEL EDIFICIO SELECCIONADO
+    const b = SUNVILLE_BUILDINGS.find(item => item.id === sunvilleSubMap);
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(8 * TILE - 12, 5 * TILE - 12, 10 * TILE + 24, 8 * TILE + 24);
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(8 * TILE, 5 * TILE, 10 * TILE, 8 * TILE);
+
+    // Título del interior
+    ctx.fillStyle = '#fef08a'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`${b.icon} Interior: ${b.name}`, 13 * TILE, 5 * TILE - 20);
+
+    // NPC detrás del mostrador
+    ctx.fillStyle = '#ec4899';
+    ctx.beginPath(); ctx.roundRect(12 * TILE + 14, 6 * TILE + 10, 20, 22, 5); ctx.fill();
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath(); ctx.arc(12 * TILE + 24, 6 * TILE + 2, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(`${b.npc} (${b.role})`, 12.5 * TILE, 6 * TILE - 14);
+
+    // Mostrador de madera interactivo
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(10 * TILE, 7 * TILE + 6, 6 * TILE, 34);
+    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
+    ctx.strokeRect(10 * TILE, 7 * TILE + 6, 6 * TILE, 34);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('💬 Haz CLIC en el Mostrador para comerciar', 13 * TILE, 7 * TILE + 27);
+
+    // Alfombra roja de salida
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(12 * TILE, 12 * TILE, 2 * TILE, TILE);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('SALIR', 13 * TILE, 12 * TILE + 28);
+  }
+
+  // Dibujar mascota siguiéndote si tienes una adoptada
+  if (state.activePet) {
+    ctx.font = '20px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(state.activePet.icon, svPlayer.x - 24, svPlayer.y + 10);
+  }
+
+  // Dibujar jugador en Sun Ville
+  drawPlayer(svPlayer);
+  ctx.restore();
+}
+
+
+
