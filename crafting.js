@@ -38,6 +38,7 @@ const RECIPES_CATALOG = [
   // Mesa de Carpintería (workbench)
   { id: 'plank', station: 'workbench', name: 'Tablón Refinado', icon: '🪵', isFood: false, energy: 0, xp: 15, timeSec: 6, req: { wood: 3 } },
   { id: 'crate', station: 'workbench', name: 'Caja de Envío', icon: '📦', isFood: false, energy: 0, xp: 25, timeSec: 8, req: { wood: 4, stone: 2 } },
+  { id: 'wood_chest', station: 'workbench', name: 'Cofre de Madera', icon: '🧰', isFood: false, isPlaceableChest: true, energy: 0, xp: 30, timeSec: 6, req: { wood: 5, stone: 2 } },
 
   // Cocina Campestre (kitchen)
   { id: 'honey_stew', station: 'kitchen', name: 'Estofado Solar', icon: '🍲', isFood: true, energy: 65, xp: 30, timeSec: 9, req: { wheat: 4, honey: 1 } },
@@ -63,6 +64,7 @@ const DELIVERY_TEMPLATES = [
 const RESOURCE_LABELS = {
   wheat: '🌾 Trigo', wood: '🪵 Madera', oak: '🌳 Roble', stone: '🪨 Piedra', iron: '⛓️ Hierro', honey: '🍯 Miel',
   bread_rustic: '🍞 Pan Rústico', roasted_wheat: '🥣 Gachas', plank: '🪵 Tablón', crate: '📦 Caja Envío',
+  wood_chest: '🧰 Cofre de Madera',
   honey_stew: '🍲 Estofado Solar', energy_pie: '🥧 Tarta Campesina', baguette: '🥖 Baguette Real',
   honey_cake: '🎂 Pastel de Miel', iron_ingot: '🧱 Lingote Hierro', golden_pick: '⛏️ Pico Reforzado'
 };

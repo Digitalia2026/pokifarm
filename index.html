@@ -15,8 +15,7 @@
   }
   #hud-top {
     position: fixed; top: 10px; left: 10px; right: 10px;
-    display: flex; justify-content: space-between; align-items: flex-start;
-    pointer-events: none; z-index: 10; gap: 8px;
+    pointer-events: none; z-index: 10;
   }
   .panel {
     background: rgba(34, 24, 16, 0.95);
@@ -33,13 +32,15 @@
   .energy-bar { width: 80px; height: 11px; background: #333; border-radius: 6px; overflow: hidden; border: 1px solid #000; }
   .energy-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); width: 100%; transition: width 0.2s; }
 
+  .stats { position: absolute; top: 0; left: 0; }
   #tutorial-box {
-    max-width: 370px; text-align: center;
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    max-width: 290px; padding: 6px 9px; text-align: center;
     background: rgba(25, 42, 30, 0.95);
     border: 3px solid #4ade80;
   }
-  #tutorial-title { font-size: 11px; color: #86efac; text-transform: uppercase; letter-spacing: 1px; }
-  #tutorial-text { font-size: 13px; margin-top: 3px; font-weight: 600; }
+  #tutorial-title { font-size: 9px; color: #86efac; text-transform: uppercase; letter-spacing: 1px; }
+  #tutorial-text { font-size: 10px; line-height: 1.2; margin-top: 2px; font-weight: 600; }
   .btn {
     padding: 6px 10px; border: none; border-radius: 8px; font-weight: bold;
     cursor: pointer; font-size: 11px; transition: transform 0.1s;
@@ -51,13 +52,37 @@
   .btn-town { background: #2563eb; color: #fff; border: 2px solid #93c5fd; }
   .btn-evolve { background: #9333ea; color: #fff; border: 2px solid #e9d5ff; display: none; }
   .btn-danger { background: #991b1b; color: #fff; }
+  .hud-action-bar { position: absolute; top: 0; right: 0; display: flex; gap: 5px; padding: 6px; }
+  .hud-icon-btn {
+    width: 38px; height: 38px; padding: 0; display: grid; place-items: center;
+    font-size: 18px; border-radius: 8px; flex: 0 0 38px;
+  }
 
-  #hud-bottom {
+  #hotbar-frame {
     position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
-    display: flex; gap: 8px; z-index: 10;
+    display: flex; align-items: flex-end; gap: 6px; z-index: 10;
+  }
+  .hotbar-main { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .hotbar-toggle {
+    min-width: 38px; height: 22px; padding: 0 10px; border-radius: 8px 8px 0 0;
+    background: #78350f; color: #fef08a; border: 2px solid #a16207; border-bottom: 0;
+    font-size: 12px; font-weight: bold; cursor: pointer;
+  }
+  #hud-bottom {
+    display: block;
+    padding: 6px; background: rgba(34, 24, 16, 0.94);
+    border: 3px solid #8c5828; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  #hotbar-slots {
+    display: grid; grid-template-columns: repeat(4, 58px); gap: 5px;
+  }
+  .hotbar-side {
+    width: 42px; height: 48px; padding: 0; border-radius: 10px;
+    background: #78350f; color: #fff; border: 3px solid #a16207;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45); font-size: 20px; cursor: pointer;
   }
   .slot {
-    width: 62px; height: 62px;
+    width: 58px; height: 58px;
     background: rgba(45, 31, 20, 0.92);
     border: 3px solid #784b22;
     border-radius: 10px;
@@ -65,6 +90,7 @@
     cursor: pointer; position: relative; transition: transform 0.1s;
   }
   .slot.active { border-color: #facc15; transform: translateY(-6px); background: rgba(75, 52, 33, 0.98); }
+  .slot.empty { opacity: 0.35; cursor: default; }
   .slot-icon { font-size: 22px; }
   .slot-name { font-size: 9px; margin-top: 2px; color: #e5d3b3; text-align: center; }
   .slot-count { position: absolute; top: 3px; right: 5px; font-size: 11px; font-weight: bold; color: #facc15; }
@@ -86,9 +112,60 @@
   }
   .card-item.nft { border-color: #a855f7; background: #2e1a47; }
   .card-item.locked { opacity: 0.55; border-style: dashed; }
+  .modal-card.backpack-card { max-width: 900px; background: #5b1d16; border-color: #b45309; }
+  .backpack-layout { display: grid; grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.5fr); gap: 14px; }
+  .backpack-panel {
+    background: #3b241a; border: 3px solid #8c5828; border-radius: 12px; padding: 14px;
+  }
+  .backpack-avatar {
+    width: 100px; height: 100px; margin: 4px auto 12px; display: grid; place-items: center;
+    border-radius: 50%; border: 4px solid #d97706; background: #7c2d12; font-size: 52px;
+  }
+  .backpack-stats { display: grid; gap: 8px; font-size: 14px; }
+  .backpack-inventory { display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 8px; }
+  .inventory-item {
+    min-height: 80px; position: relative; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 4px; text-align: center;
+    background: #56351f; border: 2px solid #a16207; border-radius: 9px; padding: 8px;
+  }
+  .inventory-icon { font-size: 26px; }
+  .inventory-name { font-size: 11px; }
+  .inventory-count { color: #fde047; font-size: 12px; font-weight: bold; }
+  .chest-row {
+    display: grid; grid-template-columns: minmax(110px, 1fr) 44px 44px 56px auto auto;
+    align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px solid #80502b;
+  }
+  .chest-header { color: #fde68a; font-size: 12px; margin-bottom: 4px; }
+  .chest-row input { width: 56px; padding: 5px; border-radius: 5px; border: 1px solid #d97706; }
 
+  @media (max-width: 1400px) {
+    #tutorial-box { top: 68px; max-width: 260px; }
+  }
+  @media (max-width: 900px) {
+    #tutorial-box { top: 72px; max-width: 230px; }
+    .stats { max-width: calc(100% - 320px); }
+    .hud-action-bar { gap: 3px; }
+    .hud-icon-btn { width: 34px; height: 34px; flex-basis: 34px; font-size: 16px; }
+  }
+  @media (max-width: 600px) {
+    #hud-top { left: 5px; right: 5px; top: 5px; }
+    #tutorial-box { top: 84px; max-width: min(260px, calc(100vw - 24px)); }
+    .stats { max-width: calc(100% - 145px); gap: 5px; padding: 5px; font-size: 10px; }
+    .hud-action-bar { padding: 4px; flex-wrap: wrap; max-width: 160px; justify-content: flex-end; }
+    .hud-icon-btn { width: 30px; height: 30px; flex-basis: 30px; font-size: 14px; }
+    #hotbar-frame { bottom: 6px; gap: 3px; }
+    #hotbar-slots { grid-template-columns: repeat(4, 48px); gap: 3px; }
+    #hud-bottom { padding: 4px; }
+    .slot { width: 48px; height: 50px; }
+    .slot-icon { font-size: 19px; }
+    .slot-name { max-width: 44px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .hotbar-side { width: 34px; height: 42px; font-size: 16px; }
+    .backpack-layout { grid-template-columns: 1fr; }
+    .chest-row { grid-template-columns: minmax(80px, 1fr) 32px 32px 46px auto auto; gap: 3px; font-size: 11px; }
+    .chest-row .btn { padding: 5px; font-size: 10px; }
+  }
   #toast {
-    position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+    position: fixed; top: 140px; left: 50%; transform: translateX(-50%);
     background: rgba(0,0,0,0.9); padding: 8px 18px; border-radius: 20px;
     font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 25;
     border: 1px solid #facc15;
@@ -117,15 +194,15 @@
     <div id="tutorial-text">Usa W, A, S, D para caminar. Viaja a Sun Ville para comerciar y adoptar mascotas.</div>
   </div>
 
-  <div class="panel" style="display:flex; flex-direction:column; gap:5px;">
-    <button class="btn btn-town" id="btn-travel" onclick="toggleTravel()">⛵ Ir a Sun Ville</button>
-    <button class="btn btn-build" onclick="openBuildModal()">🔨 Edificios SOL</button>
-    <button class="btn btn-defense" onclick="openDefenseModal()">🛡️ Defensas y NFTs</button>
-    <button class="btn btn-build" onclick="openStationsShop()">🍳 Estaciones Craft</button>
-    <button class="btn btn-town" onclick="openDeliveryBoard()">📦 Entregas</button>
-    <button class="btn btn-design" id="btn-design" onclick="toggleDesignMode()">📐 Modo Diseño (M)</button>
-    <button class="btn btn-evolve" id="btn-evolve" onclick="evolveIsland()">✨ Evolucionar Isla</button>
-    <button class="btn btn-danger" onclick="resetGame()">Reiniciar</button>
+  <div class="panel hud-action-bar">
+    <button class="btn btn-town hud-icon-btn" id="btn-travel" onclick="toggleTravel()" title="Viajar a Sun Ville / Land">⛵</button>
+    <button class="btn btn-build hud-icon-btn" onclick="openBuildModal()" title="Edificios SOL">🔨</button>
+    <button class="btn btn-defense hud-icon-btn" onclick="openDefenseModal()" title="Defensas y NFTs">🛡️</button>
+    <button class="btn btn-build hud-icon-btn" onclick="openStationsShop()" title="Estaciones de Crafteo">🍳</button>
+    <button class="btn btn-town hud-icon-btn" onclick="openDeliveryBoard()" title="Tablero de Entregas">📦</button>
+    <button class="btn btn-design hud-icon-btn" id="btn-design" onclick="toggleDesignMode()" title="Modo Diseño (M)">📐</button>
+    <button class="btn btn-evolve hud-icon-btn" id="btn-evolve" onclick="evolveIsland()" style="display:none;" title="Evolucionar Isla">✨</button>
+    <button class="btn btn-danger hud-icon-btn" onclick="resetGame()" title="Reiniciar Isla">🔄</button>
   </div>
 </div>
 
@@ -197,27 +274,43 @@
   </div>
 </div>
 
-<div id="hud-bottom">
-  <div class="slot active" onclick="selectSlot(0)" id="slot-0">
-    <span class="slot-key">1</span><span class="slot-icon">🪓</span><span class="slot-name">Hacha</span>
+<div id="backpack-modal" class="modal-overlay">
+  <div class="modal-card backpack-card">
+    <div class="modal-header">
+      <h2>🎒 Mochila</h2>
+      <button class="btn btn-danger" onclick="closeModals()">Cerrar ✖</button>
+    </div>
+    <div class="backpack-layout">
+      <div class="backpack-panel">
+        <h3 style="text-align:center; color:#fef08a;">Mi personaje</h3>
+        <div class="backpack-avatar">🧑‍🌾</div>
+        <div id="backpack-player-stats" class="backpack-stats"></div>
+      </div>
+      <div class="backpack-panel">
+        <h3 style="color:#fef08a; margin-bottom:10px;">Inventario</h3>
+        <div id="backpack-inventory" class="backpack-inventory"></div>
+      </div>
+    </div>
   </div>
-  <div class="slot" onclick="selectSlot(1)" id="slot-1">
-    <span class="slot-key">2</span><span class="slot-icon">⛏️</span><span class="slot-name">Pico</span>
+</div>
+
+<div id="chest-modal" class="modal-overlay">
+  <div class="modal-card backpack-card">
+    <div class="modal-header">
+      <h2 id="chest-modal-title">🧰 Cofre de Madera</h2>
+      <button class="btn btn-danger" onclick="closeModals()">Cerrar ✖</button>
+    </div>
+    <div id="chest-inventory"></div>
   </div>
-  <div class="slot" onclick="selectSlot(2)" id="slot-2">
-    <span class="slot-key">3</span><span class="slot-icon">🌱</span><span class="slot-name">Semilla</span>
-    <span class="slot-count" id="ui-seeds">5</span>
+</div>
+
+<div id="hotbar-frame">
+  <button class="hotbar-side" onclick="openBackpackModal()" title="Abrir Mochila">🎒</button>
+  <div class="hotbar-main">
+    <button class="hotbar-toggle" id="hotbar-toggle" onclick="toggleHotbarSize()" title="Expandir hotbar">▲</button>
+    <div id="hud-bottom"><div id="hotbar-slots"></div></div>
   </div>
-  <div class="slot" onclick="selectSlot(3)" id="slot-3">
-    <span class="slot-key">4</span><span class="slot-icon">💧</span><span class="slot-name">Regadera</span>
-  </div>
-  <div class="slot" onclick="selectSlot(4)" id="slot-4">
-    <span class="slot-key">5</span><span class="slot-icon">✋</span><span class="slot-name">Mano</span>
-  </div>
-  <div class="slot" onclick="selectSlot(5)" id="slot-5">
-    <span class="slot-key">6</span><span class="slot-icon">⬆️</span><span class="slot-name">Mejorar T2</span>
-  </div>
-  <div class="slot" onclick="selectFoodSlot()" id="slot-6"><span class="slot-key">7</span><span class="slot-icon" id="ui-food-icon">🍽️</span><span class="slot-name" id="ui-food-name">Comida</span><span class="slot-count" id="ui-food-count">0</span></div>
+  <button class="hotbar-side" onclick="rotateHotbarRows()" title="Alternar fila superior/inferior">🔄</button>
 </div>
 
 <canvas id="gameCanvas"></canvas>
@@ -341,7 +434,11 @@ const DEFAULT_STATE = {
 
 let state = JSON.parse(localStorage.getItem('pokifarm_v5')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
 let currentScene = 'land';
-let selectedSlot = 0;
+let activeItemId = 'axe';
+let hotbarExpanded = false;
+let hotbarRowsRotated = false;
+let hotbarPageOffset = 0;
+let craftingReady = false;
 let designMode = false;
 let movingObject = null;
 const keys = {};
@@ -349,11 +446,11 @@ const mouse = { screenX: 0, screenY: 0, tx: -1, ty: -1 };
 let threatSpawnTimer = 14;
 
 const TUTORIAL_STEPS = [
-  "Usa W, A, S, D para caminar. Viaja a Sun Ville con el botón azul para comerciar.",
-  "Equipa el Hacha (1) y haz CLIC en un árbol para ganar Madera y XP.",
-  "Equipa la Semilla (3) y siembra en una parcela (mejórala a Tier 2 con tecla 6).",
-  "Equipa la Regadera (4) y riega tu cultivo para que crezca.",
-  "¡Visita los 6 edificios de Sun Ville, adopta mascotas y reclama tu Pase de Temporada!"
+  "Usa W, A, S, D para caminar. Viaja a Sun Ville con ⛵ para comerciar.",
+  "Selecciona el Hacha (1) y haz clic en un árbol para ganar Madera y XP.",
+  "Selecciona Semilla en el hotbar y siembra; usa Mejorar T2 en una parcela.",
+  "Selecciona Regadera para regar y Mano para cosechar.",
+  "¡Visita los edificios de Sun Ville, adopta mascotas y reclama tu Pase de Temporada!"
 ];
 
 function saveGame() { localStorage.setItem('pokifarm_v5', JSON.stringify(state)); }
@@ -397,28 +494,98 @@ function toggleDesignMode() {
   if (designMode) {
     btn.style.background = '#f59e0b';
     btn.style.color = '#1f2937';
-    btn.textContent = '✅ Salir Diseño (M)';
     showToast("📐 Modo Diseño ACTIVO: Sin colisiones. Haz clic en CUALQUIER objeto para moverlo");
   } else {
     btn.style.background = '#10b981';
     btn.style.color = '#064e3b';
-    btn.textContent = '📐 Modo Diseño (M)';
     showToast("📐 Modo Diseño desactivado");
   }
   updateHUD();
 }
 
-function selectSlot(idx) {
-  selectedSlot = idx;
-  state.placingItem = null;
-  if (designMode) toggleDesignMode();
-  document.querySelectorAll('.slot').forEach((el, i) => el.classList.toggle('active', i === idx));
+function getHotbarItems() {
+  const items = [
+    { id: 'axe', icon: '🪓', name: 'Hacha', type: 'tool' },
+    { id: 'pickaxe', icon: '⛏️', name: 'Pico', type: 'tool' },
+    { id: 'watering', icon: '💧', name: 'Regadera', type: 'tool' },
+    { id: 'hand', icon: '✋', name: 'Mano', type: 'tool' },
+    { id: 'upgrade', icon: '⬆️', name: 'Mejorar T2', type: 'tool' }
+  ];
+  if (state.seeds > 0) {
+    items.push({ id: 'seed_wheat', icon: '🌱', name: 'Semilla', count: state.seeds, type: 'seed' });
+  }
+  if (craftingReady) {
+    if ((state.crafted.wood_chest || 0) > 0) {
+      items.push({ id: 'wood_chest', icon: '🧰', name: 'Cofre de Madera', count: state.crafted.wood_chest, type: 'chest' });
+    }
+    RECIPES_CATALOG.filter(recipe => recipe.isFood && (state.crafted[recipe.id] || 0) > 0).forEach(recipe => {
+      items.push({ id: recipe.id, icon: recipe.icon, name: recipe.name, count: state.crafted[recipe.id], type: 'food' });
+    });
+  }
+  return items;
 }
 
-function selectFoodSlot() {
-  selectSlot(6);
-  cycleSelectedFood();
+function getDisplayedHotbarItems() {
+  const items = getHotbarItems();
+  if (!items.length) return [];
+  const slotCount = hotbarExpanded ? 8 : 4;
+  const start = hotbarPageOffset % items.length;
+  const visible = Array.from({ length: Math.min(slotCount, items.length) }, (_, index) => items[(start + index) % items.length]);
+  if (hotbarExpanded && hotbarRowsRotated) return [...visible.slice(4), ...visible.slice(0, 4)];
+  return visible;
+}
+
+function renderHotbar() {
+  if (!craftingReady) return;
+  const container = document.getElementById('hotbar-slots');
+  const items = getDisplayedHotbarItems();
+  if (!getHotbarItems().some(item => item.id === activeItemId)) activeItemId = 'axe';
+  const slotCount = hotbarExpanded ? 8 : 4;
+  container.innerHTML = '';
+  for (let i = 0; i < slotCount; i++) {
+    const item = items[i];
+    const slot = document.createElement('div');
+    slot.className = `slot${item && item.id === activeItemId ? ' active' : ''}${item ? '' : ' empty'}`;
+    if (item) {
+      slot.title = item.name;
+      slot.onclick = () => selectHotbarItem(item.id);
+    }
+    slot.innerHTML = `
+      <span class="slot-key">${i + 1}</span>
+      ${item ? `<span class="slot-icon">${item.icon}</span><span class="slot-name">${item.name}</span>${item.count ? `<span class="slot-count">x${item.count}</span>` : ''}` : ''}
+    `;
+    container.appendChild(slot);
+  }
+}
+
+function selectHotbarItem(id) {
+  const item = getHotbarItems().find(candidate => candidate.id === id);
+  if (!item) return;
+  activeItemId = id;
+  state.placingItem = null;
+  if (designMode) toggleDesignMode();
+  if (item.type === 'food') state.selectedFoodId = item.id;
   updateHUD();
+}
+
+function selectHotbarSlot(index) {
+  const item = getDisplayedHotbarItems()[index];
+  if (item) selectHotbarItem(item.id);
+}
+
+function toggleHotbarSize() {
+  hotbarExpanded = !hotbarExpanded;
+  const button = document.getElementById('hotbar-toggle');
+  button.textContent = hotbarExpanded ? '▼' : '▲';
+  button.title = hotbarExpanded ? 'Minimizar hotbar' : 'Expandir hotbar';
+  renderHotbar();
+}
+
+function rotateHotbarRows() {
+  hotbarRowsRotated = !hotbarRowsRotated;
+  const items = getHotbarItems();
+  if (items.length > (hotbarExpanded ? 8 : 4)) hotbarPageOffset = (hotbarPageOffset + 4) % items.length;
+  renderHotbar();
 }
 
 function advanceTutorial(stepCompleted) {
@@ -440,14 +607,11 @@ function updateHUD() {
   document.getElementById('ui-iron').textContent = state.iron;
   document.getElementById('ui-wheat').textContent = state.wheat;
   document.getElementById('ui-honey').textContent = state.honey;
-  document.getElementById('ui-seeds').textContent = state.seeds;
   document.getElementById('ui-energy').style.width = `${(state.energy / state.maxEnergy) * 100}%`;
   document.getElementById('ui-lvl').textContent = `⭐ Nv.${state.level} (${state.xp}/${state.level * 50} XP)`;
-  if (typeof getAvailableFoods === 'function') {
-    const food = getAvailableFoods().find(item => item.id === state.selectedFoodId);
-    document.getElementById('ui-food-icon').textContent = food ? food.icon : '🍽️';
-    document.getElementById('ui-food-name').textContent = food ? food.name : 'Comida';
-    document.getElementById('ui-food-count').textContent = food ? (state.crafted[food.id] || 0) : 0;
+  if (craftingReady) {
+    renderHotbar();
+    if (document.getElementById('backpack-modal').style.display === 'flex') renderBackpack();
   }
 
   const travelBtn = document.getElementById('btn-travel');
@@ -456,19 +620,15 @@ function updateHUD() {
 
   if (currentScene === 'sunville') {
     document.getElementById('ui-island').textContent = `🏙️ Sun Ville (Pueblo)`;
-    travelBtn.textContent = '🏝️ Volver a mi Land';
     travelBtn.style.background = '#15803d';
   } else {
     document.getElementById('ui-island').textContent = `🏝️ ${isl.name} (${unlocked}/8)`;
-    travelBtn.textContent = '⛵ Ir a Sun Ville';
     travelBtn.style.background = '#2563eb';
   }
 
   const evolveBtn = document.getElementById('btn-evolve');
   if (currentScene === 'land' && unlocked >= 8 && state.islandLevel < ISLAND_LEVELS.length - 1) {
-    const nextIsl = ISLAND_LEVELS[state.islandLevel + 1];
     evolveBtn.style.display = 'block';
-    evolveBtn.textContent = `✨ Evolucionar a ${nextIsl.name} (300 SOL)`;
   } else {
     evolveBtn.style.display = 'none';
   }
@@ -483,6 +643,8 @@ function updateHUD() {
       : "📐 MODO DISEÑO: Haz CLIC sobre CUALQUIER cosa (árboles, rocas, edificios, defensas) para moverla";
   } else if (state.placingItem) {
     document.getElementById('tutorial-text').textContent = `🏗️ Haz CLIC en tu pasto libre para colocar: ${state.placingItem.data.name}`;
+  } else if (activeItemId === 'wood_chest') {
+    document.getElementById('tutorial-text').textContent = '🧰 Haz clic en pasto libre para colocar tu cofre';
   } else {
     document.getElementById('tutorial-text').textContent = TUTORIAL_STEPS[step];
   }
@@ -554,6 +716,122 @@ function closeModals() {
   document.getElementById('stations-modal').style.display = 'none';
   document.getElementById('delivery-modal').style.display = 'none';
   document.getElementById('sfl-craft-modal').style.display = 'none';
+  document.getElementById('backpack-modal').style.display = 'none';
+  document.getElementById('chest-modal').style.display = 'none';
+}
+
+function getBackpackItems() {
+  const items = [
+    { id: 'wheat', icon: '🌾', name: 'Trigo', count: state.wheat },
+    { id: 'wood', icon: '🪵', name: 'Madera', count: state.wood },
+    { id: 'oak', icon: '🌳', name: 'Roble', count: state.oak },
+    { id: 'stone', icon: '🪨', name: 'Piedra', count: state.stone },
+    { id: 'iron', icon: '⛓️', name: 'Hierro', count: state.iron },
+    { id: 'honey', icon: '🍯', name: 'Miel', count: state.honey },
+    { id: 'seeds', icon: '🌱', name: 'Semillas', count: state.seeds }
+  ];
+  RECIPES_CATALOG.forEach(recipe => {
+    items.push({
+      id: recipe.id, icon: recipe.icon, name: recipe.name,
+      count: state.crafted[recipe.id] || 0
+    });
+  });
+  return items.filter(item => item.count > 0);
+}
+
+function renderBackpack() {
+  const pet = state.activePet ? `${state.activePet.icon} ${state.activePet.name || state.activePet.id}` : 'Sin mascota';
+  const stats = document.getElementById('backpack-player-stats');
+  stats.innerHTML = '';
+  [
+    `⭐ Nv.${state.level}`,
+    `⚡ Energía: ${Math.floor(state.energy)}/${state.maxEnergy}`,
+    `🐾 Mascota: ${pet}`,
+    `☀️ SOL: ${Math.floor(state.sol)}`,
+    `🪙 POKI: ${state.poki}`
+  ].forEach(text => {
+    const row = document.createElement('div');
+    row.textContent = text;
+    stats.appendChild(row);
+  });
+  const inventory = document.getElementById('backpack-inventory');
+  inventory.innerHTML = '';
+  getBackpackItems().forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'inventory-item';
+    card.innerHTML = `
+      <span class="inventory-icon">${item.icon}</span>
+      <span class="inventory-name">${item.name}</span>
+      <span class="inventory-count">x${item.count}</span>
+    `;
+    inventory.appendChild(card);
+  });
+  if (!inventory.childElementCount) inventory.textContent = 'La mochila está vacía.';
+}
+
+function openBackpackModal() {
+  if (!craftingReady) return;
+  renderBackpack();
+  document.getElementById('backpack-modal').style.display = 'flex';
+}
+
+const CHEST_RESOURCES = [
+  { id: 'wheat', icon: '🌾', name: 'Trigo' },
+  { id: 'wood', icon: '🪵', name: 'Madera' },
+  { id: 'oak', icon: '🌳', name: 'Roble' },
+  { id: 'stone', icon: '🪨', name: 'Piedra' },
+  { id: 'iron', icon: '⛓️', name: 'Hierro' },
+  { id: 'honey', icon: '🍯', name: 'Miel' }
+];
+
+function openChestPanel(chest) {
+  chest.storage = chest.storage || {};
+  renderChestPanel(chest);
+  document.getElementById('chest-modal').style.display = 'flex';
+}
+
+function renderChestPanel(chest) {
+  document.getElementById('chest-modal-title').textContent = `🧰 ${chest.name}`;
+  const inventory = document.getElementById('chest-inventory');
+  inventory.innerHTML = `
+    <div class="chest-row chest-header">
+      <span>Recurso</span><span>🎒</span><span>🧰</span><span>Cantidad</span><span>Guardar</span><span>Retirar</span>
+    </div>
+  `;
+  CHEST_RESOURCES.forEach(resource => {
+    const row = document.createElement('div');
+    row.className = 'chest-row';
+    row.innerHTML = `
+      <span>${resource.icon} ${resource.name}</span>
+      <span>${state[resource.id]}</span>
+      <span>${chest.storage[resource.id] || 0}</span>
+      <input id="chest-amount-${resource.id}" type="number" min="1" step="1" value="1" aria-label="Cantidad de ${resource.name}">
+      <button class="btn btn-build" onclick="transferChestResource('${chest.id}', '${resource.id}', 'deposit')">Guardar</button>
+      <button class="btn btn-town" onclick="transferChestResource('${chest.id}', '${resource.id}', 'withdraw')">Retirar</button>
+    `;
+    inventory.appendChild(row);
+  });
+}
+
+function transferChestResource(chestId, resourceId, direction) {
+  const chest = state.objects.find(obj => obj.id === chestId && obj.type === 'chest');
+  const resource = CHEST_RESOURCES.find(item => item.id === resourceId);
+  if (!chest || !resource) return;
+  const amount = Number(document.getElementById(`chest-amount-${resourceId}`).value);
+  if (!Number.isSafeInteger(amount) || amount <= 0) return showToast('❌ Ingresa una cantidad válida');
+  chest.storage = chest.storage || {};
+  if (direction === 'deposit') {
+    if (state[resourceId] < amount) return showToast(`❌ No tienes ${amount} ${resource.name}`);
+    state[resourceId] -= amount;
+    chest.storage[resourceId] = (chest.storage[resourceId] || 0) + amount;
+  } else {
+    if ((chest.storage[resourceId] || 0) < amount) return showToast(`❌ El cofre no tiene ${amount} ${resource.name}`);
+    chest.storage[resourceId] -= amount;
+    state[resourceId] += amount;
+  }
+  updateHUD();
+  saveGame();
+  renderChestPanel(chest);
 }
 
 function buyBuilding(id) {
@@ -636,8 +914,7 @@ function evolveIsland() {
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   keys[k] = true;
-  if (['1','2','3','4','5','6'].includes(e.key) && !designMode && currentScene === 'land') selectSlot(parseInt(e.key) - 1);
-  if (e.key === '7' && !designMode && currentScene === 'land') selectFoodSlot();
+  if (['1','2','3','4','5','6','7','8'].includes(e.key) && !designMode && currentScene === 'land') selectHotbarSlot(parseInt(e.key, 10) - 1);
   if (k === 'm') toggleDesignMode();
   if (e.key === 'Escape') {
     state.placingItem = null;
@@ -718,7 +995,7 @@ function isWalkable(px, py) {
 
   for (const obj of state.objects) {
     if (!state.unlockedSectors[obj.sector]) continue;
-    if (['cabin', 'building', 'defense', 'beehive', 'station'].includes(obj.type)) {
+    if (['cabin', 'building', 'defense', 'beehive', 'station', 'chest'].includes(obj.type)) {
       const w = obj.w || 1, h = obj.h || 1;
       if (tx >= obj.tx && tx < obj.tx + w && ty >= obj.ty && ty < obj.ty + h) return false;
     }
@@ -762,7 +1039,10 @@ function interactAt(tx, ty) {
     return;
   }
 
-  if (selectedSlot === 6 && tx === Math.floor(state.player.x / TILE) && ty === Math.floor(state.player.y / TILE)) {
+  const activeItem = getHotbarItems().find(item => item.id === activeItemId);
+  if (activeItem && activeItem.type === 'food' &&
+      tx === Math.floor(state.player.x / TILE) && ty === Math.floor(state.player.y / TILE)) {
+    state.selectedFoodId = activeItemId;
     eatSelectedFoodOnPlayer();
     return;
   }
@@ -814,6 +1094,19 @@ function interactAt(tx, ty) {
     return;
   }
 
+  if (activeItemId === 'wood_chest' && isTileFree(tx, ty)) {
+    if ((state.crafted.wood_chest || 0) <= 0) return showToast("❌ No tienes cofres de madera");
+    state.crafted.wood_chest--;
+    state.objects.push({
+      id: 'ch_' + Date.now(), type: 'chest', name: 'Cofre de Madera',
+      storage: {}, tx, ty, w: 1, h: 1, sector: getSectorAt(tx, ty)
+    });
+    updateHUD();
+    saveGame();
+    showToast("🧰 Cofre de Madera colocado");
+    return;
+  }
+
   const nextKey = getNextExpansionKey();
   if (nextKey) {
     const sec = SECTORS[nextKey];
@@ -839,7 +1132,9 @@ function interactAt(tx, ty) {
   if (!obj) return;
   if (!isTileInRange(tx, ty)) return showToast("👣 Acércate un poco más");
 
-  if (obj.type === 'station') {
+  if (obj.type === 'chest') {
+    openChestPanel(obj);
+  } else if (obj.type === 'station') {
     openStationPanel(obj);
   } else if (obj.type === 'building') {
     if (obj.storedSol >= 1) {
@@ -862,7 +1157,7 @@ function interactAt(tx, ty) {
       showToast("🐝 Las abejas están produciendo miel...");
     }
   } else if (obj.type === 'tree' && obj.hp > 0) {
-    if (selectedSlot !== 0) return showToast("🪓 Equipa el Hacha (1)");
+    if (activeItemId !== 'axe') return showToast("🪓 Equipa el Hacha");
     if (state.energy < 5) return showToast("⚡ Sin energía");
     state.energy -= 5;
     obj.hp--;
@@ -880,7 +1175,7 @@ function interactAt(tx, ty) {
       advanceTutorial(1);
     }
   } else if (obj.type === 'rock' && obj.hp > 0) {
-    if (selectedSlot !== 1) return showToast("⛏️ Equipa el Pico (2)");
+    if (activeItemId !== 'pickaxe') return showToast("⛏️ Equipa el Pico");
     if (state.energy < 6) return showToast("⚡ Sin energía");
     state.energy -= 6;
     obj.hp--;
@@ -897,7 +1192,7 @@ function interactAt(tx, ty) {
       }
     }
   } else if (obj.type === 'plot') {
-    if (selectedSlot === 5) {
+    if (activeItemId === 'upgrade') {
       if (obj.tier >= 2) return showToast("✨ Esta parcela ya es Tier 2");
       if (state.sol < 30 || state.wood < 4 || state.stone < 2) {
         return showToast("⬆️ Mejorar a Parcela Tier 2 pide: 30 SOL, 4 🪵, 2 🪨");
@@ -911,7 +1206,7 @@ function interactAt(tx, ty) {
     }
 
     if (obj.state === 'empty') {
-      if (selectedSlot !== 2) return showToast("🌱 Equipa las Semillas (3)");
+      if (activeItemId !== 'seed_wheat') return showToast("🌱 Equipa Semilla en el hotbar");
       if (state.seeds <= 0) return showToast("Sin semillas");
       state.seeds--;
       obj.state = 'planted';
@@ -920,13 +1215,13 @@ function interactAt(tx, ty) {
       showToast("🌱 Sembrado. ¡Riégalo para que crezca!");
       advanceTutorial(2);
     } else if (obj.state === 'planted' && !obj.watered) {
-      if (selectedSlot !== 3) return showToast("💧 Equipa la Regadera (4)");
+      if (activeItemId !== 'watering') return showToast("💧 Equipa la Regadera");
       obj.watered = true;
       obj.plantedAt = Date.now();
       showToast("💧 ¡Regado! Creciendo...");
       advanceTutorial(3);
     } else if (obj.state === 'ready') {
-      if (selectedSlot !== 4) return showToast("✋ Equipa la Mano (5)");
+      if (activeItemId !== 'hand') return showToast("✋ Equipa la Mano");
       const mult = obj.tier === 2 ? 2 : 1;
       const petBonus = (state.activePet && state.activePet.id === 'dog') ? 1.1 : 1;
       const solGain = Math.round(12 * mult * petBonus);
@@ -1225,6 +1520,19 @@ function draw() {
       ctx.fillText(obj.icon, ox + 24, oy + 31);
     } else if (obj.type === 'station') {
       drawCraftingStation(obj);
+    } else if (obj.type === 'chest') {
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath(); ctx.roundRect(ox + 5, oy + 12, TILE - 10, TILE - 20, 6); ctx.fill();
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#a16207';
+      ctx.fillRect(ox + 8, oy + 19, TILE - 16, 3);
+      ctx.fillRect(ox + 8, oy + 29, TILE - 16, 3);
+      ctx.font = '23px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🧰', ox + 24, oy + 34);
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ox + 33, oy + 26, 3, Math.PI, 0); ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.roundRect(ox + 29, oy + 26, 8, 8, 2); ctx.fill();
     } else if (obj.type === 'beehive') {
       ctx.fillStyle = '#d97706';
       ctx.beginPath(); ctx.roundRect(ox + 8, oy + 8, TILE - 16, TILE - 16, 8); ctx.fill();
@@ -1296,7 +1604,8 @@ function draw() {
       ctx.lineWidth = 3;
       ctx.strokeRect(mouse.tx * TILE + 2, mouse.ty * TILE + 2, w * TILE - 4, h * TILE - 4);
     } else {
-      const valid = state.placingItem ? isTileFree(mouse.tx, mouse.ty) : isTileInRange(mouse.tx, mouse.ty);
+      const placingChest = activeItemId === 'wood_chest' && (state.crafted.wood_chest || 0) > 0;
+      const valid = state.placingItem || placingChest ? isTileFree(mouse.tx, mouse.ty) : isTileInRange(mouse.tx, mouse.ty);
       ctx.strokeStyle = valid ? 'rgba(255, 255, 255, 0.85)' : 'rgba(248, 113, 113, 0.5)';
       ctx.lineWidth = 2;
       ctx.strokeRect(mouse.tx * TILE + 2, mouse.ty * TILE + 2, TILE - 4, TILE - 4);
@@ -1333,6 +1642,7 @@ requestAnimationFrame(loop);
 <script src="crafting.js"></script>
 <script>
 ensureCraftState();
+craftingReady = true;
 updateHUD();
 </script>
 <script src="sunville.js"></script>
