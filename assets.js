@@ -227,9 +227,24 @@
       seaColor
     });
   };
+  // Progreso real de precarga: cada ruta cuenta una sola vez, sea que cargue o falle.
+  const assetLoad = { total: new Set(paths).size, settled: new Set() };
+  window.getAssetsLoadProgress = () => {
+    const loaded = assetLoad.settled.size;
+    const total = assetLoad.total;
+    return {
+      loaded,
+      total,
+      percent: total ? Math.round((loaded / total) * 100) : 100,
+      ready: loaded >= total
+    };
+  };
   for (const path of paths) {
     const image = new Image();
     images.set(path, image);
+    // addEventListener no reemplaza los onload/onerror de abajo, así que conviven.
+    image.addEventListener('load', () => assetLoad.settled.add(path));
+    image.addEventListener('error', () => assetLoad.settled.add(path));
     if (PIXEL_ICON_PATHS.has(path)) image.onload = () => settlePixelIconPath(path);
     if (path === CABIN_IMAGE_PATH) {
       image.onload = () => {
