@@ -1,0 +1,455 @@
+// =========================================================
+// CRAFTING.JS - Estaciones con NPC, Recetas SFL y Entregas
+// =========================================================
+
+const CRAFTING_STATIONS = [
+  {
+    id: 'firepit', name: 'Fogata Rústica', icon: '🔥', npc: 'Chef Bruno', npcColor: '#ea580c',
+    reqSector: 'main', cost: { sol: 30, wood: 3, stone: 2 },
+    desc: 'Cocina platos rápidos para recuperar energía y cumplir pedidos básicos.'
+  },
+  {
+    id: 'workbench', name: 'Mesa Carpintería', icon: '🪚', npc: 'Carpintero Leo', npcColor: '#b45309',
+    reqSector: 'exp1', cost: { sol: 50, wood: 5, stone: 2 },
+    desc: 'Fabrica tablones y cajas necesarias para construcciones y entregas.'
+  },
+  {
+    id: 'kitchen', name: 'Cocina Campestre', icon: '🍳', npc: 'Chef Clara', npcColor: '#db2777',
+    reqSector: 'exp2', cost: { sol: 80, wood: 6, stone: 4 },
+    desc: 'Prepara platos nutritivos con alto XP y mucha energía.'
+  },
+  {
+    id: 'bakery', name: 'Horno Panadería', icon: '🥐', npc: 'Panadera Sofi', npcColor: '#d97706',
+    reqSector: 'exp4', cost: { sol: 120, wood: 8, stone: 6 },
+    desc: 'Hornea pasteles dorados que pagan tokens POKI en el Tablero.'
+  },
+  {
+    id: 'smithy', name: 'Yunque Herrería', icon: '⚒️', npc: 'Herrero Vulcan', npcColor: '#475569',
+    reqSector: 'exp5', cost: { sol: 160, wood: 8, stone: 10 },
+    desc: 'Funde lingotes de hierro y herramientas de alto valor.'
+  }
+];
+
+const RECIPES_CATALOG = [
+  // Fogata Rústica (firepit)
+  { id: 'bread_rustic', station: 'firepit', name: 'Pan Rústico', icon: '🍞', isFood: true, energy: 25, xp: 12, timeSec: 5, req: { wheat: 2 } },
+  { id: 'roasted_wheat', station: 'firepit', name: 'Gachas Doradas', icon: '🥣', isFood: true, energy: 40, xp: 18, timeSec: 7, req: { wheat: 3, honey: 1 } },
+
+  // Mesa de Carpintería (workbench)
+  { id: 'plank', station: 'workbench', name: 'Tablón Refinado', icon: '🪵', isFood: false, energy: 0, xp: 15, timeSec: 6, req: { wood: 3 } },
+  { id: 'crate', station: 'workbench', name: 'Caja de Envío', icon: '📦', isFood: false, energy: 0, xp: 25, timeSec: 8, req: { wood: 4, stone: 2 } },
+
+  // Cocina Campestre (kitchen)
+  { id: 'honey_stew', station: 'kitchen', name: 'Estofado Solar', icon: '🍲', isFood: true, energy: 65, xp: 30, timeSec: 9, req: { wheat: 4, honey: 1 } },
+  { id: 'energy_pie', station: 'kitchen', name: 'Tarta Campesina', icon: '🥧', isFood: true, energy: 85, xp: 40, timeSec: 11, req: { wheat: 5, honey: 1 } },
+
+  // Horno Panadería (bakery)
+  { id: 'baguette', station: 'bakery', name: 'Baguette Real', icon: '🥖', isFood: true, energy: 70, xp: 35, timeSec: 10, req: { wheat: 5, wood: 1 } },
+  { id: 'honey_cake', station: 'bakery', name: 'Pastel de Miel', icon: '🎂', isFood: true, energy: 100, xp: 60, timeSec: 14, req: { wheat: 6, honey: 2 } },
+
+  // Yunque Herrería (smithy)
+  { id: 'iron_ingot', station: 'smithy', name: 'Lingote de Hierro', icon: '🧱', isFood: false, energy: 0, xp: 35, timeSec: 10, req: { iron: 2, wood: 2 } },
+  { id: 'golden_pick', station: 'smithy', name: 'Pico Reforzado', icon: '⛏️', isFood: false, energy: 0, xp: 55, timeSec: 12, req: { iron: 3, stone: 3 } }
+];
+
+const DELIVERY_TEMPLATES = [
+  { npc: 'Clara', avatar: '👩🏻‍🌾', title: 'Desayuno del Pueblo', req: { wheat: 3, bread_rustic: 1 }, reward: { sol: 55, xp: 25, poki: 0 } },
+  { npc: 'Carpintero Leo', avatar: '🧔🏻', title: 'Reparación del Muelle', req: { wood: 4, plank: 1 }, reward: { sol: 75, xp: 35, poki: 0 } },
+  { npc: 'Don Aurelio', avatar: '🧐', title: 'Banquete del Banco', req: { honey_stew: 1, crate: 1 }, reward: { sol: 130, xp: 55, poki: 1 } },
+  { npc: 'Alcalde Mateo', avatar: '🤴🏻', title: 'Tributo Real de Sun Ville', req: { honey_cake: 1, iron_ingot: 1 }, reward: { sol: 220, xp: 90, poki: 2 } },
+  { npc: 'Luna', avatar: '👧🏼', title: 'Merienda de Mascotas', req: { roasted_wheat: 1, wheat: 4 }, reward: { sol: 85, xp: 40, poki: 0 } }
+];
+
+const RESOURCE_LABELS = {
+  wheat: '🌾 Trigo', wood: '🪵 Madera', oak: '🌳 Roble', stone: '🪨 Piedra', iron: '⛓️ Hierro', honey: '🍯 Miel',
+  bread_rustic: '🍞 Pan Rústico', roasted_wheat: '🥣 Gachas', plank: '🪵 Tablón', crate: '📦 Caja Envío',
+  honey_stew: '🍲 Estofado Solar', energy_pie: '🥧 Tarta Campesina', baguette: '🥖 Baguette Real',
+  honey_cake: '🎂 Pastel de Miel', iron_ingot: '🧱 Lingote Hierro', golden_pick: '⛏️ Pico Reforzado'
+};
+
+let activeStationObj = null;
+let selectedRecipeId = null;
+let useHoneyBoost = false;
+function ensureCraftState() {
+  state.crafted = state.crafted || {};
+  if (!state.deliveries || state.deliveries.length === 0) {
+    state.deliveries = [
+      JSON.parse(JSON.stringify(DELIVERY_TEMPLATES[0])),
+      JSON.parse(JSON.stringify(DELIVERY_TEMPLATES[1])),
+      JSON.parse(JSON.stringify(DELIVERY_TEMPLATES[2])),
+      JSON.parse(JSON.stringify(DELIVERY_TEMPLATES[3]))
+    ];
+  }
+}
+
+function getItemCount(key) {
+  ensureCraftState();
+  if (key in state && typeof state[key] === 'number') return state[key];
+  return state.crafted[key] || 0;
+}
+
+function consumeItem(key, qty) {
+  ensureCraftState();
+  if (key in state && typeof state[key] === 'number') state[key] -= qty;
+  else state.crafted[key] = (state.crafted[key] || 0) - qty;
+}
+
+function addCraftedItem(key, qty) {
+  ensureCraftState();
+  state.crafted[key] = (state.crafted[key] || 0) + qty;
+}
+
+function openStationsShop() {
+  if (currentScene !== 'land') return showToast("🏝️ Vuelve a tu Land para comprar estaciones");
+  const list = document.getElementById('stations-list');
+  list.innerHTML = '';
+
+  CRAFTING_STATIONS.forEach(st => {
+    const unlocked = state.unlockedSectors[st.reqSector];
+    const secName = SECTORS[st.reqSector].name;
+    const card = document.createElement('div');
+    card.className = `card-item ${unlocked ? '' : 'locked'}`;
+    card.innerHTML = `
+      <div>
+        <div style="font-size:18px;">${st.icon} <b>${st.name}</b></div>
+        <div style="font-size:11px; color:#93c5fd;">Atendido por: ${st.npc}</div>
+        <div style="font-size:11px; color:#e2e8f0; margin-top:4px;">${st.desc}</div>
+        <div style="font-size:11px; color:#fde047; margin-top:5px;">
+          Costo: ${st.cost.sol} SOL, ${st.cost.wood} 🪵, ${st.cost.stone} 🪨
+        </div>
+      </div>
+      ${unlocked
+        ? `<button class="btn btn-build" onclick="buyCraftingStation('${st.id}')">Construir Estación</button>`
+        : `<div style="font-size:11px; color:#fca5a5;">🔒 Requiere: ${secName}</div>`
+      }
+    `;
+    list.appendChild(card);
+  });
+
+  document.getElementById('stations-modal').style.display = 'flex';
+}
+
+function buyCraftingStation(stationId) {
+  const st = CRAFTING_STATIONS.find(s => s.id === stationId);
+  if (!st) return;
+  if (state.sol < st.cost.sol || state.wood < st.cost.wood || state.stone < st.cost.stone) {
+    return showToast("❌ No tienes suficientes SOL, Madera o Piedra");
+  }
+  state.sol -= st.cost.sol;
+  state.wood -= st.cost.wood;
+  state.stone -= st.cost.stone;
+  if (designMode) toggleDesignMode();
+  state.placingItem = { kind: 'station', data: st };
+  closeModals();
+  updateHUD();
+  showToast(`🍳 Haz clic en tu pasto libre para colocar: ${st.name}`);
+}
+
+function openStationPanel(stationObj) {
+  ensureCraftState();
+  activeStationObj = stationObj;
+  const stMeta = CRAFTING_STATIONS.find(s => s.id === stationObj.stationId);
+  const recipes = RECIPES_CATALOG.filter(r => r.station === stationObj.stationId);
+
+  if (!selectedRecipeId || !recipes.some(r => r.id === selectedRecipeId)) {
+    selectedRecipeId = recipes[0].id;
+  }
+
+  document.getElementById('sfl-station-title').textContent = `${stMeta.icon} ${stMeta.name} (${stMeta.npc})`;
+
+  // Columna Izquierda: Cuadrícula de recetas estilo Sunflower Land
+  const leftCol = document.getElementById('sfl-recipes-grid');
+  leftCol.innerHTML = '';
+  recipes.forEach(r => {
+    const owned = getItemCount(r.id);
+    const slot = document.createElement('div');
+    slot.style.cssText = `
+      background:${r.id === selectedRecipeId ? '#92400e' : '#5c3a21'};
+      border:3px solid ${r.id === selectedRecipeId ? '#facc15' : '#3b2313'};
+      border-radius:10px; padding:10px; text-align:center; cursor:pointer; position:relative;
+    `;
+    slot.innerHTML = `
+      <div style="font-size:28px;">${r.icon}</div>
+      <div style="font-size:11px; font-weight:bold; margin-top:4px;">${r.name}</div>
+      <span style="position:absolute; top:3px; right:6px; font-size:11px; font-weight:bold; color:#fde047;">${owned}</span>
+    `;
+    slot.onclick = () => { selectedRecipeId = r.id; openStationPanel(stationObj); };
+    leftCol.appendChild(slot);
+  });
+
+  // Columna Derecha: Detalle de receta seleccionada, Boost y Botones Cocinar / Recoger
+  const rec = recipes.find(r => r.id === selectedRecipeId);
+  const rightCol = document.getElementById('sfl-recipe-detail');
+
+  let reqHtml = '';
+  let canCook = true;
+  for (const [k, qty] of Object.entries(rec.req)) {
+    const have = getItemCount(k);
+    if (have < qty) canCook = false;
+    const color = have >= qty ? '#86efac' : '#fca5a5';
+    reqHtml += `<div style="color:${color}; font-size:12px;">${RESOURCE_LABELS[k] || k}: <b>${have}/${qty}</b></div>`;
+  }
+
+  const isCooking = stationObj.cooking && Date.now() < stationObj.cooking.readyAt;
+  const isReady = stationObj.cooking && Date.now() >= stationObj.cooking.readyAt;
+  const secsLeft = isCooking ? Math.ceil((stationObj.cooking.readyAt - Date.now()) / 1000) : 0;
+
+  rightCol.innerHTML = `
+    <div style="text-align:center;">
+      <h3 style="color:#fef08a;">${rec.name}</h3>
+      <div style="font-size:42px; margin:8px 0;">${rec.icon}</div>
+    </div>
+    <div style="background:rgba(0,0,0,0.25); padding:8px; border-radius:8px; margin-bottom:8px;">
+      ${reqHtml}
+      <div style="font-size:12px; color:#93c5fd; margin-top:4px;">⭐ +${rec.xp} XP ${rec.isFood ? `| ⚡ +${rec.energy} Energía` : ''}</div>
+      <div style="font-size:12px; color:#fde047;">⏱️ Tiempo: ${rec.timeSec}s</div>
+    </div>
+    <div style="background:#15803d; border:2px solid #4ade80; border-radius:8px; padding:7px; font-size:11px; margin-bottom:10px; cursor:pointer;"
+         onclick="toggleHoneyBoost()">
+      ${useHoneyBoost ? '✅' : '⬜'} <b>Boost de Miel (x2):</b> Gasta 1 🍯 Miel para obtener doble platillo (Tienes: ${state.honey} 🍯)
+    </div>
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <button class="btn btn-build" style="padding:10px; font-size:13px;"
+        ${(!canCook || isCooking || isReady) ? 'disabled' : ''}
+        onclick="startCooking('${rec.id}')">
+        ${isCooking ? `⏳ Cocinando (${secsLeft}s)...` : (rec.isFood ? '🍳 Cocinar' : '🔨 Fabricar')}
+      </button>
+      <button class="btn btn-design" style="padding:10px; font-size:13px;"
+        ${!isReady ? 'disabled' : ''}
+        onclick="collectCooked()">
+        ${isReady ? `🎁 Recoger (${stationObj.cooking.qty}x ${stationObj.cooking.icon})` : 'Recoger'}
+      </button>
+    </div>
+  `;
+
+  document.getElementById('sfl-craft-modal').style.display = 'flex';
+}
+function toggleHoneyBoost() {
+  useHoneyBoost = !useHoneyBoost;
+  if (activeStationObj) openStationPanel(activeStationObj);
+}
+
+function startCooking(recipeId) {
+  if (!activeStationObj || activeStationObj.cooking) return;
+  const rec = RECIPES_CATALOG.find(r => r.id === recipeId);
+  if (!rec) return;
+
+  for (const [k, qty] of Object.entries(rec.req)) {
+    if (getItemCount(k) < qty) return showToast("❌ Te faltan ingredientes");
+  }
+  let qtyOut = 1;
+  if (useHoneyBoost) {
+    if (state.honey < 1) return showToast("❌ Necesitas 1 🍯 Miel para activar el Boost x2");
+    state.honey -= 1;
+    qtyOut = 2;
+  }
+
+  for (const [k, qty] of Object.entries(rec.req)) {
+    consumeItem(k, qty);
+  }
+
+  activeStationObj.cooking = {
+    recipeId: rec.id,
+    name: rec.name,
+    icon: rec.icon,
+    xp: rec.xp * qtyOut,
+    qty: qtyOut,
+    readyAt: Date.now() + rec.timeSec * 1000
+  };
+
+  updateHUD();
+  saveGame();
+  openStationPanel(activeStationObj);
+  showToast(`🔥 Preparando ${rec.name}...`);
+}
+
+function collectCooked() {
+  if (!activeStationObj || !activeStationObj.cooking) return;
+  if (Date.now() < activeStationObj.cooking.readyAt) return showToast("⏳ Aún no está listo");
+
+  const c = activeStationObj.cooking;
+  addCraftedItem(c.recipeId, c.qty);
+  addXp(c.xp);
+  activeStationObj.cooking = null;
+
+  updateHUD();
+  saveGame();
+  openStationPanel(activeStationObj);
+  showToast(`🎉 ¡Recogiste ${c.qty}x ${c.name} (+${c.xp} XP)!`);
+}
+
+// Comer platillo al hacer clic sobre tu personaje (estilo Pixels)
+function getAvailableFoods() {
+  ensureCraftState();
+  return RECIPES_CATALOG.filter(r => r.isFood && (state.crafted[r.id] || 0) > 0);
+}
+
+function cycleSelectedFood() {
+  const foods = getAvailableFoods();
+  if (foods.length === 0) return null;
+  const idx = foods.findIndex(f => f.id === state.selectedFoodId);
+  const next = foods[(idx + 1) % foods.length];
+  state.selectedFoodId = next.id;
+  return next;
+}
+
+function eatSelectedFoodOnPlayer() {
+  const foods = getAvailableFoods();
+  if (foods.length === 0) {
+    return showToast("🍽️ No tienes platillos cocinados. ¡Prepara algo en tu Fogata o Cocina!");
+  }
+  let food = foods.find(f => f.id === state.selectedFoodId) || foods[0];
+  state.selectedFoodId = food.id;
+
+  if (state.energy >= state.maxEnergy) {
+    return showToast("⚡ Ya tienes la energía al máximo");
+  }
+
+  consumeItem(food.id, 1);
+  state.energy = Math.min(state.maxEnergy, state.energy + food.energy);
+
+  // Si se acabó ese platillo, seleccionar el siguiente disponible
+  const rem = getAvailableFoods();
+  state.selectedFoodId = rem.length > 0 ? rem[0].id : null;
+
+  updateHUD();
+  saveGame();
+  showToast(`😋 ¡Comiste ${food.icon} ${food.name}! +${food.energy} Energía ⚡`);
+}
+
+// =========================================================
+// TABLERO DE ENTREGAS / PEDIDOS (NEW DELIVERY)
+// =========================================================
+function openDeliveryBoard() {
+  ensureCraftState();
+  const list = document.getElementById('delivery-list');
+  list.innerHTML = '';
+
+  state.deliveries.forEach((del, idx) => {
+    let reqHtml = '';
+    let canDeliver = true;
+    for (const [k, qty] of Object.entries(del.req)) {
+      const have = getItemCount(k);
+      if (have < qty) canDeliver = false;
+      reqHtml += `<div style="font-size:12px; color:${have >= qty ? '#86efac' : '#fca5a5'};">
+        ${RESOURCE_LABELS[k] || k}: <b>${have}/${qty}</b>
+      </div>`;
+    }
+
+    const pokiTxt = del.reward.poki > 0 ? ` + <b>${del.reward.poki} 🪙 POKI</b>` : '';
+    const card = document.createElement('div');
+    card.className = `card-item ${del.reward.poki > 0 ? 'nft' : ''}`;
+    card.innerHTML = `
+      <div>
+        <div style="font-size:15px;">${del.avatar} <b>${del.npc}</b></div>
+        <div style="font-size:11px; color:#fde047; margin-bottom:4px;">"${del.title}"</div>
+        ${reqHtml}
+        <div style="font-size:11px; color:#93c5fd; margin-top:6px;">
+          Recompensa: +${del.reward.sol} SOL, +${del.reward.xp} XP${pokiTxt}
+        </div>
+      </div>
+      <div style="display:flex; gap:5px; margin-top:6px;">
+        <button class="btn btn-design" style="flex:1;" ${!canDeliver ? 'disabled' : ''} onclick="completeDelivery(${idx})">
+          📦 Entregar
+        </button>
+        <button class="btn btn-danger" onclick="rerollDelivery(${idx})" title="Cambiar pedido por 10 SOL">🔄</button>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+
+  document.getElementById('delivery-modal').style.display = 'flex';
+}
+
+function completeDelivery(idx) {
+  const del = state.deliveries[idx];
+  if (!del) return;
+  for (const [k, qty] of Object.entries(del.req)) {
+    if (getItemCount(k) < qty) return showToast("❌ Faltan productos para esta entrega");
+  }
+  for (const [k, qty] of Object.entries(del.req)) {
+    consumeItem(k, qty);
+  }
+
+  state.sol += del.reward.sol;
+  state.poki += (del.reward.poki || 0);
+  addXp(del.reward.xp);
+
+  // Reemplazar por un nuevo pedido aleatorio
+  const nextTpl = DELIVERY_TEMPLATES[Math.floor(Math.random() * DELIVERY_TEMPLATES.length)];
+  state.deliveries[idx] = JSON.parse(JSON.stringify(nextTpl));
+
+  updateHUD();
+  saveGame();
+  openDeliveryBoard();
+  showToast(`📦 ¡Pedido entregado a ${del.npc}! +${del.reward.sol} SOL${del.reward.poki ? ` y +${del.reward.poki} POKI` : ''}`);
+}
+
+function rerollDelivery(idx) {
+  if (state.sol < 10) return showToast("❌ Cambiar pedido cuesta 10 SOL");
+  state.sol -= 10;
+  const nextTpl = DELIVERY_TEMPLATES[Math.floor(Math.random() * DELIVERY_TEMPLATES.length)];
+  state.deliveries[idx] = JSON.parse(JSON.stringify(nextTpl));
+  updateHUD();
+  saveGame();
+  openDeliveryBoard();
+  showToast("🔄 Nuevo pedido recibido");
+}
+function drawCraftingStation(obj) {
+  const ox = obj.tx * TILE;
+  const oy = obj.ty * TILE;
+  const stMeta = CRAFTING_STATIONS.find(s => s.id === obj.stationId) || CRAFTING_STATIONS[0];
+
+  // Base de la estación
+  ctx.fillStyle = '#451a03';
+  ctx.beginPath();
+  ctx.roundRect(ox + 2, oy + 4, TILE - 4, TILE - 6, 8);
+  ctx.fill();
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Icono de la estación
+  ctx.font = '22px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(stMeta.icon, ox + 20, oy + 31);
+
+  // Mini NPC Artesano al lado de la estación (estilo Sunflower Land)
+  const bob = Math.sin(Date.now() / 300) * 1.5;
+  ctx.fillStyle = stMeta.npcColor;
+  ctx.beginPath();
+  ctx.roundRect(ox + 32, oy + 18 + bob, 11, 12, 3);
+  ctx.fill();
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath();
+  ctx.arc(ox + 37.5, oy + 12 + bob, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Indicador de cocción en curso o listo para recoger
+  if (obj.cooking) {
+    const isReady = Date.now() >= obj.cooking.readyAt;
+    const bounce = Math.sin(Date.now() / 220) * 3;
+    ctx.fillStyle = isReady ? '#15803d' : 'rgba(0,0,0,0.75)';
+    ctx.beginPath();
+    ctx.roundRect(ox + 4, oy - 22 + bounce, TILE - 8, 18, 6);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 10px sans-serif';
+    if (isReady) {
+      ctx.fillText(`✅ ${obj.cooking.icon}`, ox + 24, oy - 9 + bounce);
+    } else {
+      const rem = Math.ceil((obj.cooking.readyAt - Date.now()) / 1000);
+      ctx.fillText(`⏳ ${rem}s`, ox + 24, oy - 9 + bounce);
+    }
+  }
+}
+
+// Refrescar contador del panel de cocina cada segundo si está abierto
+setInterval(() => {
+  if (activeStationObj && document.getElementById('sfl-craft-modal').style.display === 'flex') {
+    openStationPanel(activeStationObj);
+  }
+}, 1000);
+
+
+
