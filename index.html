@@ -3365,10 +3365,6 @@ function draw() {
   }
   }
 
-  if (typeof window.drawLockedClouds === 'function') {
-    window.drawLockedClouds(ctx, SECTORS, state.unlockedSectors, getNextExpansionKey(), EXPANSION_ORDER, TILE);
-  }
-
   // 3. Cuadrícula de edición, oculta durante la exploración normal.
   if (designMode) {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
@@ -3698,6 +3694,10 @@ function draw() {
   if (state.activePet) {
     ctx.font = '20px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(state.activePet.icon, state.player.x - 24, state.player.y + 10);
+  }
+
+  if (typeof window.drawLockedClouds === 'function') {
+    window.drawLockedClouds(ctx, SECTORS, state.unlockedSectors, getNextExpansionKey(), EXPANSION_ORDER, TILE);
   }
 
   drawPlayer(state.player);

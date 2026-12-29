@@ -559,13 +559,19 @@
         'hue-rotate(-6deg) saturate(0.94)',
         'hue-rotate(18deg) saturate(1.08)'
       ];
+      const boundsHeight = mapBounds.height * tileSize;
+      const imageHeight = boundsHeight * 1.35;
+      const aspectRatio = image.naturalWidth / image.naturalHeight;
+      const imageWidth = imageHeight * aspectRatio;
+      const centerX = (mapBounds.left + mapBounds.width / 2) * tileSize;
+      const centerY = (mapBounds.top + mapBounds.height / 2) * tileSize;
       ctx.filter = biomeFilters[islandLevel];
       ctx.drawImage(
         image,
-        mapBounds.left * tileSize,
-        mapBounds.top * tileSize,
-        mapBounds.width * tileSize,
-        mapBounds.height * tileSize
+        centerX - imageWidth / 2,
+        centerY - imageHeight / 2,
+        imageWidth,
+        imageHeight
       );
     }
     ctx.restore();
@@ -574,49 +580,44 @@
 
   function drawLockedClouds(ctx, sectors, unlockedSectors, nextExpKey, expansionOrder, tileSize = 48) {
     const now = Date.now();
-    const wave = now / 900;
+    const wave = now / 1200;
     const fadeDuration = 1100;
     const cloudEntries = Object.entries(sectors);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
 
     const drawCloud = (key, sector, alpha, revealProgress = 0) => {
-      const phase = wave + cloudEntries.findIndex(([sectorKey]) => sectorKey === key) * 0.8;
+      const sectorIndex = cloudEntries.findIndex(([sectorKey]) => sectorKey === key);
+      const phase = wave + sectorIndex * 0.8;
       const x = Math.round(sector.x * tileSize);
       const y = Math.round(sector.y * tileSize);
       const width = Math.round(sector.w * tileSize);
       const height = Math.round(sector.h * tileSize);
-      const drift = Math.round(Math.sin(phase) * 5);
-      const rise = Math.round(Math.cos(phase * 0.8) * 3);
-      const overshoot = Math.round(12 + revealProgress * 8);
+      const overshoot = 12 + revealProgress * 8;
+      const puffCount = Math.max(12, Math.ceil((sector.w * sector.h) / 2));
+      const randomUnit = seed => {
+        const value = Math.sin(seed * 127.1 + sectorIndex * 311.7) * 43758.5453;
+        return value - Math.floor(value);
+      };
 
-      ctx.save();
-      ctx.globalAlpha *= alpha;
-      ctx.fillStyle = '#f8fafc';
-      ctx.beginPath();
-      ctx.roundRect(
-        x - overshoot + drift,
-        y - overshoot + rise,
-        width + overshoot * 2,
-        height + overshoot * 2,
-        18
-      );
-      ctx.rect(x, y, width, height);
-      for (let puff = 0; puff < 5; puff++) {
-        const puffX = x - overshoot + Math.round((width + overshoot * 2) * puff / 4) + drift;
-        const puffY = y - overshoot + Math.round(Math.sin(phase + puff) * 5) + rise;
-        ctx.roundRect(puffX - 18, puffY - 5, 44, 20, 10);
+      for (let puff = 0; puff < puffCount; puff++) {
+        const seed = puff + 1;
+        const centerX = x - overshoot + randomUnit(seed) * (width + overshoot * 2);
+        const centerY = y - overshoot + randomUnit(seed + 83) * (height + overshoot * 2);
+        const radius = tileSize * (1.5 + randomUnit(seed + 167) * 1.35);
+        const driftX = Math.sin(phase + seed * 0.72) * 8;
+        const driftY = Math.sin(phase * 0.72 + seed * 1.13) * 5;
+        const puffX = centerX + driftX;
+        const puffY = centerY + driftY;
+        const gradient = ctx.createRadialGradient(puffX, puffY, 0, puffX, puffY, radius);
+        gradient.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+        gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.globalAlpha = alpha * 0.5;
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(puffX, puffY, radius, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.fill();
-
-      ctx.fillStyle = '#e2e8f0';
-      ctx.globalAlpha *= 0.46;
-      for (let patch = 0; patch < 8; patch++) {
-        const patchX = x + 12 + ((patch * 47 + key.length * 13) % Math.max(1, width - 18));
-        const patchY = y + 10 + ((patch * 31 + Math.floor(phase * 3)) % Math.max(1, height - 14));
-        ctx.fillRect(Math.round(patchX), Math.round(patchY), 16, 5);
-      }
-      ctx.restore();
     };
 
     for (const [key, sector] of cloudEntries) {
