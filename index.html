@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PokiFarm - La Land, Defensas NFT y Modo Diseño Total</title>
+<title>PokiFarm - La Land y Sun Ville</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   body {
@@ -48,6 +48,7 @@
   .btn-build { background: #eab308; color: #1f2937; border: 2px solid #fef08a; }
   .btn-defense { background: #0284c7; color: #fff; border: 2px solid #7dd3fc; }
   .btn-design { background: #10b981; color: #064e3b; border: 2px solid #a7f3d0; }
+  .btn-town { background: #2563eb; color: #fff; border: 2px solid #93c5fd; }
   .btn-evolve { background: #9333ea; color: #fff; border: 2px solid #e9d5ff; display: none; }
   .btn-danger { background: #991b1b; color: #fff; }
 
@@ -113,10 +114,11 @@
 
   <div id="tutorial-box" class="panel">
     <div id="tutorial-title">📖 Tutorial Guiado</div>
-    <div id="tutorial-text">Usa W, A, S, D para caminar. Pulsa 'M' para activar el Modo Diseño y mover todo.</div>
+    <div id="tutorial-text">Usa W, A, S, D para caminar. Viaja a Sun Ville para comerciar y adoptar mascotas.</div>
   </div>
 
   <div class="panel" style="display:flex; flex-direction:column; gap:5px;">
+    <button class="btn btn-town" id="btn-travel" onclick="toggleTravel()">⛵ Ir a Sun Ville</button>
     <button class="btn btn-build" onclick="openBuildModal()">🔨 Edificios SOL</button>
     <button class="btn btn-defense" onclick="openDefenseModal()">🛡️ Defensas y NFTs</button>
     <button class="btn btn-design" id="btn-design" onclick="toggleDesignMode()">📐 Modo Diseño (M)</button>
@@ -147,6 +149,16 @@
       Protege tus cultivos de Cuervos (🐦‍⬛) y tus edificios/rocas de Topos ladrones (🦡). Los NFT son permanentes y dan bonos extra.
     </p>
     <div class="grid-list" id="defense-list"></div>
+  </div>
+</div>
+
+<div id="npc-modal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="npc-modal-title">NPC</h2>
+      <button class="btn btn-danger" onclick="closeNpcModal()">Cerrar ✖</button>
+    </div>
+    <div id="npc-modal-body"></div>
   </div>
 </div>
 
@@ -260,6 +272,10 @@ const DEFAULT_STATE = {
   maxEnergy: 100,
   tutorialStep: 0,
   placingItem: null,
+  activePet: null,
+  vipPass: false,
+  claimedFreePass: [],
+  claimedVipPass: [],
   unlockedSectors: {
     main: true, exp1: false, exp2: false, exp3: false,
     exp4: false, exp5: false, exp6: false, exp7: false, exp8: false
@@ -284,7 +300,8 @@ const DEFAULT_STATE = {
   ]
 };
 
-let state = JSON.parse(localStorage.getItem('pokifarm_v4')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+let state = JSON.parse(localStorage.getItem('pokifarm_v5')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+let currentScene = 'land';
 let selectedSlot = 0;
 let designMode = false;
 let movingObject = null;
@@ -293,15 +310,15 @@ const mouse = { screenX: 0, screenY: 0, tx: -1, ty: -1 };
 let threatSpawnTimer = 14;
 
 const TUTORIAL_STEPS = [
-  "Usa W, A, S, D para caminar. Pulsa 'M' para activar el Modo Diseño y mover TODO.",
+  "Usa W, A, S, D para caminar. Viaja a Sun Ville con el botón azul para comerciar.",
   "Equipa el Hacha (1) y haz CLIC en un árbol para ganar Madera y XP.",
   "Equipa la Semilla (3) y siembra en una parcela (mejórala a Tier 2 con tecla 6).",
   "Equipa la Regadera (4) y riega tu cultivo para que crezca.",
-  "¡Construye edificios SOL, pon Defensas/NFTs y evoluciona a Prado Ámbar!"
+  "¡Visita los 6 edificios de Sun Ville, adopta mascotas y reclama tu Pase de Temporada!"
 ];
 
-function saveGame() { localStorage.setItem('pokifarm_v4', JSON.stringify(state)); }
-function resetGame() { localStorage.removeItem('pokifarm_v4'); location.reload(); }
+function saveGame() { localStorage.setItem('pokifarm_v5', JSON.stringify(state)); }
+function resetGame() { localStorage.removeItem('pokifarm_v5'); location.reload(); }
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -312,7 +329,8 @@ function showToast(msg) {
 }
 
 function addXp(amount) {
-  state.xp += amount;
+  const petBonus = (state.activePet && state.activePet.id === 'owl') ? 1.2 : 1;
+  state.xp += Math.round(amount * petBonus);
   const req = state.level * 50;
   if (state.xp >= req) {
     state.xp -= req;
@@ -323,7 +341,16 @@ function addXp(amount) {
   }
 }
 
+function toggleTravel() {
+  if (currentScene === 'land') {
+    if (typeof enterSunVille === 'function') enterSunVille();
+  } else {
+    if (typeof returnToLand === 'function') returnToLand();
+  }
+}
+
 function toggleDesignMode() {
+  if (currentScene !== 'land') return showToast("📐 El Modo Diseño solo se usa en tu Land");
   designMode = !designMode;
   movingObject = null;
   state.placingItem = null;
@@ -372,12 +399,22 @@ function updateHUD() {
   document.getElementById('ui-energy').style.width = `${(state.energy / state.maxEnergy) * 100}%`;
   document.getElementById('ui-lvl').textContent = `⭐ Nv.${state.level} (${state.xp}/${state.level * 50} XP)`;
 
+  const travelBtn = document.getElementById('btn-travel');
   const unlocked = getUnlockedCount();
   const isl = ISLAND_LEVELS[state.islandLevel] || ISLAND_LEVELS[0];
-  document.getElementById('ui-island').textContent = `🏝️ ${isl.name} (${unlocked}/8)`;
+
+  if (currentScene === 'sunville') {
+    document.getElementById('ui-island').textContent = `🏙️ Sun Ville (Pueblo)`;
+    travelBtn.textContent = '🏝️ Volver a mi Land';
+    travelBtn.style.background = '#15803d';
+  } else {
+    document.getElementById('ui-island').textContent = `🏝️ ${isl.name} (${unlocked}/8)`;
+    travelBtn.textContent = '⛵ Ir a Sun Ville';
+    travelBtn.style.background = '#2563eb';
+  }
 
   const evolveBtn = document.getElementById('btn-evolve');
-  if (unlocked >= 8 && state.islandLevel < ISLAND_LEVELS.length - 1) {
+  if (currentScene === 'land' && unlocked >= 8 && state.islandLevel < ISLAND_LEVELS.length - 1) {
     const nextIsl = ISLAND_LEVELS[state.islandLevel + 1];
     evolveBtn.style.display = 'block';
     evolveBtn.textContent = `✨ Evolucionar a ${nextIsl.name} (300 SOL)`;
@@ -387,7 +424,9 @@ function updateHUD() {
 
   const step = state.tutorialStep;
   document.getElementById('tutorial-title').textContent = `📖 Tutorial Guiado (Paso ${step + 1}/${TUTORIAL_STEPS.length})`;
-  if (designMode) {
+  if (currentScene === 'sunville') {
+    document.getElementById('tutorial-text').textContent = "🏙️ Entra por la puerta de cualquier edificio y haz CLIC en el mostrador.";
+  } else if (designMode) {
     document.getElementById('tutorial-text').textContent = movingObject
       ? "📐 Haz CLIC en una casilla verde libre para soltar el objeto"
       : "📐 MODO DISEÑO: Haz CLIC sobre CUALQUIER cosa (árboles, rocas, edificios, defensas) para moverla";
@@ -399,6 +438,7 @@ function updateHUD() {
 }
 
 function openBuildModal() {
+  if (currentScene !== 'land') return showToast("🏝️ Vuelve a tu Land para construir edificios");
   const list = document.getElementById('build-list');
   list.innerHTML = '';
 
@@ -431,6 +471,7 @@ function openBuildModal() {
 }
 
 function openDefenseModal() {
+  if (currentScene !== 'land') return showToast("🏝️ Vuelve a tu Land para desplegar defensas");
   const list = document.getElementById('defense-list');
   list.innerHTML = '';
 
@@ -541,13 +582,14 @@ function evolveIsland() {
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   keys[k] = true;
-  if (['1','2','3','4','5','6'].includes(e.key) && !designMode) selectSlot(parseInt(e.key) - 1);
+  if (['1','2','3','4','5','6'].includes(e.key) && !designMode && currentScene === 'land') selectSlot(parseInt(e.key) - 1);
   if (k === 'm') toggleDesignMode();
   if (e.key === 'Escape') {
     state.placingItem = null;
     movingObject = null;
     if (designMode) toggleDesignMode();
     closeModals();
+    if (typeof closeNpcModal === 'function') closeNpcModal();
     updateHUD();
   }
 });
@@ -571,6 +613,12 @@ canvas.addEventListener('click', e => {
   const rect = canvas.getBoundingClientRect();
   mouse.screenX = e.clientX - rect.left;
   mouse.screenY = e.clientY - rect.top;
+  if (currentScene === 'sunville') {
+    const camX = Math.floor(canvas.width / 2 - svPlayer.x);
+    const camY = Math.floor(canvas.height / 2 - svPlayer.y);
+    handleSunVilleClick(Math.floor((mouse.screenX - camX) / TILE), Math.floor((mouse.screenY - camY) / TILE));
+    return;
+  }
   updateMouseTile();
   interactAt(mouse.tx, mouse.ty);
 });
@@ -629,7 +677,6 @@ function isWalkable(px, py) {
 function interactAt(tx, ty) {
   state.player.actionAnim = 10;
 
-  // MODO DISEÑO TOTAL: Mueve absolutamente TODO (árboles, rocas, parcelas, edificios, defensas, cabaña)
   if (designMode) {
     if (movingObject) {
       const w = movingObject.w || 1, h = movingObject.h || 1;
@@ -812,14 +859,17 @@ function interactAt(tx, ty) {
     } else if (obj.state === 'ready') {
       if (selectedSlot !== 4) return showToast("✋ Equipa la Mano (5)");
       const mult = obj.tier === 2 ? 2 : 1;
+      const petBonus = (state.activePet && state.activePet.id === 'dog') ? 1.1 : 1;
+      const solGain = Math.round(12 * mult * petBonus);
+
       obj.state = 'empty';
       obj.watered = false;
       obj.plantedAt = 0;
       state.wheat += 1 * mult;
-      state.sol += 12 * mult;
+      state.sol += solGain;
       state.seeds += 1;
       addXp(12 * mult);
-      showToast(`🌾 ¡Cosechado (Tier ${obj.tier})! +${12 * mult} SOL`);
+      showToast(`🌾 ¡Cosechado (Tier ${obj.tier})! +${solGain} SOL`);
       advanceTutorial(4);
     }
   }
@@ -843,6 +893,7 @@ function isTileProtected(tx, ty, threatType) {
 
 function getBuildingBonus(bObj) {
   let bonus = 1 + state.islandLevel * 0.2;
+  if (state.activePet && state.activePet.id === 'fox') bonus += 0.15;
   for (const obj of state.objects) {
     if (obj.type !== 'defense' || !state.unlockedSectors[obj.sector]) continue;
     const dist = Math.hypot(obj.tx - bObj.tx, obj.ty - bObj.ty);
@@ -1061,7 +1112,6 @@ function draw() {
     ctx.fillStyle = '#fef08a'; ctx.font = 'bold 9px sans-serif';
     ctx.fillText('VENTA', sx + 24, sy + 23);
   }
-
   // 5. Objetos del mapa
   for (const obj of state.objects) {
     if (!state.unlockedSectors[obj.sector]) continue;
@@ -1182,6 +1232,12 @@ function draw() {
     }
   }
 
+  // Mascota siguiéndote en tu Land
+  if (state.activePet) {
+    ctx.font = '20px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(state.activePet.icon, state.player.x - 24, state.player.y + 10);
+  }
+
   drawPlayer(state.player);
   ctx.restore();
 }
@@ -1190,13 +1246,19 @@ let lastTime = performance.now();
 function loop(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.1);
   lastTime = now;
-  update(dt);
-  draw();
+  if (currentScene === 'sunville' && typeof updateSunVille === 'function') {
+    updateSunVille(dt);
+    drawSunVille();
+  } else {
+    update(dt);
+    draw();
+  }
   requestAnimationFrame(loop);
 }
 
 updateHUD();
 requestAnimationFrame(loop);
 </script>
+<script src="sunville.js"></script>
 </body>
 </html>
