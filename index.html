@@ -223,6 +223,7 @@
   }
   .loading-text { margin: 14px 0 0; font-size: 14px; }
 </style>
+<script src="audio.js"></script>
 </head>
 <body>
 <div id="loading-screen" role="status" aria-live="polite">
@@ -258,6 +259,7 @@
     <button class="btn btn-evolve hud-icon-btn" style="display:grid;" onclick="openAchievementsModal()" title="Muro de Logros">🏆</button>
     <button class="btn btn-town hud-icon-btn" onclick="openAvatarModal()" title="Cambiar Peinado">🧑</button>
     <button class="btn btn-build hud-icon-btn" id="btn-cabin-chest" onclick="selectCabinChestPlacement()" title="Colocar Cofre" style="display:none;">📦</button>
+    <button class="btn btn-town hud-icon-btn" id="btn-audio" onclick="PokiAudio.toggleMute()" title="Silenciar sonido">🔊</button>
     <button class="btn btn-design hud-icon-btn" id="btn-design" onclick="toggleDesignMode()" title="Modo Diseño (M)">📐</button>
     <button class="btn btn-evolve hud-icon-btn" id="btn-evolve" onclick="evolveIsland()" style="display:none;" title="Evolucionar Isla">✨</button>
     <button class="btn btn-danger hud-icon-btn" onclick="resetGame()" title="Reiniciar Isla">🔄</button>
@@ -1026,6 +1028,7 @@ function addXp(amount) {
   if (state.xp >= req) {
     state.xp -= req;
     state.level++;
+    PokiAudio.playSfx('levelup');
     state.maxEnergy += 10;
     state.energy = state.maxEnergy;
     showToast(`🎉 ¡SUBISTE A NIVEL ${state.level}! (+10 Energía máxima)`);
@@ -1567,6 +1570,7 @@ function claimAchievement(achievementId, tierIndex) {
   saveGame();
   updateHUD();
   openAchievementsModal();
+  PokiAudio.playSfx('levelup');
   showToast(`🏆 ¡Rango ${ACHIEVEMENT_RANKS[tierIndex]} reclamado! Título desbloqueado: «${reward.title}»`);
 }
 
@@ -2028,6 +2032,8 @@ function enterCabinInterior() {
   movingObject = null;
   state.placingItem = null;
   currentScene = 'cabin_interior';
+  PokiAudio.playSfx('door');
+  PokiAudio.setSceneMusic('cabin');
   updateHUD();
   saveGame();
   showToast('🏠 Entraste a tu Cabaña');
@@ -2075,6 +2081,8 @@ function exitCabinInterior() {
   state.player.dir = 'down';
   state.player.walkCycle = 0;
   currentScene = 'land';
+  PokiAudio.playSfx('door');
+  PokiAudio.setSceneMusic('land');
   updateMouseTile();
   updateHUD();
   saveGame();
@@ -2514,6 +2522,7 @@ function scatterDroppedItems(tree, items) {
 function collectDroppedItem(d) {
   const idx = state.droppedItems.indexOf(d);
   if (idx === -1) return;
+  PokiAudio.playSfx('pickup');
   state.droppedItems.splice(idx, 1);
   pickupFx.push({ key: d.key, tier: d.tier, x: d.tx * TILE + TILE / 2, y: d.ty * TILE + TILE / 2, t0: performance.now() });
   grantDropToInventory(d.key);
@@ -2835,6 +2844,7 @@ function interactAt(tx, ty) {
     state.energy -= energyCost;
     obj.hp = Math.max(0, obj.hp - equippedToolDefinition.tier);
     const toolBroke = consumeToolUse(equippedTool.uid);
+    PokiAudio.playSfx(obj.hp === 0 ? 'tree_fall' : 'chop');
     if (obj.hp === 0) {
       const treeRegenMinutes = { 1: 10, 2: 30, 3: 90, 4: 240 };
       obj.regenAt = Date.now() + getGameDuration((treeRegenMinutes[obj.tier] || 10) * 60 * 1000);
@@ -2866,6 +2876,7 @@ function interactAt(tx, ty) {
     state.energy -= energyCost;
     obj.hp = Math.max(0, obj.hp - equippedToolDefinition.tier);
     const toolBroke = consumeToolUse(equippedTool.uid);
+    PokiAudio.playSfx('mine');
     if (obj.hp === 0) {
       const rockRegenMinutes = { 1: 15, 2: 45, 3: 120, 4: 360 };
       obj.regenAt = Date.now() + getGameDuration((rockRegenMinutes[obj.tier] || 15) * 60 * 1000);
@@ -2929,6 +2940,7 @@ function interactAt(tx, ty) {
       obj.plantedAt = 0;
       obj.watered = false;
       obj.fertilized = false;
+      PokiAudio.playSfx('plant');
       showToast(`${crop.seedIcon} ¡Sembraste ${crop.name}! Riégalo para que crezca.`);
       advanceTutorial(4);
     } else if (obj.state === 'planted' && !obj.watered) {
@@ -2946,6 +2958,7 @@ function interactAt(tx, ty) {
         plot.plantedAt = Date.now();
       });
       const toolBroke = consumeToolUse(equippedTool.uid);
+      PokiAudio.playSfx('water');
       showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}💧 ¡Regaste una zona de ${size}x${size}!`);
       advanceTutorial(5);
     } else if (obj.state === 'ready') {
@@ -2966,6 +2979,7 @@ function interactAt(tx, ty) {
       state.crops[crop.id] = (state.crops[crop.id] || 0) + yieldCount;
       obj.cropId = null;
       obj.fertilized = false;
+      PokiAudio.playSfx('harvest');
       const solGain = Math.round(12 * mult * petBonus);
       addSol(solGain);
       addXp(crop.xp * mult);
@@ -2988,6 +3002,7 @@ function interactAt(tx, ty) {
       showToast('💩✨ ¡Girasol NFT nutrido por 24 horas!');
     } else if (obj.isNft && obj.storedAmount >= 0.01) {
       const payout = Number(obj.storedAmount.toFixed(8));
+      PokiAudio.playSfx('pickup');
       state.poki = Number((state.poki + payout).toFixed(8));
       obj.totalEarnedPoki = Number((obj.totalEarnedPoki + payout).toFixed(8));
       obj.storedAmount = 0;
@@ -3003,6 +3018,7 @@ function interactAt(tx, ty) {
       showToast('💩✨ Girasol NFT pausado. Necesitas Fertilizante para nutrirlo 24 horas');
     } else if (!obj.isNft && obj.storedAmount >= 1) {
       const payout = obj.storedAmount;
+      PokiAudio.playSfx('pickup');
       addSol(payout);
       obj.storedAmount = 0;
       showToast(`☀️ +${payout.toFixed(2)} SOL recogidos de ${obj.name}`);

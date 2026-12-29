@@ -46,6 +46,8 @@ function enterSunVille() {
   if (typeof designMode !== 'undefined' && designMode) toggleDesignMode();
   currentScene = 'sunville';
   sunvilleSubMap = 'plaza';
+  PokiAudio.playSfx('door');
+  PokiAudio.setSceneMusic('sunville');
   svPlayer.x = 29 * TILE + 24;
   svPlayer.y = 40 * TILE + 24;
   svPlayer.dir = 'up';
@@ -56,6 +58,7 @@ function enterSunVille() {
 
 function returnToLand() {
   currentScene = 'land';
+  PokiAudio.setSceneMusic('land');
   sunvilleSubMap = 'plaza';
   updateHUD();
   saveGame();
@@ -162,6 +165,7 @@ function handleSunVilleClick(tx, ty) {
       if (tx >= b.x && tx < b.x + b.w && ty >= b.y && ty <= b.y + b.h) {
         const dist = Math.hypot(svPlayer.x - (b.doorX * TILE + 24), svPlayer.y - (b.doorY * TILE + 24));
         if (dist <= TILE * 2.5) {
+          PokiAudio.playSfx('door');
           sunvilleSubMap = b.id;
           svPlayer.x = 12 * TILE + 24;
           svPlayer.y = 11 * TILE + 24;

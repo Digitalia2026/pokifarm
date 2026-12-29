@@ -374,6 +374,7 @@ function startCooking(recipeId) {
   if (!activeStationObj || activeStationObj.cooking) return;
   const rec = RECIPES_CATALOG.find(r => r.id === recipeId);
   if (!rec) return;
+  PokiAudio.playSfx('craft');
   if (rec.reqSkill && (state.skills?.[rec.reqSkill.key]?.lvl || 1) < rec.reqSkill.lvl) {
     const skillName = SKILLS_CATALOG.find(skill => skill.id === rec.reqSkill.key)?.name || rec.reqSkill.key;
     return showToast(`🔒 Necesitas ${skillName} Nivel ${rec.reqSkill.lvl} para preparar ${rec.name}`);
@@ -411,6 +412,7 @@ function startCooking(recipeId) {
 function collectCooked() {
   if (!activeStationObj || !activeStationObj.cooking) return;
   if (Date.now() < activeStationObj.cooking.readyAt) return showToast("⏳ Aún no está listo");
+  PokiAudio.playSfx('craft');
 
   const c = activeStationObj.cooking;
   const recipe = RECIPES_CATALOG.find(item => item.id === c.recipeId);
@@ -532,6 +534,7 @@ function openDeliveryBoard() {
 function completeDelivery(idx) {
   const del = state.deliveries[idx];
   if (!del) return;
+  PokiAudio.playSfx('pickup');
   for (const [k, qty] of Object.entries(del.req)) {
     if (getItemCount(k) < qty) return showToast("❌ Faltan productos para esta entrega");
   }
