@@ -23,6 +23,7 @@
     'mushroom_red_01', 'tree_01', 'tree_02'
   ];
   const paths = [
+    'cabin.png',
     'spr_tileset_sunnysideworld_16px.png',
     'spr_tileset_sunnysideworld_forest_32px.png',
     ...ACTIONS.flatMap(action => [
@@ -88,18 +89,17 @@
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha *= options.alpha ?? 1;
-    ctx.translate(player.x, player.y + 15);
+    ctx.translate(Math.round(player.x), Math.round(player.y + 15));
     if (player.dir === 'left') ctx.scale(-1, 1);
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.beginPath();
     ctx.ellipse(0, 0, 10, 3, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const scale = 2.6;
-    const width = 96 * scale;
-    const height = 64 * scale;
-    const left = -width / 2;
-    const top = -39 * scale - 1;
+    const width = 192;
+    const height = 128;
+    const left = Math.round(-width / 2);
+    const top = Math.round(-39 * 2 - 1);
     drawStrip(ctx, basePath, animation.frames, frame, left, top, width, height);
     if (hairStyle !== 'none') {
       const hairPath = `assets/${animation.folder}/${hairStyle}_${animation.id}_strip${animation.frames}.png`;
@@ -123,11 +123,11 @@
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(player.x - width / 2, player.y - 42, width, 16, 5);
+      ctx.roundRect(Math.round(player.x - width / 2), Math.round(player.y - 42), width, 16, 5);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#fde68a';
-      ctx.fillText(text, player.x, player.y - 34);
+      ctx.fillText(text, Math.round(player.x), Math.round(player.y - 34));
       ctx.restore();
     }
     return true;
@@ -232,10 +232,10 @@
 
   function drawSunnysideTree(ctx, obj, x, y, tileSize) {
     if (obj.hp <= 0) return false;
-    const width = Math.round(tileSize * 1.58);
-    const height = Math.round(tileSize * 1.83);
-    const drawX = x + (tileSize - width) / 2;
-    const drawY = y + tileSize - 4 - height;
+    const width = Math.round(tileSize * 1.67);
+    const height = Math.round(tileSize * 1.92);
+    const drawX = Math.round(x + (tileSize - width) / 2);
+    const drawY = Math.round(y + tileSize - 4 - height);
     if (obj.tier === 4) {
       const forest = getImage('assets/spr_tileset_sunnysideworld_forest_32px.png');
       if (forest) {
@@ -282,81 +282,86 @@
     return true;
   }
 
-  function drawSunnysideCabin(ctx, x, y, width, height) {
-    const atlas = getImage('assets/spr_tileset_sunnysideworld_16px.png');
-    if (!atlas) return false;
-
+  function drawSunnysideCabin(ctx, ox, oy, w, h) {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.beginPath();
-    ctx.ellipse(x + width / 2, y + height - 2, width * 0.44, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(Math.round(ox + w / 2), Math.round(oy + h - 2), Math.round(w * 0.44), 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const roofLeft = x + 3;
-    const roofRight = x + width - 3;
-    const roofPeak = y + 3;
-    const roofBottom = y + height * 0.48;
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(roofLeft, roofBottom);
-    ctx.lineTo(x + width * 0.24, y + height * 0.19);
-    ctx.lineTo(x + width * 0.43, roofPeak);
-    ctx.lineTo(x + width * 0.57, roofPeak);
-    ctx.lineTo(x + width * 0.76, y + height * 0.19);
-    ctx.lineTo(roofRight, roofBottom);
-    ctx.closePath();
-    ctx.clip();
-    ctx.fillStyle = '#9a4f28';
-    ctx.fillRect(roofLeft, roofPeak, roofRight - roofLeft, roofBottom - roofPeak);
-    for (let ty = roofPeak; ty < roofBottom; ty += 16) {
-      for (let tx = roofLeft; tx < roofRight; tx += 16) {
-        ctx.drawImage(atlas, 160, 64, 16, 16, tx, ty, 16, 16);
-      }
+    const cabin = getImage('assets/cabin.png');
+    if (cabin) {
+      const scale = Math.min(w / cabin.naturalWidth, (h + 12) / cabin.naturalHeight);
+      const drawWidth = Math.round(cabin.naturalWidth * scale);
+      const drawHeight = Math.round(cabin.naturalHeight * scale);
+      const drawX = Math.round(ox + (w - drawWidth) / 2);
+      const drawY = Math.round(oy + h - drawHeight);
+      ctx.drawImage(cabin, drawX, drawY, drawWidth, drawHeight);
+      ctx.restore();
+      return true;
     }
-    ctx.restore();
-    ctx.fillStyle = '#62331f';
-    ctx.fillRect(roofLeft, roofBottom - 4, roofRight - roofLeft, 5);
-    ctx.fillStyle = '#d89a4c';
-    ctx.fillRect(x + width * 0.48, roofPeak + 1, width * 0.04, roofBottom - roofPeak - 3);
 
-    const wallX = x + width * 0.16;
-    const wallY = roofBottom - 1;
-    const wallWidth = width * 0.68;
-    const wallHeight = height - (wallY - y) - 6;
-    ctx.fillStyle = '#a86c3b';
+    const center = Math.round(ox + w / 2);
+    const wallX = Math.round(ox + w * 0.19);
+    const wallY = Math.round(oy + h * 0.43);
+    const wallWidth = Math.round(w * 0.62);
+    const wallHeight = Math.round(h * 0.5);
+    ctx.fillStyle = '#573722';
+    ctx.fillRect(wallX - 2, wallY - 2, wallWidth + 4, wallHeight + 4);
+    ctx.fillStyle = '#bf824a';
     ctx.fillRect(wallX, wallY, wallWidth, wallHeight);
-    for (let ty = wallY; ty < wallY + wallHeight; ty += 16) {
-      for (let tx = wallX; tx < wallX + wallWidth; tx += 16) {
-        ctx.drawImage(atlas, 0, 176, 16, 16, tx, ty, 16, 16);
-      }
-    }
-    ctx.strokeStyle = '#5c3826';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(wallX, wallY, wallWidth, wallHeight);
-
-    const windowY = wallY + 9;
-    for (const windowX of [wallX + 7, wallX + wallWidth - 19]) {
-      ctx.fillStyle = '#5a3725';
-      ctx.fillRect(windowX - 2, windowY - 2, 16, 15);
-      ctx.fillStyle = '#70c5d8';
-      ctx.fillRect(windowX, windowY, 12, 11);
-      ctx.fillStyle = '#f2d394';
-      ctx.fillRect(windowX + 5, windowY, 2, 11);
-      ctx.fillRect(windowX, windowY + 4, 12, 2);
+    ctx.fillStyle = '#d6a165';
+    ctx.fillRect(wallX + 3, wallY + 3, wallWidth - 6, 3);
+    for (let plankY = wallY + 12; plankY < wallY + wallHeight - 3; plankY += 12) {
+      ctx.fillStyle = '#9d6239';
+      ctx.fillRect(wallX + 2, plankY, wallWidth - 4, 2);
+      ctx.fillStyle = '#d6a165';
+      ctx.fillRect(wallX + 3, plankY + 3, wallWidth - 6, 1);
     }
 
-    const doorWidth = Math.max(12, Math.round(width * 0.19));
-    const doorX = x + (width - doorWidth) / 2;
-    const doorY = wallY + wallHeight - 22;
-    ctx.fillStyle = '#4d3023';
-    ctx.fillRect(doorX - 2, doorY - 2, doorWidth + 4, 24);
-    ctx.fillStyle = '#85502e';
-    ctx.fillRect(doorX, doorY, doorWidth, 22);
-    ctx.fillStyle = '#bd8650';
-    ctx.fillRect(doorX + 3, doorY + 3, 2, 16);
+    const windowY = wallY + 11;
+    for (const windowX of [wallX + 5, wallX + wallWidth - 17]) {
+      ctx.fillStyle = '#573722';
+      ctx.fillRect(windowX - 2, windowY - 2, 14, 14);
+      ctx.fillStyle = '#72b7c5';
+      ctx.fillRect(windowX, windowY, 10, 10);
+      ctx.fillStyle = '#ecd19a';
+      ctx.fillRect(windowX + 4, windowY, 2, 10);
+      ctx.fillRect(windowX, windowY + 4, 10, 2);
+    }
+
+    const doorWidth = Math.round(w * 0.18);
+    const doorX = center - Math.round(doorWidth / 2);
+    const doorHeight = Math.round(h * 0.28);
+    const doorY = wallY + wallHeight - doorHeight;
+    ctx.fillStyle = '#573722';
+    ctx.fillRect(doorX - 2, doorY - 2, doorWidth + 4, doorHeight + 4);
+    ctx.fillStyle = '#74472e';
+    ctx.fillRect(doorX, doorY, doorWidth, doorHeight + 2);
+    ctx.fillStyle = '#ae7950';
+    ctx.fillRect(doorX + 3, doorY + 3, 2, doorHeight - 5);
     ctx.fillStyle = '#f4d276';
-    ctx.fillRect(doorX + doorWidth - 4, doorY + 11, 2, 2);
+    ctx.fillRect(doorX + doorWidth - 4, doorY + 12, 2, 2);
+
+    const roofBase = Math.round(oy + h * 0.46);
+    ctx.fillStyle = '#513024';
+    ctx.fillRect(ox + 5, roofBase - 3, w - 10, 7);
+    const roofRows = Math.round(h * 0.58 / 4);
+    const roofHalfWidth = Math.round(w * 0.47);
+    const roofCenter = Math.round(ox + w / 2);
+    for (let row = 0; row < roofRows; row++) {
+      const inset = Math.round((roofHalfWidth * row) / roofRows);
+      const rowY = Math.round(oy - 10 + row * 4);
+      ctx.fillStyle = row % 2 === 0 ? '#a84e2a' : '#934225';
+      ctx.fillRect(roofCenter - roofHalfWidth + inset, rowY, (roofHalfWidth - inset) * 2, 4);
+      ctx.fillStyle = '#d1783b';
+      ctx.fillRect(roofCenter - roofHalfWidth + inset + 2, rowY + 1, Math.max(1, (roofHalfWidth - inset) * 2 - 4), 1);
+    }
+    ctx.fillStyle = '#6e3827';
+    ctx.fillRect(ox + 5, roofBase, w - 10, 5);
+    ctx.fillStyle = '#d6a165';
+    ctx.fillRect(roofCenter - 2, roofBase - 7, 4, 7);
     ctx.restore();
     return true;
   }
