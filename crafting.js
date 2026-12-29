@@ -260,6 +260,13 @@ function buyCraftingStation(stationId) {
   state.sol -= st.cost.sol;
   state.wood -= st.cost.wood;
   state.stone -= st.cost.stone;
+  if (stationId === 'firepit') {
+    state.storedStations.firepit = (state.storedStations.firepit || 0) + 1;
+    closeModals();
+    updateHUD();
+    saveGame();
+    return showToast("🔥 Fogata Rústica guardada en tu mochila. Entra a tu cabaña y colócala DENTRO de la casa");
+  }
   if (designMode) toggleDesignMode();
   state.placingItem = { kind: 'station', data: st };
   closeModals();

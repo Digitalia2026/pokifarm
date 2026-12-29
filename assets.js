@@ -990,7 +990,8 @@
     ctx.font = '22px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fff';
-    ctx.fillText(obj.stationId === 'kitchen' ? '🍳' : '🔧', x + (w * tileSize) / 2, y + h * tileSize - 12);
+    const icons = { kitchen: '🍳', firepit: '🔥' };
+    ctx.fillText(icons[obj.stationId] || '🔧', x + (w * tileSize) / 2, y + h * tileSize - 12);
   }
 
   function drawCabinObjects(ctx, cabinObjects, tileSize) {
