@@ -52,6 +52,7 @@
     ...SUNVILLE_BUILDING_IDS.map(id => `assets/buildings/${id}.png`)
   ]);
   const CABIN_IMAGE_PATH = 'assets/cabin.png?v=2';
+  const LAND_FULL_IMAGE_PATH = 'assets/land_full.jpeg';
   const PIXEL_ICON_PATHS = new Set([
     ...Object.values(PIXEL_ICON_SOURCES).map(source => source.path),
     ...CROP_TYPES.flatMap(crop => [
@@ -61,6 +62,7 @@
   ]);
   const paths = [
     CABIN_IMAGE_PATH,
+    LAND_FULL_IMAGE_PATH,
     'cabin_interior_closed.jpeg',
     'cabin_interior_open.jpeg',
     'cabin_second_floor.jpeg',
@@ -91,6 +93,7 @@
 
   const images = new Map();
   let cabinCropBounds = null;
+  let landSeaColor = '#0088d1';
   const pixelIconCache = new Map();
   const pendingPixelIconPaths = new Set(PIXEL_ICON_PATHS);
   let pixelIconRefreshScheduled = false;
@@ -148,6 +151,23 @@
           width: maxX - minX + 1,
           height: maxY - minY + 1
         };
+      };
+    }
+    if (path === LAND_FULL_IMAGE_PATH) {
+      image.onload = () => {
+        const sampleCanvas = document.createElement('canvas');
+        sampleCanvas.width = 1;
+        sampleCanvas.height = 1;
+        const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+        if (!sampleCtx) {
+          console.error(`No se pudo crear el canvas para muestrear el mar de ${path}`);
+          return;
+        }
+        sampleCtx.drawImage(image, 0, 0, 1, 1, 0, 0, 1, 1);
+        const [red, green, blue] = sampleCtx.getImageData(0, 0, 1, 1).data;
+        landSeaColor = `rgb(${red}, ${green}, ${blue})`;
+        sampleCanvas.width = 0;
+        sampleCanvas.height = 0;
       };
     }
     image.onerror = () => {
@@ -470,7 +490,7 @@
     return true;
   }
 
-  function drawIslandTerrain(ctx, isTileLandFn, camX, camY, viewW, viewH, biomeColors = {}) {
+  function drawTiledIslandTerrain(ctx, isTileLandFn, camX, camY, viewW, viewH, biomeColors = {}) {
     const atlas = getImage('assets/spr_tileset_sunnysideworld_16px.png');
     if (!atlas) return false;
 
@@ -533,6 +553,114 @@
         ctx.fillRect(x + 13 + (variation % 20), y + 12 + ((variation >>> 5) % 23), 2, 2);
       }
     }
+    ctx.restore();
+    return true;
+  }
+
+  function drawIslandTerrain(ctx, isTileLandFn, camX, camY, viewW, viewH, biomeColors = {}) {
+    const tileSize = 48;
+    const mapBounds = biomeColors.mapBounds || { left: 5, top: 3, width: 16, height: 14 };
+    const right = mapBounds.left + mapBounds.width;
+    const bottom = mapBounds.top + mapBounds.height;
+    const image = getImage(LAND_FULL_IMAGE_PATH);
+    const landTiles = [];
+    let isComplete = true;
+
+    for (let ty = mapBounds.top; ty < bottom; ty++) {
+      for (let tx = mapBounds.left; tx < right; tx++) {
+        if (isTileLandFn(tx, ty)) landTiles.push({ tx, ty });
+        else isComplete = false;
+      }
+    }
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = landSeaColor;
+    ctx.fillRect(-camX, -camY, viewW, viewH);
+    if (!image || landTiles.length === 0) {
+      ctx.restore();
+      return true;
+    }
+
+    const mapX = mapBounds.left * tileSize;
+    const mapY = mapBounds.top * tileSize;
+    const mapWidth = mapBounds.width * tileSize;
+    const mapHeight = mapBounds.height * tileSize;
+    ctx.save();
+    ctx.beginPath();
+    for (const { tx, ty } of landTiles) {
+      ctx.rect(tx * tileSize, ty * tileSize, tileSize, tileSize);
+    }
+    ctx.clip();
+
+    const islandLevel = Math.max(0, Math.min(3, Math.floor(Number(biomeColors.islandLevel) || 0)));
+    const biomeFilters = [
+      'none',
+      'hue-rotate(7deg) saturate(1.06)',
+      'hue-rotate(-6deg) saturate(0.94)',
+      'hue-rotate(18deg) saturate(1.08)'
+    ];
+    ctx.filter = biomeFilters[islandLevel];
+    ctx.drawImage(image, mapX, mapY, mapWidth, mapHeight);
+    ctx.restore();
+
+    if (!isComplete) {
+      const drawFoamHorizontal = (x, y, direction) => {
+        for (let offset = 0; offset < tileSize; offset += 12) {
+          const jitter = ((offset + x + y) % 5) - 2;
+          ctx.fillStyle = '#e8ffff';
+          ctx.fillRect(x + offset, y + jitter, 8, 2);
+          ctx.fillStyle = '#71d9ef';
+          ctx.fillRect(x + offset + 3, y + jitter + direction, 6, 1);
+        }
+      };
+      const drawFoamVertical = (x, y, direction) => {
+        for (let offset = 0; offset < tileSize; offset += 12) {
+          const jitter = ((offset + x + y) % 5) - 2;
+          ctx.fillStyle = '#e8ffff';
+          ctx.fillRect(x + jitter, y + offset, 2, 8);
+          ctx.fillStyle = '#71d9ef';
+          ctx.fillRect(x + jitter + direction, y + offset + 3, 1, 6);
+        }
+      };
+      for (const { tx, ty } of landTiles) {
+        const x = tx * tileSize;
+        const y = ty * tileSize;
+        const edges = [
+          { side: 'top', dx: 0, dy: -1, inside: ty > mapBounds.top },
+          { side: 'right', dx: 1, dy: 0, inside: tx + 1 < right },
+          { side: 'bottom', dx: 0, dy: 1, inside: ty + 1 < bottom },
+          { side: 'left', dx: -1, dy: 0, inside: tx > mapBounds.left }
+        ];
+        for (const edge of edges) {
+          if (!edge.inside || isTileLandFn(tx + edge.dx, ty + edge.dy)) continue;
+          ctx.save();
+          ctx.globalAlpha = 0.92;
+          ctx.fillStyle = '#593a2b';
+          if (edge.side === 'bottom') {
+            const cliffY = y + tileSize - 24;
+            ctx.fillRect(x, cliffY, tileSize, 24);
+            for (let offset = 0; offset < tileSize; offset += 8) {
+              const textureY = cliffY + 4 + ((tx + ty + offset) % 11);
+              ctx.fillStyle = offset % 16 ? '#805438' : '#6a4430';
+              ctx.fillRect(x + offset, textureY, 8, 5);
+            }
+            drawFoamHorizontal(x, y + tileSize, 1);
+          } else if (edge.side === 'top') {
+            ctx.fillRect(x, y, tileSize, 10);
+            drawFoamHorizontal(x, y - 2, -1);
+          } else if (edge.side === 'right') {
+            ctx.fillRect(x + tileSize - 10, y, 10, tileSize);
+            drawFoamVertical(x + tileSize, y, 1);
+          } else {
+            ctx.fillRect(x, y, 10, tileSize);
+            drawFoamVertical(x - 2, y, -1);
+          }
+          ctx.restore();
+        }
+      }
+    }
+
     ctx.restore();
     return true;
   }
@@ -874,7 +1002,7 @@
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    if (!drawIslandTerrain(
+    if (!drawTiledIslandTerrain(
       ctx,
       (tx, ty) => tx >= 2 && tx <= 57 && ty >= 2 && ty <= 43,
       camX,

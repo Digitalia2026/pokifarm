@@ -122,3 +122,7 @@ const DEFAULT_STATE = {
 * La cabaña tiene dos escenas interiores conectadas por escaleras: `cabin_interior` y `cabin_second_floor`. Sus imágenes JPEG se dibujan a `18×11` tiles, con sprites del jugador y cofres encima.
 * Los cofres de cada piso se guardan por separado en `state.cabinObjects` y `state.cabinFloor2Objects`; ambos usan el mismo inventario y transferencia de recursos.
 * La cabaña exterior carga `assets/cabin.png?v=2`, recorta márgenes transparentes usando el alpha del PNG y se dibuja a escala `136×128` con humo animado en la chimenea.
+
+### E. Mapa de La Land
+* `drawIslandTerrain` revela `assets/land_full.jpeg` con un recorte continuo limitado por la máscara de sectores desbloqueados; el tamaño del mapa se deriva de `SECTORS`.
+* El océano usa el color muestreado del mapa, las biomas aplican filtros sutiles y las expansiones bloqueadas conservan sus carteles. El muelle sur ofrece viaje rápido a Sun Ville.

@@ -477,6 +477,22 @@ const SECTORS = {
   exp7: { x: 10, y: 13, w: 6, h: 4, name: 'Exp 7: Risco de Forja',     unlocks: 'Materiales de forja T4', reqLvl: 7, cost: { sol: 1150, plank: 20, crate: 12 }, signX: 12, signY: 12 },
   exp8: { x: 16, y: 13, w: 5, h: 4, name: 'Exp 8: Bahía Mercante',     unlocks: 'Expansión final de la isla', reqLvl: 8, cost: { sol: 1600, plank: 25, crate: 15, iron_ingot: 2 }, signX: 15, signY: 12 }
 };
+const ISLAND_MAP_BOUNDS = (() => {
+  const sectors = Object.values(SECTORS);
+  const left = Math.min(...sectors.map(sector => sector.x));
+  const top = Math.min(...sectors.map(sector => sector.y));
+  const right = Math.max(...sectors.map(sector => sector.x + sector.w));
+  const bottom = Math.max(...sectors.map(sector => sector.y + sector.h));
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+})();
+const ISLAND_DOCK = {
+  tx: Math.floor((ISLAND_MAP_BOUNDS.left + ISLAND_MAP_BOUNDS.right) / 2),
+  ty: ISLAND_MAP_BOUNDS.bottom - 1
+};
+function isIslandDockTile(tx, ty) {
+  return tx >= ISLAND_DOCK.tx - 1 && tx <= ISLAND_DOCK.tx + 1 &&
+    ty >= ISLAND_DOCK.ty - 1 && ty <= ISLAND_DOCK.ty;
+}
 
 const ISLAND_LEVELS = [
   { name: 'Islote Brisa',    grass: '#4ade80', sand: '#fde047' },
@@ -2492,6 +2508,15 @@ function interactAt(tx, ty) {
     return;
   }
 
+  if (isIslandDockTile(tx, ty)) {
+    if (!getSectorAt(ISLAND_DOCK.tx, ISLAND_DOCK.ty)) {
+      return showToast('🔒 Desbloquea Exp 7 para acceder al muelle');
+    }
+    if (!isTileInRange(tx, ty)) return showToast('👣 Acércate al muelle para viajar a Sun Ville');
+    if (typeof enterSunVille === 'function') return enterSunVille();
+    return showToast('⚠️ Sun Ville no está disponible ahora');
+  }
+
   const activeItem = getHotbarItems().find(item => item.id === activeItemId);
   const equippedTool = getEquippedTool();
   const equippedToolDefinition = equippedTool ? TOOL_DEFINITIONS[equippedTool.id] : null;
@@ -2611,7 +2636,7 @@ function interactAt(tx, ty) {
     const clickedSign = (tx === sec.signX && ty === sec.signY);
     const clickedArea = (tx >= sec.x && tx < sec.x + sec.w && ty >= sec.y && ty < sec.y + sec.h);
     if (clickedSign || clickedArea) {
-      if (!isTileInRange(sec.signX, sec.signY)) return showToast("👣 Acércate al cartel de VENTA");
+      if (!isTileInRange(tx, ty)) return showToast("👣 Acércate al cartel de expansión");
       const c = sec.cost;
       if (state.level < sec.reqLvl) {
         showToast(`🔒 ${sec.name} requiere Nivel ${sec.reqLvl}`);
@@ -3317,7 +3342,7 @@ function draw() {
         camY,
         canvas.width,
         canvas.height,
-        { grass: isl.grass, sand: isl.sand, water: '#1689b5' }
+        { ...isl, islandLevel: state.islandLevel, mapBounds: ISLAND_MAP_BOUNDS }
       )) ||
     (typeof window.drawSunnysideTerrain === 'function' &&
       window.drawSunnysideTerrain(ctx, SECTORS, state.unlockedSectors, TILE, isl.grass, isl.sand));
@@ -3340,14 +3365,16 @@ function draw() {
   }
   }
 
-  // 3. Cuadrícula
-  ctx.strokeStyle = designMode ? 'rgba(255, 255, 255, 0.35)' : 'rgba(22, 101, 52, 0.14)';
-  ctx.lineWidth = 1;
-  for (const [key, sec] of Object.entries(SECTORS)) {
-    if (state.unlockedSectors[key]) {
-      for (let x = sec.x; x < sec.x + sec.w; x++) {
-        for (let y = sec.y; y < sec.y + sec.h; y++) {
-          ctx.strokeRect(x * TILE, y * TILE, TILE, TILE);
+  // 3. Cuadrícula de edición, oculta durante la exploración normal.
+  if (designMode) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 1;
+    for (const [key, sec] of Object.entries(SECTORS)) {
+      if (state.unlockedSectors[key]) {
+        for (let x = sec.x; x < sec.x + sec.w; x++) {
+          for (let y = sec.y; y < sec.y + sec.h; y++) {
+            ctx.strokeRect(x * TILE, y * TILE, TILE, TILE);
+          }
         }
       }
     }
@@ -3355,31 +3382,34 @@ function draw() {
 
   // 4. Próxima expansión disponible
   const nextKey = getNextExpansionKey();
-  if (nextKey) {
-    const sec = SECTORS[nextKey];
-    const rx = sec.x * TILE, ry = sec.y * TILE, rw = sec.w * TILE, rh = sec.h * TILE;
+  for (const [index, key] of EXPANSION_ORDER.entries()) {
+    if (state.unlockedSectors[key]) continue;
+    const sec = SECTORS[key];
+    if (key === nextKey) {
+      const rx = sec.x * TILE, ry = sec.y * TILE, rw = sec.w * TILE, rh = sec.h * TILE;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.3)';
+      ctx.beginPath(); ctx.roundRect(rx + 2, ry + 2, rw - 4, rh - 4, 10); ctx.fill();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(rx + 2, ry + 2, rw - 4, rh - 4);
+      ctx.setLineDash([]);
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
-    ctx.beginPath(); ctx.roundRect(rx + 2, ry + 2, rw - 4, rh - 4, 10); ctx.fill();
-    ctx.setLineDash([6, 4]);
-    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(rx + 2, ry + 2, rw - 4, rh - 4);
-    ctx.setLineDash([]);
+    }
 
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 12px sans-serif';
+    const sx = Math.round((sec.x + sec.w / 2) * TILE);
+    const sy = Math.round((sec.y + sec.h / 2) * TILE);
+    ctx.fillStyle = 'rgba(69, 39, 10, 0.92)';
+    ctx.beginPath(); ctx.roundRect(sx - 54, sy - 20, 108, 40, 6); ctx.fill();
+    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.5;
     ctx.textAlign = 'center';
-    ctx.fillText(`🔒 ${sec.name}`, rx + rw / 2, ry + rh / 2 - 6);
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(`🔒 Exp ${index + 1}`, sx, sy - 3);
     ctx.fillStyle = '#fde047';
-    ctx.font = '11px sans-serif';
-    ctx.fillText(`Desbloquea: ${sec.unlocks}`, rx + rw / 2, ry + rh / 2 + 10);
-
-    const sx = sec.signX * TILE, sy = sec.signY * TILE;
-    ctx.fillStyle = '#b45309'; ctx.fillRect(sx + 8, sy + 10, 32, 20);
-    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.5; ctx.strokeRect(sx + 8, sy + 10, 32, 20);
-    ctx.fillStyle = '#fef08a'; ctx.font = 'bold 9px sans-serif';
-    ctx.fillText('VENTA', sx + 24, sy + 23);
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillText(`☀️ ${sec.cost.sol} SOL`, sx, sy + 12);
+    ctx.strokeRect(sx - 54, sy - 20, 108, 40);
   }
   // 5. Objetos del mapa
   for (const obj of state.objects) {
@@ -3619,6 +3649,33 @@ function draw() {
       : (Date.now() < animal.readyAt ? '⏳' : (animal.type === 'chicken' ? '🥚✨' : '🥛💩'));
     ctx.font = '14px sans-serif';
     ctx.fillText(status, animal.x, animal.y - 14);
+    ctx.restore();
+  }
+
+  if (getSectorAt(ISLAND_DOCK.tx, ISLAND_DOCK.ty)) {
+    const dockX = Math.round((ISLAND_DOCK.tx + 0.5) * TILE);
+    const dockY = Math.round((ISLAND_DOCK.ty + 0.5) * TILE);
+    const bob = Math.round(Math.sin(Date.now() / 360) * 2);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(dockX, dockY - 5, 28, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#573722';
+    ctx.fillRect(dockX - 2, dockY - 30, 4, 26);
+    ctx.fillStyle = 'rgba(69, 39, 10, 0.94)';
+    ctx.beginPath();
+    ctx.roundRect(dockX - 48, dockY - 54 + bob, 96, 22, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('⛵ Sun Ville', dockX, dockY - 43 + bob);
     ctx.restore();
   }
 
