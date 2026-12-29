@@ -259,6 +259,7 @@
     <button class="btn btn-evolve hud-icon-btn" style="display:grid;" onclick="openAchievementsModal()" title="Muro de Logros">🏆</button>
     <button class="btn btn-town hud-icon-btn" onclick="openAvatarModal()" title="Cambiar Peinado">🧑</button>
     <button class="btn btn-build hud-icon-btn" id="btn-cabin-chest" onclick="selectCabinChestPlacement()" title="Colocar Cofre" style="display:none;">📦</button>
+    <button class="btn btn-build hud-icon-btn" id="btn-cabin-kitchen" onclick="selectCabinStationPlacement('kitchen')" title="Colocar Cocina Campestre" style="display:none;">🍳</button>
     <button class="btn btn-town hud-icon-btn" id="btn-audio" onclick="PokiAudio.toggleMute()" title="Silenciar sonido">🔊</button>
     <button class="btn btn-design hud-icon-btn" id="btn-design" onclick="toggleDesignMode()" title="Modo Diseño (M)">📐</button>
     <button class="btn btn-evolve hud-icon-btn" id="btn-evolve" onclick="evolveIsland()" style="display:none;" title="Evolucionar Isla">✨</button>
@@ -754,6 +755,7 @@ const DEFAULT_STATE = {
   animals: [],
   placingItem: null,
   crafted: {},
+  storedStations: {},
   toolInventory: createStarterToolInventory(),
   deliveries: [],
   selectedFoodId: null,
@@ -837,11 +839,12 @@ state.objects.forEach(obj => {
   }
 });
 state.cabinObjects = Array.isArray(state.cabinObjects)
-  ? state.cabinObjects.filter(obj => obj && obj.type === 'chest' && Number.isFinite(obj.tx) && Number.isFinite(obj.ty))
+  ? state.cabinObjects.filter(obj => obj && (obj.type === 'chest' || obj.type === 'station') && Number.isFinite(obj.tx) && Number.isFinite(obj.ty))
   : [];
 state.cabinFloor2Objects = Array.isArray(state.cabinFloor2Objects)
-  ? state.cabinFloor2Objects.filter(obj => obj && obj.type === 'chest' && Number.isFinite(obj.tx) && Number.isFinite(obj.ty))
+  ? state.cabinFloor2Objects.filter(obj => obj && (obj.type === 'chest' || obj.type === 'station') && Number.isFinite(obj.tx) && Number.isFinite(obj.ty))
   : [];
+state.storedStations = state.storedStations && typeof state.storedStations === 'object' && !Array.isArray(state.storedStations) ? state.storedStations : {};
 state.lastSleepDate = typeof state.lastSleepDate === 'string' ? state.lastSleepDate : null;
 state.cabinPlayer = { ...DEFAULT_STATE.cabinPlayer, ...(state.cabinPlayer || {}) };
 if (!Number.isFinite(state.cabinPlayer.x)) state.cabinPlayer.x = DEFAULT_STATE.cabinPlayer.x;
@@ -952,6 +955,9 @@ let hotbarRowsRotated = false;
 let hotbarPageOffset = 0;
 let craftingReady = false;
 let designMode = false;
+let cabinDesignMode = false;
+let cabinMovingObject = null;
+let cabinPlacingStationId = null;
 let movingObject = null;
 const keys = {};
 const mouse = { screenX: 0, screenY: 0, tx: -1, ty: -1 };
@@ -1081,7 +1087,7 @@ function toggleTravel() {
 
 function toggleDesignMode() {
   if (currentScene === 'cabin_interior' || currentScene === 'cabin_second_floor') {
-    return selectCabinChestPlacement();
+    return toggleCabinDesignMode();
   }
   if (currentScene !== 'land') return showToast("📐 El Modo Diseño solo se usa en tu Land");
   designMode = !designMode;
@@ -1301,8 +1307,9 @@ function updateHUD() {
     travelBtn.title = 'Viajar a Sun Ville';
     travelBtn.textContent = '⛵';
   }
-  cabinChestBtn.style.display =
-    currentScene === 'cabin_interior' || currentScene === 'cabin_second_floor' ? 'grid' : 'none';
+  const inCabinScene = currentScene === 'cabin_interior' || currentScene === 'cabin_second_floor';
+  cabinChestBtn.style.display = inCabinScene ? 'grid' : 'none';
+  document.getElementById('btn-cabin-kitchen').style.display = inCabinScene && (state.storedStations.kitchen || 0) > 0 ? 'grid' : 'none';
 
   const evolveBtn = document.getElementById('btn-evolve');
   if (currentScene === 'land' && unlocked >= 8 && state.islandLevel < ISLAND_LEVELS.length - 1) {
@@ -1959,6 +1966,10 @@ window.addEventListener('keydown', e => {
     state.placingItem = null;
     movingObject = null;
     if (designMode) toggleDesignMode();
+    cabinDesignMode = false;
+    cabinMovingObject = null;
+    cabinPlacingStationId = null;
+    window.cabinSelectedObj = null;
     closeModals();
     if (typeof closeNpcModal === 'function') closeNpcModal();
     updateHUD();
@@ -2031,6 +2042,10 @@ function enterCabinInterior() {
   designMode = false;
   movingObject = null;
   state.placingItem = null;
+  cabinDesignMode = false;
+  cabinMovingObject = null;
+  cabinPlacingStationId = null;
+  window.cabinSelectedObj = null;
   currentScene = 'cabin_interior';
   PokiAudio.playSfx('door');
   PokiAudio.setSceneMusic('cabin');
@@ -2093,26 +2108,42 @@ function isNearCabinDoor() {
   return Boolean(cabin && isTileInRange(cabin.tx + 1, cabin.ty + cabin.h));
 }
 
-function isCabinWalkable(tx, ty) {
+function footprintContains(o, tx, ty) {
+  return tx >= o.tx && tx < o.tx + (o.w || 1) && ty >= o.ty && ty < o.ty + (o.h || 1);
+}
+
+// Zona caminable del primer piso (sin contar muebles).
+function cabinFloorArea(tx, ty) {
   const onFloor = tx >= 1.5 && tx <= 16.5 && ty >= 3.6 && ty <= 9.4;
   const onEntryHall = tx >= 8 && tx <= 9.5 && ty >= 9.4 && ty <= 10.2;
   const onStairway = tx >= 8 && tx <= 9.8 && ty >= 3 && ty <= 4.3;
   if (!onFloor && !onEntryHall && !onStairway) return false;
   if (tx >= 1.5 && tx <= 3.5 && ty >= 3.5 && ty <= 4.4) return false;
   if (tx >= 14.3 && tx <= 16.5 && ty >= 3.5 && ty <= 5.2) return false;
-  const tileX = Math.floor(tx);
-  const tileY = Math.floor(ty);
-  return !state.cabinObjects.some(obj => obj.tx === tileX && obj.ty === tileY);
+  return true;
 }
 
-function isCabinFloor2Walkable(tx, ty) {
+// Zona caminable del segundo piso (sin contar muebles).
+function cabinFloor2Area(tx, ty) {
   const onFloor = tx >= 1.5 && tx <= 16.5 && ty >= 3.6 && ty <= 9.1;
   const onStairAccess = tx >= 8.3 && tx <= 9.7 && ty >= 9.1 && ty <= 9.8;
   if (!onFloor && !onStairAccess) return false;
   if ((tx >= 7 && tx <= 8.2 || tx >= 9.8 && tx <= 11) && ty >= 7.8) return false;
+  return true;
+}
+
+function isCabinWalkable(tx, ty) {
+  if (!cabinFloorArea(tx, ty)) return false;
   const tileX = Math.floor(tx);
   const tileY = Math.floor(ty);
-  return !state.cabinFloor2Objects.some(obj => obj.tx === tileX && obj.ty === tileY);
+  return !state.cabinObjects.some(obj => footprintContains(obj, tileX, tileY));
+}
+
+function isCabinFloor2Walkable(tx, ty) {
+  if (!cabinFloor2Area(tx, ty)) return false;
+  const tileX = Math.floor(tx);
+  const tileY = Math.floor(ty);
+  return !state.cabinFloor2Objects.some(obj => footprintContains(obj, tileX, tileY));
 }
 
 function cabinPlayerNear(tx, ty, maxDistance = 2.2) {
@@ -2157,10 +2188,7 @@ function selectCabinChestPlacement() {
 function placeCabinChest(tx, ty) {
   if ((state.crafted.wood_chest || 0) <= 0) return showToast('❌ No tienes cofres de madera');
   const floor2 = currentScene === 'cabin_second_floor';
-  const walkable = floor2
-    ? isCabinFloor2Walkable(tx + 0.5, ty + 0.5)
-    : isCabinWalkable(tx + 0.5, ty + 0.5);
-  if (!walkable) return showToast('❌ El cofre necesita un espacio libre en el piso');
+  if (!canPlaceCabinFootprint(floor2, tx, ty, 1, 1)) return showToast('❌ El cofre necesita un espacio libre en el piso');
   state.crafted.wood_chest--;
   const cabinChests = floor2 ? state.cabinFloor2Objects : state.cabinObjects;
   cabinChests.push({
@@ -2178,16 +2206,159 @@ function placeCabinChest(tx, ty) {
   showToast('🧰 Cofre de Madera colocado en la cabaña');
 }
 
+const CABIN_STATION_FOOTPRINT = { kitchen: { w: 2, h: 1 } };
+
+function cabinObjPlayerNear(o) {
+  return cabinPlayerNear(o.tx + (o.w || 1) / 2, o.ty + (o.h || 1) / 2, 2.2);
+}
+
+function cabinRectHas(rect, x, y) {
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+}
+
+// Revisa que todos los cuadros del mueble sean caminables, sin paredes especiales ni otros muebles.
+function canPlaceCabinFootprint(floor2, tx, ty, w, h, ignoreObj = null) {
+  const list = floor2 ? state.cabinFloor2Objects : state.cabinObjects;
+  for (let dx = 0; dx < w; dx++) {
+    for (let dy = 0; dy < h; dy++) {
+      const cx = tx + dx, cy = ty + dy;
+      const px = cx + 0.5, py = cy + 0.5;
+      if (!(floor2 ? cabinFloor2Area(px, py) : cabinFloorArea(px, py))) return false;
+      if (!floor2) {
+        if (cy >= 9) return false; // frente de la puerta
+        if (cabinRectHas(CABIN_UP_STAIRS_RECT, px, py)) return false;
+        if (cabinRectHas(CABIN_BED_RECT, px, py)) return false;
+        if (cabinRectHas(CABIN_CLOSET_RECT, px, py)) return false;
+      } else if (cabinRectHas(CABIN_DOWN_STAIRS_RECT, px, py)) {
+        return false;
+      }
+      if (list.some(o => o !== ignoreObj && footprintContains(o, cx, cy))) return false;
+    }
+  }
+  return true;
+}
+
+function storeDesignObject(obj, list) {
+  if (obj.cooking) {
+    showToast('⏳ Espera a que termine la cocción antes de guardarla');
+    return false;
+  }
+  if (obj.type === 'chest' && Object.keys(obj.storage || {}).length > 0) {
+    showToast('📦 Vacía el cofre antes de guardarlo');
+    return false;
+  }
+  const idx = list.indexOf(obj);
+  if (idx === -1) return false;
+  list.splice(idx, 1);
+  if (obj.type === 'station') {
+    state.storedStations[obj.stationId] = (state.storedStations[obj.stationId] || 0) + 1;
+  } else {
+    state.crafted.wood_chest = (state.crafted.wood_chest || 0) + 1;
+  }
+  showToast(`🎒 ${obj.name || 'Objeto'} guardado en tu mochila`);
+  updateHUD();
+  saveGame();
+  return true;
+}
+
+function toggleCabinDesignMode() {
+  cabinDesignMode = !cabinDesignMode;
+  cabinMovingObject = null;
+  cabinPlacingStationId = null;
+  window.cabinSelectedObj = null;
+  showToast(cabinDesignMode
+    ? '📐 Diseño de cabaña: clic en un cofre o estación para moverlo. Clic de nuevo sobre él para guardarlo en tu mochila'
+    : '📐 Modo Diseño de la cabaña desactivado');
+  updateHUD();
+}
+
+function selectCabinStationPlacement(stationId) {
+  if (currentScene !== 'cabin_interior' && currentScene !== 'cabin_second_floor') {
+    return showToast('🍳 Entra a la cabaña para colocar la estación');
+  }
+  if (((state.storedStations || {})[stationId] || 0) <= 0) return showToast('❌ No tienes esa estación en tu mochila');
+  cabinDesignMode = false;
+  cabinPlacingStationId = stationId;
+  showToast('🍳 Haz clic en un espacio libre (2×1) para colocar la cocina');
+}
+
+function placeCabinStation(tx, ty, floor2, stationId) {
+  const stock = (state.storedStations || {})[stationId] || 0;
+  if (stock <= 0) {
+    cabinPlacingStationId = null;
+    return showToast('❌ No tienes esa estación en tu mochila');
+  }
+  const meta = CRAFTING_STATIONS.find(s => s.id === stationId);
+  const fp = CABIN_STATION_FOOTPRINT[stationId] || { w: 1, h: 1 };
+  if (!canPlaceCabinFootprint(floor2, tx, ty, fp.w, fp.h)) {
+    return showToast('❌ No cabe la estación ahí (paredes, cama, clóset, escalera u otro mueble)');
+  }
+  (floor2 ? state.cabinFloor2Objects : state.cabinObjects).push({
+    id: `cabin_st_${Date.now()}`, type: 'station', stationId,
+    name: meta ? meta.name : stationId, cooking: null, tx, ty, w: fp.w, h: fp.h
+  });
+  state.storedStations[stationId] = stock - 1;
+  if (state.storedStations[stationId] <= 0) delete state.storedStations[stationId];
+  cabinPlacingStationId = null;
+  updateHUD();
+  saveGame();
+  showToast(`🍳 ${meta ? meta.name : 'Estación'} colocada en tu cabaña`);
+}
+
+// Seleccion y movimiento en modo diseño: primer clic selecciona, otro clic en un hueco lo mueve, y de nuevo sobre el mueble lo guarda.
+function handleCabinDesignClick(tx, ty, floor2) {
+  const list = floor2 ? state.cabinFloor2Objects : state.cabinObjects;
+  if (cabinMovingObject && !list.includes(cabinMovingObject)) {
+    cabinMovingObject = null;
+    window.cabinSelectedObj = null;
+  }
+  if (cabinMovingObject) {
+    const obj = cabinMovingObject;
+    if (footprintContains(obj, tx, ty)) {
+      if (storeDesignObject(obj, list)) {
+        cabinMovingObject = null;
+        window.cabinSelectedObj = null;
+      }
+      return true;
+    }
+    if (!canPlaceCabinFootprint(floor2, tx, ty, obj.w || 1, obj.h || 1, obj)) {
+      showToast('❌ Ese espacio no es válido (paredes, cama, clóset, escalera u otro mueble)');
+      return true;
+    }
+    obj.tx = tx;
+    obj.ty = ty;
+    cabinMovingObject = null;
+    window.cabinSelectedObj = null;
+    showToast('✅ Mueble reubicado');
+    updateHUD();
+    saveGame();
+    return true;
+  }
+  const target = list.find(o => footprintContains(o, tx, ty));
+  if (!target) {
+    showToast('📐 Haz clic sobre un cofre o una estación para moverlo');
+    return true;
+  }
+  cabinMovingObject = target;
+  window.cabinSelectedObj = target;
+  showToast(`✋ ${target.name || 'Objeto'} seleccionado: clic en un espacio libre para moverlo, o de nuevo sobre él para guardarlo`);
+  return true;
+}
+
 function handleCabinInteraction() {
   const x = state.cabinPlayer.x / TILE;
   const y = state.cabinPlayer.y / TILE;
   if (currentScene === 'cabin_second_floor') {
     if (cabinPointNearRect(x, y, CABIN_DOWN_STAIRS_RECT)) return descendToCabinFirstFloor();
     const chest = state.cabinFloor2Objects.find(obj =>
-      cabinPlayerNear(obj.tx + 0.5, obj.ty + 0.5)
+      obj.type === 'chest' && cabinPlayerNear(obj.tx + 0.5, obj.ty + 0.5)
     );
     if (chest) return openChestPanel(chest);
-    showToast('👣 Acércate a la escalera o a un cofre');
+    const station2 = state.cabinFloor2Objects.find(obj =>
+      obj.type === 'station' && cabinObjPlayerNear(obj)
+    );
+    if (station2) return openStationPanel(station2);
+    showToast('👣 Acércate a la escalera, a un cofre o a una estación');
     return;
   }
   if (cabinPlayerNear(9, 10, 1.6)) return exitCabinInterior();
@@ -2195,10 +2366,12 @@ function handleCabinInteraction() {
   if (cabinPointNearRect(x, y, CABIN_BED_RECT)) return sleepInCabin();
   if (cabinPointNearRect(x, y, CABIN_CLOSET_RECT)) return openAvatarModal();
   const chest = state.cabinObjects.find(obj =>
-    cabinPlayerNear(obj.tx + 0.5, obj.ty + 0.5)
+    obj.type === 'chest' && cabinPlayerNear(obj.tx + 0.5, obj.ty + 0.5)
   );
   if (chest) return openChestPanel(chest);
-  showToast('👣 Acércate a la cama, al clóset, a un cofre o a la puerta');
+  const station = state.cabinObjects.find(obj => obj.type === 'station' && cabinObjPlayerNear(obj));
+  if (station) return openStationPanel(station);
+  showToast('👣 Acércate a la cama, al clóset, a un cofre, una estación o la puerta');
 }
 
 function handleCabinCanvasClick(screenX, screenY) {
@@ -2220,7 +2393,14 @@ function handleCabinCanvasClick(screenX, screenY) {
 
   const tx = Math.floor(x);
   const ty = Math.floor(y);
-  const clickedChest = state.cabinObjects.find(obj => obj.tx === tx && obj.ty === ty);
+  if (cabinDesignMode) return handleCabinDesignClick(tx, ty, false);
+  if (cabinPlacingStationId) return placeCabinStation(tx, ty, false, cabinPlacingStationId);
+  const clickedStation = state.cabinObjects.find(obj => obj.type === 'station' && footprintContains(obj, tx, ty));
+  if (clickedStation) {
+    if (!cabinObjPlayerNear(clickedStation)) return showToast('👣 Acércate a la estación');
+    return openStationPanel(clickedStation);
+  }
+  const clickedChest = state.cabinObjects.find(obj => obj.type === 'chest' && footprintContains(obj, tx, ty));
   if (clickedChest) {
     if (!cabinPlayerNear(tx + 0.5, ty + 0.5)) return showToast('👣 Acércate al cofre');
     openChestPanel(clickedChest);
@@ -2258,7 +2438,14 @@ function handleCabinFloor2CanvasClick(screenX, screenY) {
 
   const tx = Math.floor(x);
   const ty = Math.floor(y);
-  const clickedChest = state.cabinFloor2Objects.find(obj => obj.tx === tx && obj.ty === ty);
+  if (cabinDesignMode) return handleCabinDesignClick(tx, ty, true);
+  if (cabinPlacingStationId) return placeCabinStation(tx, ty, true, cabinPlacingStationId);
+  const clickedStation = state.cabinFloor2Objects.find(obj => obj.type === 'station' && footprintContains(obj, tx, ty));
+  if (clickedStation) {
+    if (!cabinObjPlayerNear(clickedStation)) return showToast('👣 Acércate a la estación');
+    return openStationPanel(clickedStation);
+  }
+  const clickedChest = state.cabinFloor2Objects.find(obj => obj.type === 'chest' && footprintContains(obj, tx, ty));
   if (clickedChest) {
     if (!cabinPlayerNear(tx + 0.5, ty + 0.5)) return showToast('👣 Acércate al cofre');
     openChestPanel(clickedChest);
@@ -2639,6 +2826,11 @@ function interactAt(tx, ty) {
   if (designMode) {
     if (movingObject) {
       const w = movingObject.w || 1, h = movingObject.h || 1;
+      const onSelf = tx >= movingObject.tx && tx < movingObject.tx + w && ty >= movingObject.ty && ty < movingObject.ty + h;
+      if (onSelf && (movingObject.type === 'station' || movingObject.type === 'chest')) {
+        if (storeDesignObject(movingObject, state.objects)) movingObject = null;
+        return;
+      }
       if (!canPlaceAt(tx, ty, w, h, movingObject.id)) {
         return showToast("❌ Espacio ocupado o fuera de tu isla");
       }
@@ -2662,7 +2854,9 @@ function interactAt(tx, ty) {
 
     movingObject = clickedObj;
     updateHUD();
-    showToast("✋ Seleccionado: Haz clic en una casilla verde para colocarlo");
+    showToast(clickedObj.type === 'station' || clickedObj.type === 'chest'
+      ? "✋ Seleccionado: clic en una casilla verde para moverlo, o de nuevo sobre él para guardarlo en tu mochila"
+      : "✋ Seleccionado: Haz clic en una casilla verde para colocarlo");
     return;
   }
 

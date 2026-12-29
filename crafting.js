@@ -572,6 +572,9 @@ function drawCraftingStation(obj) {
   const oy = obj.ty * TILE;
   const stMeta = CRAFTING_STATIONS.find(s => s.id === obj.stationId) || CRAFTING_STATIONS[0];
 
+  // Cocina con sprite real: si carga, reemplaza la base, el icono y el NPC genericos.
+  const useKitchenSprite = obj.stationId === 'kitchen' && typeof window.drawKitchenSprite === 'function' && window.drawKitchenSprite(ctx, ox, oy, 1, 1, TILE);
+  if (!useKitchenSprite) {
   // Base de la estación
   ctx.fillStyle = '#451a03';
   ctx.beginPath();
@@ -596,6 +599,8 @@ function drawCraftingStation(obj) {
   ctx.beginPath();
   ctx.arc(ox + 37.5, oy + 12 + bob, 6, 0, Math.PI * 2);
   ctx.fill();
+
+  }
 
   // Indicador de cocción en curso o listo para recoger
   if (obj.cooking) {

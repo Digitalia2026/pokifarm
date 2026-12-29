@@ -79,6 +79,7 @@
   ]);
   const paths = [
     CABIN_IMAGE_PATH,
+    'assets/kitchen.png',
     ...LAND_BIOME_IMAGE_PATHS,
     'cabin_interior_closed.jpeg',
     'cabin_interior_open.jpeg',
@@ -935,8 +936,69 @@
     return true;
   }
 
+  // Cocina Campestre: sprite real recortado de assets/kitchen.png (el lienzo trae margenes blancos).
+  const KITCHEN_IMAGE_PATH = 'assets/kitchen.png';
+  const KITCHEN_CROP_BOUNDS = { x: 481, y: 180, width: 414, height: 368 };
+  const KITCHEN_DRAW_WIDTH = 96; // 2 cuadros de 48 px
+  const KITCHEN_POT_CROP = { x: 109, y: 60 }; // boca de la olla dentro del recorte
+
+  // Dibuja la cocina anclada a la base de su area (footW x footH cuadros). Devuelve false si aun no carga.
+  function drawKitchenSprite(ctx, x, y, footW, footH, tileSize) {
+    const image = getImage(KITCHEN_IMAGE_PATH);
+    if (!image) return false;
+    const b = KITCHEN_CROP_BOUNDS;
+    const drawW = KITCHEN_DRAW_WIDTH;
+    const drawH = Math.round(drawW * b.height / b.width);
+    const footCenterX = x + (footW * tileSize) / 2;
+    const footBottom = y + footH * tileSize;
+    const dx = Math.round(footCenterX - drawW / 2);
+    const dy = Math.round(footBottom - drawH);
+    const potX = dx + KITCHEN_POT_CROP.x * (drawW / b.width);
+    const potY = dy + KITCHEN_POT_CROP.y * (drawH / b.height);
+    const now = Date.now();
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = 'rgba(25, 16, 12, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(footCenterX, footBottom - 3, drawW * 0.42, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(image, b.x, b.y, b.width, b.height, dx, dy, drawW, drawH);
+    // Humo animado: pixeles claros que suben desde la olla y se desvanecen.
+    for (let i = 0; i < 3; i++) {
+      const phase = ((now / 1100) + i / 3) % 1;
+      const px = potX + Math.sin(now / 450 + i * 2) * 2;
+      const py = potY - 2 - phase * 14;
+      ctx.fillStyle = `rgba(235, 235, 235, ${(1 - phase) * 0.55})`;
+      ctx.fillRect(Math.round(px), Math.round(py), 3, 3);
+    }
+    ctx.restore();
+    return true;
+  }
+
+  // Estacion dentro de la cabaña: sprite real si existe, o un bloque con icono de respaldo.
+  function drawCabinStation(ctx, obj, tileSize) {
+    const x = Math.round(obj.tx * tileSize);
+    const y = Math.round(obj.ty * tileSize);
+    const w = obj.w || 1, h = obj.h || 1;
+    if (obj.stationId === 'kitchen' && drawKitchenSprite(ctx, x, y, w, h, tileSize)) return;
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(x + 3, y + 6, w * tileSize - 6, h * tileSize - 10);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 3, y + 6, w * tileSize - 6, h * tileSize - 10);
+    ctx.font = '22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(obj.stationId === 'kitchen' ? '🍳' : '🔧', x + (w * tileSize) / 2, y + h * tileSize - 12);
+  }
+
   function drawCabinObjects(ctx, cabinObjects, tileSize) {
     for (const chest of cabinObjects || []) {
+      if (chest.type === 'station') {
+        drawCabinStation(ctx, chest, tileSize);
+        continue;
+      }
       const x = Math.round(chest.tx * tileSize);
       const y = Math.round(chest.ty * tileSize);
       ctx.fillStyle = 'rgba(25, 16, 12, 0.35)';
@@ -952,6 +1014,17 @@
       ctx.fillRect(x + 21, y + 25, 6, 6);
       ctx.fillStyle = '#7c4a24';
       ctx.fillRect(x + 23, y + 26, 2, 4);
+    }
+    // Resaltado del mueble seleccionado en modo diseño de la cabaña.
+    const selected = window.cabinSelectedObj;
+    if (selected && (cabinObjects || []).includes(selected)) {
+      const sx = Math.round(selected.tx * tileSize), sy = Math.round(selected.ty * tileSize);
+      ctx.save();
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(sx + 1, sy + 1, (selected.w || 1) * tileSize - 2, (selected.h || 1) * tileSize - 2);
+      ctx.restore();
     }
   }
 
@@ -1591,6 +1664,7 @@
   window.drawSunnysideCabin = safeRenderer('drawSunnysideCabin', drawSunnysideCabin, false);
   window.drawCabinInterior = drawCabinInterior;
   window.drawCabinSecondFloor = drawCabinSecondFloor;
+  window.drawKitchenSprite = drawKitchenSprite;
   window.drawSunnysideAnimal = drawSunnysideAnimal;
   window.drawSunVilleTerrain = drawSunVilleTerrain;
   window.drawSunVilleBuilding = drawSunVilleBuilding;
