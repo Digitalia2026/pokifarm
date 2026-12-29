@@ -16,12 +16,11 @@
     'parsnip', 'potato', 'pumpkin', 'radish', 'sunflower', 'wheat'
   ];
   const CROP_SPRITE_TYPES = {
-    corn: 'cauliflower',
     tomato: 'radish',
     strawberry: 'beetroot',
-    blueberry: 'cabbage',
-    grape: 'pumpkin'
+    blueberry: 'cabbage'
   };
+  const CUSTOM_CROP_TYPES = new Set(['corn', 'grape']);
   const PIXEL_ICON_SOURCES = {
     axe: { path: 'assets/AXE/tools_axe_strip10.png', frameCount: 10 },
     pick: { path: 'assets/MINING/tools_mining_strip10.png', frameCount: 10 },
@@ -118,6 +117,106 @@
     return image && image.complete && image.naturalWidth > 0 ? image : null;
   }
 
+  function drawCustomCropSprite(ctx, cropId, stage, x, y, size) {
+    const unit = Math.max(1, Math.floor(size / 16));
+    const originX = Math.round(x + (size - unit * 16) / 2);
+    const originY = Math.round(y + (size - unit * 16) / 2);
+    const growth = Math.max(0, Math.min(5, Math.floor(stage)));
+    const pixel = (px, py, color, width = 1, height = 1) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(
+        originX + px * unit,
+        originY + py * unit,
+        width * unit,
+        height * unit
+      );
+    };
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (cropId === 'corn') {
+      if (growth === 0) {
+        pixel(7, 13, '#87512a');
+        pixel(8, 13, '#d6a64c');
+      } else {
+        const top = growth >= 5 ? 3 : growth >= 4 ? 5 : growth >= 3 ? 7 : growth >= 2 ? 10 : 12;
+        pixel(7, top, '#347b3d', 1, 15 - top);
+        pixel(8, top, '#62a94a', 1, 15 - top);
+        const leaf = (px, py, width) => {
+          pixel(px, py, '#28663b', width, 1);
+          pixel(px + 1, py - 1, '#5ab04a', Math.max(1, width - 2), 1);
+        };
+        if (growth >= 1) {
+          leaf(5, 13, 3);
+          leaf(8, 12, 3);
+        }
+        if (growth >= 2) {
+          leaf(4, 12, 4);
+          leaf(8, 10, 4);
+        }
+        if (growth >= 3) {
+          leaf(3, 10, 5);
+          leaf(8, 8, 5);
+          leaf(5, 7, 4);
+          const cobY = growth >= 5 ? 8 : growth === 4 ? 10 : 12;
+          const cobHeight = growth >= 5 ? 5 : growth === 4 ? 4 : 2;
+          pixel(9, cobY, '#9b5a1d', 3, cobHeight);
+          pixel(10, cobY, '#f2b82e', 2, cobHeight);
+          for (let row = cobY + 1; row < cobY + cobHeight; row += 2) {
+            pixel(9, row, '#ffe16a');
+            pixel(11, row, '#ffd34c');
+          }
+          pixel(8, cobY + 1, '#438742', 1, Math.max(1, cobHeight - 1));
+          pixel(11, cobY + 1, '#6eb54a');
+        }
+        if (growth >= 4) {
+          leaf(2, 9, 5);
+          leaf(8, 6, 5);
+        }
+        if (growth >= 5) {
+          leaf(4, 4, 4);
+          pixel(9, 7, '#4d8c3d', 1, 3);
+        }
+      }
+    } else if (cropId === 'grape') {
+      if (growth === 0) {
+        pixel(7, 13, '#492867');
+        pixel(8, 13, '#aa78cf');
+      } else {
+        const top = growth >= 4 ? 4 : growth >= 3 ? 6 : growth >= 2 ? 9 : 12;
+        pixel(7, top, '#705037', 1, 15 - top);
+        pixel(8, top, '#4e873e', 1, Math.max(1, 14 - top));
+        const leaf = (px, py, width) => {
+          pixel(px, py, '#34723a', width, 1);
+          pixel(px + 1, py - 1, '#70b74d', Math.max(1, width - 2), 1);
+        };
+        if (growth >= 1) leaf(8, 11, 3);
+        if (growth >= 2) {
+          leaf(4, 10, 4);
+          leaf(8, 8, 4);
+        }
+        if (growth >= 3) {
+          leaf(3, 7, 5);
+          leaf(8, 6, 4);
+          pixel(8, 8, '#5c823e');
+        }
+        const grapes = growth >= 5
+          ? [[8, 9], [10, 9], [7, 11], [9, 11], [11, 11], [8, 13], [10, 13]]
+          : growth === 4
+            ? [[8, 10], [10, 10], [7, 12], [9, 12], [11, 12]]
+            : growth === 3
+              ? [[9, 11], [8, 13], [10, 13]]
+              : [];
+        for (const [px, py] of grapes) {
+          pixel(px, py, '#3c1b65', 2, 2);
+          pixel(px, py, '#bc91e4');
+        }
+      }
+    }
+    ctx.restore();
+    return true;
+  }
+
   function resolvePixelIconSource(itemKey) {
     const key = String(itemKey || '');
     if (/^axe(?:_|$)/.test(key)) return PIXEL_ICON_SOURCES.axe;
@@ -136,6 +235,22 @@
   }
 
   function getPixelIconHtml(itemKey, fallbackEmoji) {
+    const key = String(itemKey || '');
+    const cropKey = key.startsWith('seed_') ? key.slice(5) : key;
+    if (CUSTOM_CROP_TYPES.has(cropKey)) {
+      const stage = key.startsWith('seed_') ? 0 : 5;
+      const cacheKey = `custom:${cropKey}:${stage}`;
+      if (pixelIconCache.has(cacheKey)) return pixelIconCache.get(cacheKey);
+      const iconCanvas = document.createElement('canvas');
+      iconCanvas.width = 32;
+      iconCanvas.height = 32;
+      const iconCtx = iconCanvas.getContext('2d');
+      if (!iconCtx) return '';
+      drawCustomCropSprite(iconCtx, cropKey, stage, 0, 0, 32);
+      const html = `<img class="pixel-art-icon" src="${iconCanvas.toDataURL('image/png')}" alt="" aria-hidden="true">`;
+      pixelIconCache.set(cacheKey, html);
+      return html;
+    }
     const source = resolvePixelIconSource(itemKey);
     if (!source) return fallbackEmoji || '';
     const frameCount = source.frameCount || 1;
@@ -386,23 +501,27 @@
     ctx.drawImage(soil, Math.round(x), Math.round(y + 6), Math.round(tileSize), Math.round(tileSize - 12));
     if (plot.state === 'planted' || plot.state === 'ready') {
       const cropId = plot.cropId || 'wheat';
-      const cropType = CROP_SPRITE_TYPES[cropId] || cropId;
-      const validCropType = CROP_TYPES.includes(cropType) ? cropType : 'wheat';
       const progress = Math.min(1, Math.max(0, Number(growthProgress) || 0));
       const stage = plot.state === 'ready' ? 5 : Math.min(4, Math.floor(progress * 5));
-      const path = `assets/Crops/${validCropType}_${String(stage).padStart(2, '0')}.png`;
-      const image = getImage(path);
-      if (image) {
-        const scale = Math.min(3, Math.floor((tileSize - 8) / Math.max(image.naturalWidth, image.naturalHeight)));
-        const width = Math.max(1, Math.round(image.naturalWidth * scale));
-        const height = Math.max(1, Math.round(image.naturalHeight * scale));
-        ctx.drawImage(
-          image,
-          Math.round(x + (tileSize - width) / 2),
-          Math.round(y + tileSize - height - 4),
-          width,
-          height
-        );
+      if (CUSTOM_CROP_TYPES.has(cropId)) {
+        drawCustomCropSprite(ctx, cropId, stage, x, y, tileSize);
+      } else {
+        const cropType = CROP_SPRITE_TYPES[cropId] || cropId;
+        const validCropType = CROP_TYPES.includes(cropType) ? cropType : 'wheat';
+        const path = `assets/Crops/${validCropType}_${String(stage).padStart(2, '0')}.png`;
+        const image = getImage(path);
+        if (image) {
+          const scale = Math.min(3, Math.floor((tileSize - 8) / Math.max(image.naturalWidth, image.naturalHeight)));
+          const width = Math.max(1, Math.round(image.naturalWidth * scale));
+          const height = Math.max(1, Math.round(image.naturalHeight * scale));
+          ctx.drawImage(
+            image,
+            Math.round(x + (tileSize - width) / 2),
+            Math.round(y + tileSize - height - 4),
+            width,
+            height
+          );
+        }
       }
     }
     ctx.restore();
@@ -440,31 +559,8 @@
     return true;
   }
 
-  function drawSunnysideStump(ctx, obj, x, y, tileSize) {
-    const atlas = getImage('assets/spr_tileset_sunnysideworld_16px.png');
-    if (!atlas) return false;
-
-    const width = 32;
-    const height = 32;
-    const centerX = Math.round(x + tileSize / 2);
-    const baseY = Math.round(y + tileSize - 4);
-    const drawX = centerX - width / 2;
-    // The stump tile has two transparent rows below its silhouette.
-    const drawY = baseY - height + 4;
-
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    if (obj.tier >= 3) {
-      ctx.shadowColor = obj.tier === 4 ? '#c4b5fd' : '#facc15';
-      ctx.shadowBlur = obj.tier === 4 ? 12 : 4;
-    }
-    ctx.drawImage(atlas, 800, 192, 16, 16, drawX, drawY, width, height);
-    ctx.restore();
-    return true;
-  }
-
   function drawSunnysideTree(ctx, obj, x, y, tileSize) {
-    if (obj.hp <= 0) return drawSunnysideStump(ctx, obj, x, y, tileSize);
+    const depleted = obj.hp <= 0;
     const width = Math.round(tileSize * 1.67);
     const height = Math.round(tileSize * 1.92);
     const drawX = Math.round(x + (tileSize - width) / 2);
@@ -474,8 +570,13 @@
       if (forest) {
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-        ctx.shadowColor = '#c4b5fd';
-        ctx.shadowBlur = 12;
+        if (depleted) {
+          ctx.globalAlpha = 0.42;
+          ctx.filter = 'grayscale(85%) brightness(0.75)';
+        } else {
+          ctx.shadowColor = '#c4b5fd';
+          ctx.shadowBlur = 12;
+        }
         ctx.drawImage(forest, 0, 0, 32, 32, drawX, drawY, width, height);
         ctx.restore();
         return true;
@@ -490,7 +591,10 @@
     const frame = Math.floor(Date.now() / 420) % frames;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    if (obj.tier >= 3) {
+    if (depleted) {
+      ctx.globalAlpha = 0.42;
+      ctx.filter = 'grayscale(85%) brightness(0.75)';
+    } else if (obj.tier >= 3) {
       ctx.shadowColor = obj.tier === 4 ? '#c4b5fd' : '#facc15';
       ctx.shadowBlur = obj.tier === 4 ? 12 : 4;
     }
@@ -513,8 +617,8 @@
       ctx.shadowColor = obj.tier === 4 ? '#c084fc' : '#38bdf8';
       ctx.shadowBlur = obj.tier === 4 ? 12 : 5;
     }
-    const size = Math.min(38, tileSize);
-    ctx.drawImage(image, x + Math.floor((tileSize - size) / 2), y + Math.floor((tileSize - size) / 2), size, size);
+    const size = Math.min(34, tileSize);
+    ctx.drawImage(image, Math.round(x + (tileSize - size) / 2), Math.round(y + (tileSize - size) / 2), size, size);
     ctx.restore();
     return true;
   }

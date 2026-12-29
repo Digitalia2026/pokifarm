@@ -62,6 +62,7 @@ const RECIPES_CATALOG = [
   // Cocina Campestre (kitchen)
   { id: 'honey_stew', station: 'kitchen', name: 'Estofado Solar', icon: '🍲', isFood: true, energy: 65, xp: 30, timeSec: 9, req: { wheat: 4, honey: 1 } },
   { id: 'energy_pie', station: 'kitchen', name: 'Tarta Campesina', icon: '🥧', isFood: true, energy: 85, xp: 40, timeSec: 11, req: { wheat: 5, honey: 1 } },
+  { id: 'cauliflower_cream', station: 'kitchen', name: 'Crema de Coliflor', icon: '🥦🥣', isFood: true, energy: 75, xp: 40, timeSec: 11, req: { cauliflower: 2, milk: 1 } },
 
   // Barra de Coctelería (bar)
   { id: 'strawberry_shake', station: 'bar', name: 'Batido Carmesí', icon: '🥤', isFood: true, energy: 60, xp: 35, buff: 'speed', timeSec: 10, reqSkill: { key: 'cooking', lvl: 15 }, req: { strawberry: 2, milk: 1 } },
@@ -71,6 +72,8 @@ const RECIPES_CATALOG = [
   // Horno Panadería (bakery)
   { id: 'baguette', station: 'bakery', name: 'Baguette Real', icon: '🥖', isFood: true, energy: 70, xp: 35, timeSec: 10, req: { wheat: 5, wood: 1 } },
   { id: 'honey_cake', station: 'bakery', name: 'Pastel de Miel', icon: '🎂', isFood: true, energy: 100, xp: 60, timeSec: 14, req: { wheat: 6, honey: 2 } },
+  { id: 'carrot_cake', station: 'bakery', name: 'Pastel de Zanahoria', icon: '🥕🍰', isFood: true, energy: 100, xp: 55, timeSec: 13, req: { carrot: 3, wheat: 2 } },
+  { id: 'pumpkin_pie', station: 'bakery', name: 'Tarta de Calabaza', icon: '🎃🥧', isFood: true, energy: 110, xp: 65, timeSec: 15, req: { pumpkin: 3, wheat: 2, egg: 1 } },
 
   // Yunque Herrería (smithy)
   { id: 'iron_ingot', station: 'smithy', name: 'Lingote de Hierro', icon: '🧱', isFood: false, energy: 0, xp: 35, timeSec: 10, req: { iron: 2, wood: 2 } },
@@ -96,11 +99,15 @@ const DELIVERY_TEMPLATES = [
   { npc: 'Capitán Sol', avatar: '🧑🏻‍✈️', title: 'Estofado para la Tripulación', req: { chicken_stew: 1 }, reward: { sol: 180, xp: 70, poki: 2 } },
   { npc: 'Chef Marina', avatar: '👩🏻‍🍳', title: 'Pizza del Festival', req: { farm_pizza: 1, tomato: 2 }, reward: { sol: 165, xp: 65, poki: 0 } },
   { npc: 'Banquero Sol', avatar: '🏦', title: 'Reserva de Vino Real', req: { sunville_wine: 1, voidtonium: 1 }, reward: { sol: 250, xp: 100, poki: 3 } },
-  { npc: 'Oráculo Solar', avatar: '🔮', title: 'Contrato de la Grieta', req: { voidtonium: 2, gold_ingot: 1 }, reward: { sol: 300, xp: 120, poki: 3 } }
+  { npc: 'Oráculo Solar', avatar: '🔮', title: 'Contrato de la Grieta', req: { voidtonium: 2, gold_ingot: 1 }, reward: { sol: 300, xp: 120, poki: 3 } },
+  { npc: 'Clara', avatar: '👩🏻‍🌾', title: 'Cesta de Zanahorias', req: { carrot: 6, carrot_cake: 1 }, reward: { sol: 150, xp: 60, poki: 0 } },
+  { npc: 'Chef Clara', avatar: '👩🏻‍🍳', title: 'Crema para el Festival', req: { cauliflower: 5, cauliflower_cream: 1 }, reward: { sol: 175, xp: 70, poki: 1 } },
+  { npc: 'Beto', avatar: '🧔🏻', title: 'Festival de Calabaza', req: { pumpkin: 4, pumpkin_pie: 1 }, reward: { sol: 200, xp: 80, poki: 1 } }
 ];
 
 const RESOURCE_LABELS = {
-  wheat: '🌾 Trigo', corn: '🌽 Maíz', potato: '🥔 Papa', tomato: '🍅 Tomate',
+  wheat: '🌾 Trigo', corn: '🌽 Maíz', carrot: '🥕 Zanahoria', potato: '🥔 Papa',
+  cauliflower: '🥦 Coliflor', tomato: '🍅 Tomate', pumpkin: '🎃 Calabaza',
   strawberry: '🍓 Baya Carmesí', grape: '🍇 Uva Real', blueberry: '🫐 Morazul',
   wood: '🪵 Madera', oak: '🌳 Roble', mahogany: '🪵 Caoba', sacredWood: '✨ Madera Sagrada',
   stone: '🪨 Piedra', iron: '⛓️ Hierro', goldOre: '🥇 Oro Bruto', sunGem: '💎 Gema Solar',
@@ -117,7 +124,9 @@ const RESOURCE_LABELS = {
   corn_bread: '🌽🍞 Pan de Maíz', chicken_stew: '🍲🍗 Estofado de Pollo y Papa',
   farm_pizza: '🍕 Pizza Campesina', strawberry_shake: '🥤 Batido Carmesí',
   sunville_wine: '🍷 Vino Real', blueberry_elixir: '🧪 Elixir Morazul',
-  honey_stew: '🍲 Estofado Solar', energy_pie: '🥧 Tarta Campesina', baguette: '🥖 Baguette Real',
+  honey_stew: '🍲 Estofado Solar', energy_pie: '🥧 Tarta Campesina',
+  cauliflower_cream: '🥦🥣 Crema de Coliflor', carrot_cake: '🥕🍰 Pastel de Zanahoria',
+  pumpkin_pie: '🎃🥧 Tarta de Calabaza', baguette: '🥖 Baguette Real',
   honey_cake: '🎂 Pastel de Miel', iron_ingot: '🧱 Lingote Hierro', gold_ingot: '🪙 Lingote de Oro',
   golden_pick: '⛏️ Pico Reforzado'
 };

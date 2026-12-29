@@ -10,14 +10,6 @@ const SUNVILLE_BUILDINGS = [
   { id: 'guild',   name: 'Gremio y Pase',     icon: '👑', x: 27, y: 31, w: 5, h: 4, doorX: 29, doorY: 35, color: '#1d4ed8', npc: 'Alcalde Mateo',role: 'Líder' },
   { id: 'tavern',  name: 'Taberna del Sol',   icon: '🍺', x: 46, y: 31, w: 5, h: 4, doorX: 48, doorY: 35, color: '#9a3412', npc: 'Beto',        role: 'Tabernero' }
 ];
-const CROP_SKILL_REQUIREMENTS = {
-  potato: 5,
-  tomato: 5,
-  strawberry: 15,
-  blueberry: 25,
-  grape: 40
-};
-
 const PETS_CATALOG = [
   { id: 'dog',  name: 'Perrito Granjero', icon: '🐕', bonus: '+10% SOL en cosechas', costSol: 150, costPoki: 0 },
   { id: 'fox',  name: 'Zorrito Solar',    icon: '🦊', bonus: '+15% velocidad edificios', costSol: 0, costPoki: 2 },
@@ -223,7 +215,7 @@ function openNpcModal(buildingId) {
     const cropShopCard = crop => {
       const seedPackCost = crop.seedPrice * 3;
       const cropCount = state.crops[crop.id] || 0;
-      const requiredLevel = CROP_SKILL_REQUIREMENTS[crop.id] || 0;
+      const requiredLevel = crop.reqFarmingLvl || 0;
       const farmingLevel = state.skills?.farming?.lvl || 1;
       const skillLocked = farmingLevel < requiredLevel;
       return `
@@ -415,7 +407,7 @@ function closeNpcModal() { document.getElementById('npc-modal').style.display = 
 function svBuyCropSeeds(cropId) {
   const crop = CROPS_CATALOG.find(item => item.id === cropId);
   if (!crop) return;
-  const requiredLevel = CROP_SKILL_REQUIREMENTS[crop.id] || 0;
+  const requiredLevel = crop.reqFarmingLvl || 0;
   if ((state.skills?.farming?.lvl || 1) < requiredLevel) {
     return showToast(`🔒 Necesitas Cultivo Nivel ${requiredLevel} para comprar semillas de ${crop.name}`);
   }

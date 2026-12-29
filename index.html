@@ -484,20 +484,25 @@ const ISLAND_LEVELS = [
   { name: 'Santuario Solar', grass: '#fde047', sand: '#fef9c3' }
 ];
 const CROPS_CATALOG = [
-  { id: 'wheat', name: 'Trigo', seedIcon: '🌱', icon: '🌾', growMs: 2 * 60 * 1000, reqPlotTier: 1, sellSol: 18, xp: 12, seedPrice: 5, isRare: false },
-  { id: 'corn', name: 'Maíz', seedIcon: '🌽', icon: '🌽', growMs: 5 * 60 * 1000, reqPlotTier: 1, sellSol: 24, xp: 16, seedPrice: 8, isRare: false },
-  { id: 'potato', name: 'Papa', seedIcon: '🥔', icon: '🥔', growMs: 12 * 60 * 1000, reqPlotTier: 2, sellSol: 30, xp: 20, seedPrice: 10, isRare: false },
-  { id: 'tomato', name: 'Tomate', seedIcon: '🍅', icon: '🍅', growMs: 20 * 60 * 1000, reqPlotTier: 2, sellSol: 36, xp: 24, seedPrice: 12, isRare: false },
-  { id: 'strawberry', name: 'Baya Carmesí', seedIcon: '🍓', icon: '🍓', growMs: 45 * 60 * 1000, reqPlotTier: 3, sellSol: 55, xp: 32, seedPrice: 25, isRare: true },
-  { id: 'blueberry', name: 'Morazul', seedIcon: '🫐', icon: '🫐', growMs: 90 * 60 * 1000, reqPlotTier: 3, sellSol: 65, xp: 36, seedPrice: 30, isRare: true },
-  { id: 'grape', name: 'Uva Real', seedIcon: '🍇', icon: '🍇', growMs: 180 * 60 * 1000, reqPlotTier: 4, sellSol: 70, xp: 40, seedPrice: 35, isRare: true }
+  { id: 'wheat', name: 'Trigo', seedIcon: '🌱', icon: '🌾', growMs: 2 * 60 * 1000, sellSol: 18, xp: 12, seedPrice: 5, reqPlotTier: 1, reqFarmingLvl: 1, isRare: false },
+  { id: 'corn', name: 'Maíz', seedIcon: '🌽', icon: '🌽', growMs: 4 * 60 * 1000, sellSol: 22, xp: 15, seedPrice: 7, reqPlotTier: 1, reqFarmingLvl: 1, isRare: false },
+  { id: 'carrot', name: 'Zanahoria', seedIcon: '🥕', icon: '🥕', growMs: 6 * 60 * 1000, sellSol: 26, xp: 18, seedPrice: 9, reqPlotTier: 1, reqFarmingLvl: 2, isRare: false },
+  { id: 'potato', name: 'Papa', seedIcon: '🥔', icon: '🥔', growMs: 10 * 60 * 1000, sellSol: 32, xp: 22, seedPrice: 11, reqPlotTier: 2, reqFarmingLvl: 5, isRare: false },
+  { id: 'cauliflower', name: 'Coliflor', seedIcon: '🥦', icon: '🥦', growMs: 14 * 60 * 1000, sellSol: 38, xp: 25, seedPrice: 13, reqPlotTier: 2, reqFarmingLvl: 5, isRare: false },
+  { id: 'tomato', name: 'Tomate', seedIcon: '🍅', icon: '🍅', growMs: 18 * 60 * 1000, sellSol: 44, xp: 28, seedPrice: 15, reqPlotTier: 2, reqFarmingLvl: 8, isRare: false },
+  { id: 'pumpkin', name: 'Calabaza', seedIcon: '🎃', icon: '🎃', growMs: 25 * 60 * 1000, sellSol: 55, xp: 34, seedPrice: 18, reqPlotTier: 2, reqFarmingLvl: 10, isRare: false },
+  { id: 'strawberry', name: 'Baya Carmesí', seedIcon: '🍓', icon: '🍓', growMs: 45 * 60 * 1000, sellSol: 75, xp: 42, seedPrice: 28, reqPlotTier: 3, reqFarmingLvl: 15, isRare: true },
+  { id: 'blueberry', name: 'Morazul', seedIcon: '🫐', icon: '🫐', growMs: 90 * 60 * 1000, sellSol: 95, xp: 52, seedPrice: 35, reqPlotTier: 3, reqFarmingLvl: 25, isRare: true },
+  { id: 'grape', name: 'Uva Real', seedIcon: '🍇', icon: '🍇', growMs: 180 * 60 * 1000, sellSol: 140, xp: 70, seedPrice: 50, reqPlotTier: 4, reqFarmingLvl: 40, isRare: true }
 ];
 const SKILLS_CATALOG = [
   {
     id: 'farming', name: 'Cultivo', icon: '🌾',
     milestones: {
-      5: 'Desbloquea semillas de Papa y Tomate',
-      10: '12%+ de probabilidad de cosecha doble',
+      2: 'Desbloquea semillas de Zanahoria',
+      5: 'Desbloquea semillas de Papa y Coliflor',
+      8: 'Desbloquea semillas de Tomate',
+      10: 'Desbloquea semillas de Calabaza y 12%+ de cosecha doble',
       15: 'Desbloquea semillas de Baya Carmesí',
       25: 'Desbloquea semillas de Morazul',
       40: 'Desbloquea semillas de Uva Real',
@@ -653,8 +658,8 @@ const DEFAULT_STATE = {
   fertilizer: 0,
   sap: 0,
   voidtonium: 0,
-  crops: { wheat: 0, corn: 0, potato: 0, tomato: 0, strawberry: 0, grape: 0, blueberry: 0 },
-  cropSeeds: { wheat: 5, corn: 0, potato: 0, tomato: 0, strawberry: 0, grape: 0, blueberry: 0 },
+  crops: { wheat: 0, corn: 0, carrot: 0, potato: 0, cauliflower: 0, tomato: 0, pumpkin: 0, strawberry: 0, blueberry: 0, grape: 0 },
+  cropSeeds: { wheat: 5, corn: 0, carrot: 0, potato: 0, cauliflower: 0, tomato: 0, pumpkin: 0, strawberry: 0, blueberry: 0, grape: 0 },
   skills: {
     farming: { lvl: 1, xp: 0 },
     ranching: { lvl: 1, xp: 0 },
