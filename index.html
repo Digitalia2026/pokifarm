@@ -463,24 +463,42 @@ function buyBuilding(id) {
 function buyDefense(id) {
   const d = DEFENSES_CATALOG.find(item => item.id === id);
   if (!d) return;
+
+  // Asegurar que todos los contadores existan como números
+  state.sol = Number(state.sol) || 0;
+  state.poki = Number(state.poki) || 0;
+  state.wood = Number(state.wood) || 0;
+  state.stone = Number(state.stone) || 0;
+  state.iron = Number(state.iron) || 0;
+ 
   if (d.isNft) {
-    if (state.poki < d.cost.poki) return showToast("❌ No tienes suficientes tokens POKI");
+    if (state.poki < (d.cost.poki || 0)) {
+      return showToast(`❌ Necesitas ${d.cost.poki} POKI (tienes ${state.poki})`);
+    }
     state.poki -= d.cost.poki;
   } else {
-    if (state.sol < d.cost.sol || state.wood < d.cost.wood || state.stone < d.cost.stone || state.iron < d.cost.iron) {
-      return showToast("❌ Faltan SOL o materiales para fabricar la defensa");
-    }
-    state.sol -= d.cost.sol;
-    state.wood -= d.cost.wood;
-    state.stone -= d.cost.stone;
-    state.iron -= d.cost.iron;
+    const reqSol = d.cost.sol || 0;
+    const reqWood = d.cost.wood || 0;
+    const reqStone = d.cost.stone || 0;
+    const reqIron = d.cost.iron || 0;
+
+    if (state.sol < reqSol) return showToast(`❌ Te faltan SOL (tienes ${Math.floor(state.sol)}/${reqSol})`);
+    if (state.wood < reqWood) return showToast(`❌ Te falta Madera (tienes ${state.wood}/${reqWood})`);
+    if (state.stone < reqStone) return showToast(`❌ Te falta Piedra (tienes ${state.stone}/${reqStone})`);
+    if (state.iron < reqIron) return showToast(`❌ Te falta Hierro ⛓️ (tienes ${state.iron}/${reqIron})`);
+
+    state.sol -= reqSol;
+    state.wood -= reqWood;
+    state.stone -= reqStone;
+    state.iron -= reqIron;
   }
+
   state.placingItem = { kind: 'defense', data: d };
   closeModals();
   updateHUD();
-  showToast(`🛡️ Haz clic en tu isla para desplegar: ${d.name}`);
+  saveGame();
+  showToast(`🛡️ Haz clic en tu pasto libre para desplegar: ${d.name}`);
 }
-
 function evolveIsland() {
   if (state.sol < 300) return showToast("❌ Necesitas 300 SOL para evolucionar");
   state.sol -= 300;
