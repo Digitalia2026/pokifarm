@@ -2615,7 +2615,18 @@ function startPlayerAction(actionType, duration) {
   return true;
 }
 
+// Gira al personaje hacia la casilla con la que interactúa (eje dominante; en empate, vertical).
+function faceTile(tx, ty) {
+  const p = state.player;
+  const dx = tx - Math.floor(p.x / TILE);
+  const dy = ty - Math.floor(p.y / TILE);
+  if (dx === 0 && dy === 0) return;
+  if (Math.abs(dx) > Math.abs(dy)) p.dir = dx < 0 ? 'left' : 'right';
+  else p.dir = dy < 0 ? 'up' : 'down';
+}
+
 function interactAt(tx, ty) {
+  if (!designMode) faceTile(tx, ty);
   if (designMode) {
     if (movingObject) {
       const w = movingObject.w || 1, h = movingObject.h || 1;
