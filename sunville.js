@@ -198,33 +198,47 @@ function openNpcModal(buildingId) {
   body.innerHTML = '';
 
   if (buildingId === 'store') {
-    body.innerHTML = `
-      <p style="margin-bottom:10px; color:#fde047;">"¡Hola granjero! Aquí puedes comprar semillas o vender tus cosechas por SOL."</p>
-      <div class="grid-list">
+    const cropShopCard = crop => {
+      const seedPackCost = crop.seedPrice * 3;
+      const cropCount = state.crops[crop.id] || 0;
+      return `
         <div class="card-item">
-          <b>🌱 Pack 5 Semillas de Trigo</b>
-          <span style="font-size:12px; color:#86efac;">Costo: 25 SOL</span>
-          <button class="btn btn-build" onclick="svBuySeeds()">Comprar Semillas</button>
+          <b>${crop.seedIcon} Pack de 3 semillas: ${crop.name}</b>
+          <span style="font-size:12px; color:#86efac;">Costo: ${seedPackCost} SOL</span>
+          <button class="btn btn-build" ${state.sol < seedPackCost ? 'disabled' : ''} onclick="svBuyCropSeeds('${crop.id}')">Comprar semillas</button>
+          <span style="font-size:12px; color:#fde047;">${crop.icon} Cosecha: ${cropCount} · Venta: ${crop.sellSol} SOL c/u</span>
+          <button class="btn btn-design" ${cropCount <= 0 ? 'disabled' : ''} onclick="svSellCrop('${crop.id}')">Vender cosecha</button>
         </div>
+      `;
+    };
+    const gardenCrops = CROPS_CATALOG.filter(crop => !crop.isRare).map(cropShopCard).join('');
+    const rareCrops = CROPS_CATALOG.filter(crop => crop.isRare).map(cropShopCard).join('');
+    body.innerHTML = `
+      <p style="margin-bottom:10px; color:#fde047;">"¡Hola granjero! Compra semillas o vende todas tus cosechas por SOL."</p>
+      <h3 style="color:#86efac; margin:10px 0;">🌱 Semillas de Huerta</h3>
+      <div class="grid-list">
+        ${gardenCrops}
+      </div>
+      <h3 style="color:#c4b5fd; margin:14px 0 10px;">🍇 Semillas Raras del Bar</h3>
+      <div class="grid-list">
+        ${rareCrops}
+      </div>
+      <h3 style="color:#fde047; margin:14px 0 10px;">🛠️ Herramientas y otros productos</h3>
+      <div class="grid-list">
         <div class="card-item">
           <b>🪓 Hacha I</b>
           <span style="font-size:12px; color:#86efac;">Costo: 30 SOL</span>
-          <button class="btn btn-build" onclick="svBuyTool('axe_t1', 30)">Comprar Hacha I</button>
+          <button class="btn btn-build" ${state.sol < 30 ? 'disabled' : ''} onclick="svBuyTool('axe_t1', 30)">Comprar Hacha I</button>
         </div>
         <div class="card-item">
           <b>⛏️ Pico I</b>
           <span style="font-size:12px; color:#86efac;">Costo: 35 SOL</span>
-          <button class="btn btn-build" onclick="svBuyTool('pick_t1', 35)">Comprar Pico I</button>
+          <button class="btn btn-build" ${state.sol < 35 ? 'disabled' : ''} onclick="svBuyTool('pick_t1', 35)">Comprar Pico I</button>
         </div>
         <div class="card-item">
           <b>💧 Regadera I</b>
           <span style="font-size:12px; color:#86efac;">Costo: 30 SOL</span>
-          <button class="btn btn-build" onclick="svBuyTool('water_t1', 30)">Comprar Regadera I</button>
-        </div>
-        <div class="card-item">
-          <b>🌾 Vender Todo tu Trigo (${state.wheat})</b>
-          <span style="font-size:12px; color:#fde047;">Recibes: ${state.wheat * 18} SOL</span>
-          <button class="btn btn-design" onclick="svSellWheat()">Vender Trigo</button>
+          <button class="btn btn-build" ${state.sol < 30 ? 'disabled' : ''} onclick="svBuyTool('water_t1', 30)">Comprar Regadera I</button>
         </div>
         <div class="card-item">
           <b>🍯 Vender Toda tu Miel (${state.honey})</b>
@@ -312,6 +326,11 @@ function openNpcModal(buildingId) {
           <span style="font-size:12px; color:#fde047;">Costo: 20 SOL</span>
           <button class="btn btn-build" onclick="svBuyFood()">Comer y Recargar</button>
         </div>
+        <div class="card-item">
+          <b>🍹 Barra de Coctelería y Vinos</b>
+          <span style="font-size:12px; color:#fde047;">Prepara bebidas con semillas raras y cultivos de la Land.</span>
+          <button class="btn btn-build" onclick="openBarCrafting()">🍹 Abrir Barra de Coctelería y Vinos</button>
+        </div>
       </div>
     `;
   }
@@ -354,11 +373,18 @@ function openNpcModal(buildingId) {
 
 function closeNpcModal() { document.getElementById('npc-modal').style.display = 'none'; }
 
-function svBuySeeds() {
-  if (state.sol < 25) return showToast("❌ Necesitas 25 SOL");
-  state.sol -= 25; state.seeds += 5;
+function svBuyCropSeeds(cropId) {
+  const crop = CROPS_CATALOG.find(item => item.id === cropId);
+  if (!crop) return;
+  const packCost = crop.seedPrice * 3;
+  if (state.sol < packCost) return showToast(`❌ Necesitas ${packCost} SOL`);
+  state.sol -= packCost;
+  state.cropSeeds[crop.id] = (state.cropSeeds[crop.id] || 0) + 3;
   updateHUD(); saveGame(); openNpcModal('store');
-  showToast("🌱 ¡Compraste 5 semillas!");
+  showToast(`${crop.seedIcon} ¡Compraste 3 semillas de ${crop.name}!`);
+}
+function svBuySeeds() {
+  return svBuyCropSeeds('wheat');
 }
 function svBuyTool(toolId, price) {
   if (state.sol < price) return showToast(`❌ Necesitas ${price} SOL`);
@@ -401,12 +427,20 @@ function svBuyFarmAnimal(type) {
   openNpcModal('pets');
   showToast(`✅ ¡Compraste ${type === 'chicken' ? 'una Gallina Ponedora' : 'una Vaca Lechera'}!`);
 }
-function svSellWheat() {
-  if (state.wheat <= 0) return showToast("❌ No tienes trigo para vender");
-  const gain = state.wheat * 18;
-  state.sol += gain; state.wheat = 0; addXp(10);
+function svSellCrop(cropId) {
+  const crop = CROPS_CATALOG.find(item => item.id === cropId);
+  if (!crop) return;
+  const count = state.crops[crop.id] || 0;
+  if (count <= 0) return showToast(`❌ No tienes ${crop.name} para vender`);
+  const gain = count * crop.sellSol;
+  state.sol += gain;
+  state.crops[crop.id] = 0;
+  if (crop.id === 'wheat') addXp(10);
   updateHUD(); saveGame(); openNpcModal('store');
-  showToast(`☀️ ¡Vendiste tu trigo por +${gain} SOL!`);
+  showToast(`☀️ ¡Vendiste ${count} ${crop.name} por +${gain} SOL!`);
+}
+function svSellWheat() {
+  return svSellCrop('wheat');
 }
 function svSellHoney() {
   if (state.honey <= 0) return showToast("❌ No tienes miel para vender");
@@ -463,7 +497,7 @@ function svClaimPass(lvl, isVip) {
   const r = isVip ? tier.rewardVip : tier.rewardFree;
   if (r.sol) state.sol += r.sol;
   if (r.poki) state.poki += r.poki;
-  if (r.seeds) state.seeds += r.seeds;
+  if (r.seeds) state.cropSeeds.wheat += r.seeds;
   if (r.wood) state.wood += r.wood;
   if (r.iron) state.iron += r.iron;
   if (r.honey) state.honey += r.honey;

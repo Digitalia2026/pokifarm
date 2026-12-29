@@ -27,6 +27,11 @@ const CRAFTING_STATIONS = [
     id: 'smithy', name: 'Yunque Herrería', icon: '⚒️', npc: 'Herrero Vulcan', npcColor: '#475569',
     reqSector: 'exp5', cost: { sol: 160, wood: 8, stone: 10 },
     desc: 'Funde lingotes de hierro y herramientas de alto valor.'
+  },
+  {
+    id: 'bar', name: 'Bar de Sun Ville', icon: '🍹', npc: 'Beto', npcColor: '#ea580c',
+    virtual: true, reqSector: 'main', cost: { sol: 0, wood: 0, stone: 0 },
+    desc: 'Prepara bebidas especiales con cultivos raros.'
   }
 ];
 
@@ -36,6 +41,9 @@ const RECIPES_CATALOG = [
   { id: 'roasted_wheat', station: 'firepit', name: 'Gachas Doradas', icon: '🥣', isFood: true, energy: 40, xp: 18, timeSec: 7, req: { wheat: 3, honey: 1 } },
   { id: 'omelette', station: 'kitchen', name: 'Tortilla Campesina', icon: '🍳', isFood: true, energy: 75, xp: 35, timeSec: 8, req: { egg: 2, milk: 1 } },
   { id: 'roast_chicken', station: 'kitchen', name: 'Pollo Asado Real', icon: '🍗', isFood: true, energy: 100, xp: 65, timeSec: 12, req: { chickenMeat: 1, wheat: 2 } },
+  { id: 'corn_bread', station: 'kitchen', name: 'Pan de Maíz', icon: '🌽🍞', isFood: true, energy: 55, xp: 28, timeSec: 9, req: { corn: 2, egg: 1 } },
+  { id: 'chicken_stew', station: 'kitchen', name: 'Estofado de Pollo y Papa', icon: '🍲🍗', isFood: true, energy: 100, xp: 60, timeSec: 14, req: { chickenMeat: 1, potato: 2, tomato: 1 } },
+  { id: 'farm_pizza', station: 'kitchen', name: 'Pizza Campesina', icon: '🍕', isFood: true, energy: 90, xp: 50, timeSec: 13, req: { wheat: 2, tomato: 2, milk: 1 } },
 
   // Mesa de Carpintería (workbench)
   { id: 'plank', station: 'workbench', name: 'Tablón Refinado', icon: '🪵', isFood: false, energy: 0, xp: 15, timeSec: 6, req: { wood: 3 } },
@@ -54,6 +62,11 @@ const RECIPES_CATALOG = [
   // Cocina Campestre (kitchen)
   { id: 'honey_stew', station: 'kitchen', name: 'Estofado Solar', icon: '🍲', isFood: true, energy: 65, xp: 30, timeSec: 9, req: { wheat: 4, honey: 1 } },
   { id: 'energy_pie', station: 'kitchen', name: 'Tarta Campesina', icon: '🥧', isFood: true, energy: 85, xp: 40, timeSec: 11, req: { wheat: 5, honey: 1 } },
+
+  // Barra de Coctelería (bar)
+  { id: 'strawberry_shake', station: 'bar', name: 'Batido de Fresa', icon: '🥤', isFood: true, energy: 60, xp: 35, buff: 'speed', timeSec: 10, req: { strawberry: 2, milk: 1 } },
+  { id: 'sunville_wine', station: 'bar', name: 'Vino de Sun Ville', icon: '🍷', isFood: true, energy: 80, xp: 65, timeSec: 14, req: { grape: 3, honey: 1 } },
+  { id: 'blueberry_elixir', station: 'bar', name: 'Elixir de Mora', icon: '🧪', isFood: true, energy: 50, xp: 45, buff: 'xp', timeSec: 11, req: { blueberry: 2, honey: 1 } },
 
   // Horno Panadería (bakery)
   { id: 'baguette', station: 'bakery', name: 'Baguette Real', icon: '🥖', isFood: true, energy: 70, xp: 35, timeSec: 10, req: { wheat: 5, wood: 1 } },
@@ -76,11 +89,19 @@ const DELIVERY_TEMPLATES = [
   { npc: 'Carpintero Leo', avatar: '🧔🏻', title: 'Reparación del Muelle', req: { wood: 4, plank: 1 }, reward: { sol: 75, xp: 35, poki: 0 } },
   { npc: 'Don Aurelio', avatar: '🧐', title: 'Banquete del Banco', req: { honey_stew: 1, crate: 1 }, reward: { sol: 130, xp: 55, poki: 1 } },
   { npc: 'Alcalde Mateo', avatar: '🤴🏻', title: 'Tributo Real de Sun Ville', req: { honey_cake: 1, iron_ingot: 1 }, reward: { sol: 220, xp: 90, poki: 2 } },
-  { npc: 'Luna', avatar: '👧🏼', title: 'Merienda de Mascotas', req: { roasted_wheat: 1, wheat: 4 }, reward: { sol: 85, xp: 40, poki: 0 } }
+  { npc: 'Luna', avatar: '👧🏼', title: 'Merienda de Mascotas', req: { roasted_wheat: 1, wheat: 4 }, reward: { sol: 85, xp: 40, poki: 0 } },
+  { npc: 'Molinero Tomás', avatar: '🧑‍🌾', title: 'Maíz para el Molino', req: { corn: 6 }, reward: { sol: 105, xp: 45, poki: 0 } },
+  { npc: 'Doña Rosa', avatar: '👵🏻', title: 'Cazuela de Papa', req: { potato: 5, wheat: 2 }, reward: { sol: 120, xp: 50, poki: 0 } },
+  { npc: 'Beto', avatar: '🧔🏻', title: 'Cosecha de Tomate', req: { tomato: 5 }, reward: { sol: 135, xp: 55, poki: 0 } },
+  { npc: 'Capitán Sol', avatar: '🧑🏻‍✈️', title: 'Estofado para la Tripulación', req: { chicken_stew: 1 }, reward: { sol: 180, xp: 70, poki: 2 } },
+  { npc: 'Chef Marina', avatar: '👩🏻‍🍳', title: 'Pizza del Festival', req: { farm_pizza: 1, tomato: 2 }, reward: { sol: 165, xp: 65, poki: 0 } },
+  { npc: 'Banquero Sol', avatar: '🏦', title: 'Reserva de Vino de Sun Ville', req: { sunville_wine: 1 }, reward: { sol: 250, xp: 100, poki: 3 } }
 ];
 
 const RESOURCE_LABELS = {
-  wheat: '🌾 Trigo', wood: '🪵 Madera', oak: '🌳 Roble', mahogany: '🪵 Caoba', sacredWood: '✨ Madera Sagrada',
+  wheat: '🌾 Trigo', corn: '🌽 Maíz', potato: '🥔 Papa', tomato: '🍅 Tomate',
+  strawberry: '🍓 Fresa', grape: '🍇 Uva Morada', blueberry: '🫐 Mora Azul',
+  wood: '🪵 Madera', oak: '🌳 Roble', mahogany: '🪵 Caoba', sacredWood: '✨ Madera Sagrada',
   stone: '🪨 Piedra', iron: '⛓️ Hierro', goldOre: '🥇 Oro Bruto', sunGem: '💎 Gema Solar', honey: '🍯 Miel',
   egg: '🥚 Huevo', chickenMeat: '🍗 Carne de Pollo', milk: '🥛 Leche', poop: '💩 Popó',
   bread_rustic: '🍞 Pan Rústico', roasted_wheat: '🥣 Gachas', plank: '🪵 Tablón', crate: '📦 Caja Envío',
@@ -91,6 +112,9 @@ const RESOURCE_LABELS = {
   plot_kit_t2: '📐 Kit Parcela T2', plot_kit_t3: '📐 Kit Parcela T3', plot_kit_t4: '📐 Kit Parcela T4',
   wood_chest: '🧰 Cofre de Madera', fertilizer: '💩✨ Fertilizante Orgánico',
   omelette: '🍳 Tortilla Campesina', roast_chicken: '🍗 Pollo Asado Real',
+  corn_bread: '🌽🍞 Pan de Maíz', chicken_stew: '🍲🍗 Estofado de Pollo y Papa',
+  farm_pizza: '🍕 Pizza Campesina', strawberry_shake: '🥤 Batido de Fresa',
+  sunville_wine: '🍷 Vino de Sun Ville', blueberry_elixir: '🧪 Elixir de Mora',
   honey_stew: '🍲 Estofado Solar', energy_pie: '🥧 Tarta Campesina', baguette: '🥖 Baguette Real',
   honey_cake: '🎂 Pastel de Miel', iron_ingot: '🧱 Lingote Hierro', gold_ingot: '🪙 Lingote de Oro',
   golden_pick: '⛏️ Pico Reforzado'
@@ -105,8 +129,13 @@ const CRAFT_STATE_RESOURCE_KEYS = {
 let activeStationObj = null;
 let selectedRecipeId = null;
 let useHoneyBoost = false;
+let virtualBarStation = { id: 'sunville-bar', type: 'station', stationId: 'bar', name: 'Bar de Sun Ville', cooking: null };
 function ensureCraftState() {
   state.crafted = state.crafted || {};
+  state.crops = state.crops || {};
+  CROPS_CATALOG.forEach(crop => {
+    if (!Number.isFinite(state.crops[crop.id])) state.crops[crop.id] = 0;
+  });
   if (!state.deliveries || state.deliveries.length === 0) {
     state.deliveries = [
       JSON.parse(JSON.stringify(DELIVERY_TEMPLATES[0])),
@@ -122,6 +151,7 @@ function getItemCount(key) {
   if (TOOL_DEFINITIONS[key]) {
     return state.toolInventory.filter(tool => tool.id === key).length;
   }
+  if (CROPS_CATALOG.some(crop => crop.id === key)) return state.crops[key] || 0;
   const resourceKey = CRAFT_STATE_RESOURCE_KEYS[key];
   if (resourceKey) return state[resourceKey] || 0;
   if (key in state && typeof state[key] === 'number') return state[key];
@@ -141,6 +171,10 @@ function consumeItem(key, qty) {
       if (index !== -1) state.toolInventory.splice(index, 1);
       if (activeItemId === tool.uid) activeItemId = state.toolInventory[0]?.uid || 'hand';
     }
+    return;
+  }
+  if (CROPS_CATALOG.some(crop => crop.id === key)) {
+    state.crops[key] = Math.max(0, (state.crops[key] || 0) - qty);
     return;
   }
   const resourceKey = CRAFT_STATE_RESOURCE_KEYS[key];
@@ -171,7 +205,7 @@ function openStationsShop() {
   const list = document.getElementById('stations-list');
   list.innerHTML = '';
 
-  CRAFTING_STATIONS.forEach(st => {
+  CRAFTING_STATIONS.filter(st => !st.virtual).forEach(st => {
     const unlocked = state.unlockedSectors[st.reqSector];
     const secName = SECTORS[st.reqSector].name;
     const card = document.createElement('div');
@@ -198,7 +232,7 @@ function openStationsShop() {
 
 function buyCraftingStation(stationId) {
   const st = CRAFTING_STATIONS.find(s => s.id === stationId);
-  if (!st) return;
+  if (!st || st.virtual) return;
   if (state.sol < st.cost.sol || state.wood < st.cost.wood || state.stone < st.cost.stone) {
     return showToast("❌ No tienes suficientes SOL, Madera o Piedra");
   }
@@ -269,6 +303,8 @@ function openStationPanel(stationObj) {
     <div style="background:rgba(0,0,0,0.25); padding:8px; border-radius:8px; margin-bottom:8px;">
       ${reqHtml}
       <div style="font-size:12px; color:#93c5fd; margin-top:4px;">⭐ +${rec.xp} XP ${rec.isFood ? `| ⚡ +${rec.energy} Energía` : ''}</div>
+      ${rec.buff === 'speed' ? '<div style="font-size:12px; color:#86efac;">🚀 +35% velocidad durante 30 segundos</div>' : ''}
+      ${rec.buff === 'xp' ? '<div style="font-size:12px; color:#c4b5fd;">✨ +25% XP durante 45 segundos</div>' : ''}
       <div style="font-size:12px; color:#fde047;">⏱️ Tiempo: ${rec.timeSec}s</div>
     </div>
     ${rec.isFood ? `
@@ -292,6 +328,10 @@ function openStationPanel(stationObj) {
   `;
 
   document.getElementById('sfl-craft-modal').style.display = 'flex';
+}
+function openBarCrafting() {
+  if (typeof closeNpcModal === 'function') closeNpcModal();
+  openStationPanel(virtualBarStation);
 }
 function toggleHoneyBoost() {
   useHoneyBoost = !useHoneyBoost;
@@ -388,6 +428,8 @@ function eatSelectedFoodOnPlayer() {
 
   consumeItem(food.id, 1);
   state.energy = Math.min(state.maxEnergy, state.energy + food.energy);
+  if (food.buff === 'speed') state.activeBuff = { type: 'speed', expiresAt: Date.now() + 30000 };
+  if (food.buff === 'xp') state.activeBuff = { type: 'xp', expiresAt: Date.now() + 45000 };
 
   // Si se acabó ese platillo, seleccionar el siguiente disponible
   const rem = getAvailableFoods();
@@ -395,7 +437,9 @@ function eatSelectedFoodOnPlayer() {
 
   updateHUD();
   saveGame();
-  showToast(`😋 ¡Comiste ${food.icon} ${food.name}! +${food.energy} Energía ⚡`);
+  const buffMessage = food.buff === 'speed' ? ' · 🚀 +35% velocidad por 30s'
+    : food.buff === 'xp' ? ' · ✨ +25% XP por 45s' : '';
+  showToast(`😋 ¡Comiste ${food.icon} ${food.name}! +${food.energy} Energía ⚡${buffMessage}`);
   advanceTutorial(10);
 }
 

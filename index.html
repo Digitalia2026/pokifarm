@@ -28,6 +28,7 @@
   .stats { display: flex; flex-wrap: wrap; gap: 10px; font-weight: bold; font-size: 13px; align-items: center; max-width: 540px; }
   .stat-item { display: flex; align-items: center; gap: 4px; }
   .animal-resources { gap: 2px; font-size: 11px; }
+  .crop-resource-stats { gap: 3px; font-size: 11px; }
   .badge { background: #15803d; padding: 3px 7px; border-radius: 6px; font-size: 11px; border: 1px solid #4ade80; }
   .lvl-badge { background: #1d4ed8; padding: 3px 7px; border-radius: 6px; font-size: 11px; border: 1px solid #93c5fd; }
   .energy-bar { width: 80px; height: 11px; background: #333; border-radius: 6px; overflow: hidden; border: 1px solid #000; }
@@ -193,7 +194,8 @@
     <div class="stat-item" title="Oro Bruto (Tier 3)">🥇 <span id="ui-gold-ore">0</span></div>
     <div class="stat-item" title="Gema Solar (Tier 4)">💎 <span id="ui-sun-gem">0</span></div>
     <div class="stat-item" title="Kits de Parcela T2 / T3 / T4">📐Ⅱ <span id="ui-plot-kit-t2">0</span> | Ⅲ <span id="ui-plot-kit-t3">0</span> | Ⅳ <span id="ui-plot-kit-t4">0</span></div>
-    <div class="stat-item" title="Trigo / Miel">🌾 <span id="ui-wheat">0</span> | 🍯 <span id="ui-honey">0</span></div>
+    <div class="stat-item crop-resource-stats" title="Cosechas de cultivos">🌾 <span id="ui-crop-wheat">0</span> · 🌽 <span id="ui-crop-corn">0</span> · 🥔 <span id="ui-crop-potato">0</span> · 🍅 <span id="ui-crop-tomato">0</span> · 🍓 <span id="ui-crop-strawberry">0</span> · 🍇 <span id="ui-crop-grape">0</span> · 🫐 <span id="ui-crop-blueberry">0</span></div>
+    <div class="stat-item" title="Miel">🍯 <span id="ui-honey">0</span></div>
     <div class="stat-item animal-resources" title="Productos de granja: huevo, pollo, leche, estiércol y fertilizante">🥚 <span id="ui-egg">0</span> · 🍗 <span id="ui-chicken-meat">0</span> · 🥛 <span id="ui-milk">0</span> · 💩 <span id="ui-poop">0</span> · 🌱⚡ <span id="ui-fertilizer">0</span></div>
     <div class="stat-item">⚡ <div class="energy-bar"><div id="ui-energy" class="energy-fill"></div></div></div>
   </div>
@@ -400,6 +402,15 @@ const ISLAND_LEVELS = [
   { name: 'Costa Cuarzo',    grass: '#34d399', sand: '#bae6fd' },
   { name: 'Santuario Solar', grass: '#fde047', sand: '#fef9c3' }
 ];
+const CROPS_CATALOG = [
+  { id: 'wheat', name: 'Trigo', seedIcon: '🌱', icon: '🌾', growMs: 6000, sellSol: 18, xp: 12, seedPrice: 5, isRare: false },
+  { id: 'corn', name: 'Maíz', seedIcon: '🌽', icon: '🌽', growMs: 7500, sellSol: 24, xp: 16, seedPrice: 8, isRare: false },
+  { id: 'potato', name: 'Papa', seedIcon: '🥔', icon: '🥔', growMs: 8500, sellSol: 30, xp: 20, seedPrice: 10, isRare: false },
+  { id: 'tomato', name: 'Tomate', seedIcon: '🍅', icon: '🍅', growMs: 9500, sellSol: 36, xp: 24, seedPrice: 12, isRare: false },
+  { id: 'strawberry', name: 'Fresa Rara', seedIcon: '🍓', icon: '🍓', growMs: 11000, sellSol: 55, xp: 32, seedPrice: 25, isRare: true },
+  { id: 'grape', name: 'Uva Morada', seedIcon: '🍇', icon: '🍇', growMs: 13000, sellSol: 70, xp: 40, seedPrice: 35, isRare: true },
+  { id: 'blueberry', name: 'Mora Azul', seedIcon: '🫐', icon: '🫐', growMs: 12000, sellSol: 65, xp: 36, seedPrice: 30, isRare: true }
+];
 const TOOL_DEFINITIONS = {
   axe_t1: { id: 'axe_t1', kind: 'axe', tier: 1, icon: '🪓', name: 'Hacha I', maxUses: 15 },
   pick_t1: { id: 'pick_t1', kind: 'pick', tier: 1, icon: '⛏️', name: 'Pico I', maxUses: 15 },
@@ -446,11 +457,12 @@ const DEFAULT_STATE = {
   milk: 0,
   poop: 0,
   fertilizer: 0,
-  wheat: 0,
+  crops: { wheat: 0, corn: 0, potato: 0, tomato: 0, strawberry: 0, grape: 0, blueberry: 0 },
+  cropSeeds: { wheat: 5, corn: 0, potato: 0, tomato: 0, strawberry: 0, grape: 0, blueberry: 0 },
   honey: 0,
-  seeds: 5,
   energy: 100,
   maxEnergy: 100,
+  activeBuff: null,
   tutorialStep: 0,
   tutorialCompleted: false,
   animals: [],
@@ -486,8 +498,23 @@ const DEFAULT_STATE = {
     { id: 'e4_p2', type: 'plot', tier: 1, tx: 8, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' }
   ]
 };
-
-let state = JSON.parse(localStorage.getItem('pokifarm_v5')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+const savedState = JSON.parse(localStorage.getItem('pokifarm_v5'));
+let state = savedState || JSON.parse(JSON.stringify(DEFAULT_STATE));
+state.crops = { ...DEFAULT_STATE.crops, ...(state.crops || {}) };
+state.cropSeeds = { ...DEFAULT_STATE.cropSeeds, ...(state.cropSeeds || {}) };
+if (savedState && !Number.isFinite(savedState.crops?.wheat) && Number.isFinite(savedState.wheat)) state.crops.wheat = savedState.wheat;
+if (savedState && !Number.isFinite(savedState.cropSeeds?.wheat) && Number.isFinite(savedState.seeds)) state.cropSeeds.wheat = savedState.seeds;
+CROPS_CATALOG.forEach(crop => {
+  if (!Number.isFinite(state.crops[crop.id])) state.crops[crop.id] = 0;
+  if (!Number.isFinite(state.cropSeeds[crop.id])) state.cropSeeds[crop.id] = 0;
+});
+delete state.wheat;
+delete state.seeds;
+if (!state.activeBuff || !['speed', 'xp'].includes(state.activeBuff.type) ||
+    !Number.isFinite(state.activeBuff.expiresAt)) state.activeBuff = null;
+state.objects.forEach(obj => {
+  if (obj.type === 'plot' && ['planted', 'ready'].includes(obj.state) && !obj.cropId) obj.cropId = 'wheat';
+});
 for (const [key, fallback] of Object.entries(TIER_RESOURCE_DEFAULTS)) {
   if (!Number.isFinite(state[key])) state[key] = fallback;
 }
@@ -580,7 +607,8 @@ function consumeToolUse(toolUid) {
 
 function addXp(amount) {
   const petBonus = (state.activePet && state.activePet.id === 'owl') ? 1.2 : 1;
-  state.xp += Math.round(amount * petBonus);
+  const buffBonus = state.activeBuff?.type === 'xp' && state.activeBuff.expiresAt > Date.now() ? 1.25 : 1;
+  state.xp += Math.round(amount * petBonus * buffBonus);
   const req = state.level * 50;
   if (state.xp >= req) {
     state.xp -= req;
@@ -628,9 +656,15 @@ function getHotbarItems() {
     };
   });
   items.push({ id: 'hand', icon: '✋', name: 'Mano', type: 'tool', kind: 'hand', tier: 1 });
-  if (state.seeds > 0) {
-    items.push({ id: 'seed_wheat', icon: '🌱', name: 'Semilla', count: state.seeds, type: 'seed' });
-  }
+  CROPS_CATALOG.forEach(crop => {
+    const count = state.cropSeeds[crop.id] || 0;
+    if (count > 0) {
+      items.push({
+        uid: `seed_${crop.id}`, id: `seed_${crop.id}`, cropId: crop.id,
+        icon: crop.seedIcon, name: `Sem. ${crop.name}`, count, type: 'seed'
+      });
+    }
+  });
   if (craftingReady) {
     [
       { id: 'plot_kit_t2', key: 'plotKitsT2', tier: 2 },
@@ -760,7 +794,9 @@ function updateHUD() {
   document.getElementById('ui-plot-kit-t2').textContent = state.plotKitsT2;
   document.getElementById('ui-plot-kit-t3').textContent = state.plotKitsT3;
   document.getElementById('ui-plot-kit-t4').textContent = state.plotKitsT4;
-  document.getElementById('ui-wheat').textContent = state.wheat;
+  CROPS_CATALOG.forEach(crop => {
+    document.getElementById(`ui-crop-${crop.id}`).textContent = state.crops[crop.id] || 0;
+  });
   document.getElementById('ui-honey').textContent = state.honey;
   document.getElementById('ui-egg').textContent = state.egg;
   document.getElementById('ui-chicken-meat').textContent = state.chickenMeat;
@@ -916,7 +952,11 @@ function closeModals() {
 
 function getBackpackItems() {
   const items = [
-    { id: 'wheat', icon: '🌾', name: 'Trigo', count: state.wheat },
+    ...CROPS_CATALOG.map(crop => ({ id: crop.id, icon: crop.icon, name: crop.name, count: state.crops[crop.id] || 0 })),
+    ...CROPS_CATALOG.map(crop => ({
+      id: `seed_${crop.id}`, icon: crop.seedIcon, name: `Semillas de ${crop.name}`,
+      count: state.cropSeeds[crop.id] || 0
+    })),
     { id: 'wood', icon: '🪵', name: 'Madera', count: state.wood },
     { id: 'oak', icon: '🌳', name: 'Roble', count: state.oak },
     { id: 'mahogany', icon: '🪵🔴', name: 'Caoba T3', count: state.mahogany },
@@ -933,8 +973,7 @@ function getBackpackItems() {
     { id: 'milk', icon: '🥛', name: 'Leche', count: state.milk },
     { id: 'poop', icon: '💩', name: 'Popó', count: state.poop },
     { id: 'fertilizer', icon: '🌱⚡', name: 'Fertilizante Orgánico', count: state.fertilizer },
-    { id: 'honey', icon: '🍯', name: 'Miel', count: state.honey },
-    { id: 'seeds', icon: '🌱', name: 'Semillas', count: state.seeds }
+    { id: 'honey', icon: '🍯', name: 'Miel', count: state.honey }
   ];
   state.toolInventory.forEach(tool => {
     const definition = TOOL_DEFINITIONS[tool.id];
@@ -998,6 +1037,20 @@ const CHEST_RESOURCES = [
   { id: 'honey', icon: '🍯', name: 'Miel' }
 ];
 
+function getInventoryResourceCount(resourceId) {
+  return CROPS_CATALOG.some(crop => crop.id === resourceId)
+    ? state.crops[resourceId] || 0
+    : state[resourceId] || 0;
+}
+
+function adjustInventoryResource(resourceId, amount) {
+  if (CROPS_CATALOG.some(crop => crop.id === resourceId)) {
+    state.crops[resourceId] = getInventoryResourceCount(resourceId) + amount;
+  } else {
+    state[resourceId] = getInventoryResourceCount(resourceId) + amount;
+  }
+}
+
 function openChestPanel(chest) {
   chest.storage = chest.storage || {};
   renderChestPanel(chest);
@@ -1017,7 +1070,7 @@ function renderChestPanel(chest) {
     row.className = 'chest-row';
     row.innerHTML = `
       <span>${resource.icon} ${resource.name}</span>
-      <span>${state[resource.id]}</span>
+      <span>${getInventoryResourceCount(resource.id)}</span>
       <span>${chest.storage[resource.id] || 0}</span>
       <input id="chest-amount-${resource.id}" type="number" min="1" step="1" value="1" aria-label="Cantidad de ${resource.name}">
       <button class="btn btn-build" onclick="transferChestResource('${chest.id}', '${resource.id}', 'deposit')">Guardar</button>
@@ -1035,13 +1088,13 @@ function transferChestResource(chestId, resourceId, direction) {
   if (!Number.isSafeInteger(amount) || amount <= 0) return showToast('❌ Ingresa una cantidad válida');
   chest.storage = chest.storage || {};
   if (direction === 'deposit') {
-    if (state[resourceId] < amount) return showToast(`❌ No tienes ${amount} ${resource.name}`);
-    state[resourceId] -= amount;
+    if (getInventoryResourceCount(resourceId) < amount) return showToast(`❌ No tienes ${amount} ${resource.name}`);
+    adjustInventoryResource(resourceId, -amount);
     chest.storage[resourceId] = (chest.storage[resourceId] || 0) + amount;
   } else {
     if ((chest.storage[resourceId] || 0) < amount) return showToast(`❌ El cofre no tiene ${amount} ${resource.name}`);
     chest.storage[resourceId] -= amount;
-    state[resourceId] += amount;
+    adjustInventoryResource(resourceId, amount);
   }
   updateHUD();
   saveGame();
@@ -1258,11 +1311,11 @@ function interactWithAnimalAt(tx, ty) {
   }
   if (!animal.fed) {
     const wheatCost = animal.type === 'cow' ? 2 : 1;
-    if (state.wheat < wheatCost) {
+    if (state.crops.wheat < wheatCost) {
       showToast(`🌾 Necesitas ${wheatCost} ${wheatCost === 1 ? 'Trigo' : 'Trigos'} para alimentar a este animal`);
       return true;
     }
-    state.wheat -= wheatCost;
+    state.crops.wheat -= wheatCost;
     animal.fed = true;
     animal.readyAt = Date.now() + 10000;
     showToast(`🌾 Alimentaste a tu ${animal.type === 'chicken' ? 'gallina' : 'vaca'}; estará lista en 10 segundos`);
@@ -1537,14 +1590,16 @@ function interactAt(tx, ty) {
     }
 
     if (obj.state === 'empty') {
-      if (activeItemId !== 'seed_wheat') return showToast("🌱 Equipa Semilla en el hotbar");
-      if (state.seeds <= 0) return showToast("Sin semillas");
-      state.seeds--;
+      if (!activeItem || activeItem.type !== 'seed') return showToast("🌱 Equipa una semilla en el hotbar");
+      const crop = CROPS_CATALOG.find(item => item.id === activeItem.cropId);
+      if (!crop || (state.cropSeeds[crop.id] || 0) <= 0) return showToast("❌ No tienes esa semilla");
+      state.cropSeeds[crop.id]--;
       obj.state = 'planted';
+      obj.cropId = crop.id;
       obj.plantedAt = 0;
       obj.watered = false;
       obj.fertilized = false;
-      showToast("🌱 Sembrado. ¡Riégalo para que crezca!");
+      showToast(`${crop.seedIcon} ¡Sembraste ${crop.name}! Riégalo para que crezca.`);
       advanceTutorial(4);
     } else if (obj.state === 'planted' && !obj.watered) {
       if (!equippedToolDefinition || equippedToolDefinition.kind !== 'water') return showToast("💧 Equipa una Regadera");
@@ -1566,17 +1621,19 @@ function interactAt(tx, ty) {
       if (!activeItem || activeItem.id !== 'hand') return showToast("✋ Equipa la Mano");
       const mult = Math.max(1, obj.tier || 1);
       const petBonus = (state.activePet && state.activePet.id === 'dog') ? 1.1 : 1;
-
+      const crop = CROPS_CATALOG.find(item => item.id === obj.cropId) || CROPS_CATALOG[0];
+      const yieldCount = mult * (obj.fertilized ? 2 : 1);
       obj.state = 'empty';
       obj.watered = false;
       obj.plantedAt = 0;
-      state.wheat += mult * (obj.fertilized ? 2 : 1);
+      state.crops[crop.id] = (state.crops[crop.id] || 0) + yieldCount;
+      state.cropSeeds[crop.id] = (state.cropSeeds[crop.id] || 0) + 1;
+      obj.cropId = null;
       obj.fertilized = false;
-      state.seeds += 1;
       const solGain = Math.round(12 * mult * petBonus);
       state.sol += solGain;
-      addXp(12 * mult);
-      showToast(`🌾 ¡Cosechado (Tier ${obj.tier})! +${solGain} SOL`);
+      addXp(crop.xp * mult);
+      showToast(`${crop.icon} ¡Cosechaste ${crop.name} x${yieldCount} (Tier ${obj.tier})! +${solGain} SOL`);
       advanceTutorial(6);
     }
   } else if (obj.type === 'chest') {
@@ -1684,7 +1741,8 @@ function spawnRandomThreat() {
 
 function update(dt) {
   const p = state.player;
-  const speed = designMode ? 240 * dt : 175 * dt;
+  const speedBonus = state.activeBuff?.type === 'speed' && state.activeBuff.expiresAt > Date.now() ? 1.35 : 1;
+  const speed = (designMode ? 240 : 175) * speedBonus * dt;
   let dx = 0, dy = 0;
 
   if (keys['w'] || keys['arrowup'])    { dy -= 1; p.dir = 'up'; }
@@ -1719,6 +1777,7 @@ function update(dt) {
   }
 
   const now = Date.now();
+  if (state.activeBuff && now >= state.activeBuff.expiresAt) state.activeBuff = null;
 
   for (let i = state.threats.length - 1; i >= 0; i--) {
     const th = state.threats[i];
@@ -1752,7 +1811,10 @@ function update(dt) {
       obj.hp = obj.maxHp;
     }
     if (obj.type === 'plot' && obj.state === 'planted' && obj.watered) {
-      const growMs = 6000 / Math.max(1, obj.tier || 1);
+      const crop = CROPS_CATALOG.find(item => item.id === obj.cropId) || CROPS_CATALOG[0];
+      const plotTier = Math.max(1, obj.tier || 1);
+      const tierGrowthMultiplier = plotTier === 2 ? 0.65 : plotTier > 2 ? 1 / plotTier : 1;
+      const growMs = crop.growMs * tierGrowthMultiplier;
       if (now - obj.plantedAt >= growMs) obj.state = 'ready';
     }
     if (obj.type === 'building') {
@@ -1997,7 +2059,8 @@ function draw() {
         ctx.fillStyle = '#facc15';
         ctx.fillRect(ox + 10, oy + 10, TILE - 20, TILE - 20);
         ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('🌾', ox + 24, oy + 32);
+        const crop = CROPS_CATALOG.find(item => item.id === obj.cropId) || CROPS_CATALOG[0];
+        ctx.fillText(crop.icon, ox + 24, oy + 32);
       }
     } else if (obj.type === 'tree') {
       if (obj.hp > 0) {
