@@ -2901,15 +2901,15 @@ function interactAt(tx, ty) {
       if (doubleHarvest) yieldCount *= 2;
       obj.state = 'empty';
       obj.watered = false;
-      obj.plantedAt = 0;
+      obj.plantedAt = null;
       state.crops[crop.id] = (state.crops[crop.id] || 0) + yieldCount;
-      state.cropSeeds[crop.id] = (state.cropSeeds[crop.id] || 0) + 1;
       obj.cropId = null;
       obj.fertilized = false;
       const solGain = Math.round(12 * mult * petBonus);
       addSol(solGain);
       addXp(crop.xp * mult);
-      showToast(`${crop.icon} ¡Cosechaste ${crop.name} x${yieldCount} (Tier ${obj.tier})!${doubleHarvest ? ' 🌾✨ ¡Cosecha Doble (x2) por maestría agrícola!' : ''} +${solGain} SOL`);
+      spawnFloatingText(`+${yieldCount} ${crop.name}`, tx, ty, '#86efac');
+      showToast(`${crop.icon} ¡Cosechaste +${yieldCount} ${crop.name} (Tier ${obj.tier})!${doubleHarvest ? ' 🌾✨ ¡Cosecha Doble (x2) por maestría agrícola!' : ''} +${solGain} SOL`);
       advanceTutorial(6);
     }
   } else if (obj.type === 'chest') {

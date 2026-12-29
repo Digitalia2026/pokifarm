@@ -15,6 +15,8 @@
     'beetroot', 'cabbage', 'carrot', 'cauliflower', 'kale',
     'parsnip', 'potato', 'pumpkin', 'radish', 'sunflower', 'wheat'
   ];
+  const CROP_SEED_SPRITE_STAGE = 0;
+  const CROP_HARVEST_SPRITE_STAGE = 5;
   const CROP_SPRITE_TYPES = {
     tomato: 'radish',
     strawberry: 'beetroot',
@@ -63,8 +65,8 @@
   const PIXEL_ICON_PATHS = new Set([
     ...Object.values(PIXEL_ICON_SOURCES).map(source => source.path),
     ...CROP_TYPES.flatMap(crop => [
-      `assets/Crops/${crop}_00.png`,
-      `assets/Crops/${crop}_05.png`
+      `assets/Crops/${crop}_${String(CROP_SEED_SPRITE_STAGE).padStart(2, '0')}.png`,
+      `assets/Crops/${crop}_${String(CROP_HARVEST_SPRITE_STAGE).padStart(2, '0')}.png`
     ])
   ]);
   const paths = [
@@ -384,20 +386,25 @@
     if (key.startsWith('seed_')) {
       const cropId = key.slice(5);
       const cropType = CROP_SPRITE_TYPES[cropId] || cropId;
-      if (CROP_TYPES.includes(cropType)) return { path: `assets/Crops/${cropType}_00.png` };
+      if (CROP_TYPES.includes(cropType)) {
+        return { path: `assets/Crops/${cropType}_${String(CROP_SEED_SPRITE_STAGE).padStart(2, '0')}.png` };
+      }
     }
     if (PIXEL_ICON_SOURCES[key]) return PIXEL_ICON_SOURCES[key];
 
     const cropType = CROP_SPRITE_TYPES[key] || key;
-    if (CROP_TYPES.includes(cropType)) return { path: `assets/Crops/${cropType}_05.png` };
+    if (CROP_TYPES.includes(cropType)) {
+      return { path: `assets/Crops/${cropType}_${String(CROP_HARVEST_SPRITE_STAGE).padStart(2, '0')}.png` };
+    }
     return null;
   }
 
   function getPixelIconHtml(itemKey, fallbackEmoji) {
     const key = String(itemKey || '');
-    const cropKey = key.startsWith('seed_') ? key.slice(5) : key;
+    const isSeed = key.startsWith('seed_');
+    const cropKey = isSeed ? key.slice(5) : key;
     if (CUSTOM_CROP_TYPES.has(cropKey)) {
-      const stage = key.startsWith('seed_') ? 0 : 5;
+      const stage = isSeed ? CROP_SEED_SPRITE_STAGE : CROP_HARVEST_SPRITE_STAGE;
       const cacheKey = `custom:${cropKey}:${stage}`;
       if (pixelIconCache.has(cacheKey)) return pixelIconCache.get(cacheKey);
       const iconCanvas = document.createElement('canvas');
