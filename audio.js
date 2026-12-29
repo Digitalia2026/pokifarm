@@ -2,7 +2,7 @@
 // Expone window.PokiAudio con playSfx(type), setSceneMusic(scene) y toggleMute().
 (() => {
   const MUTE_KEY = 'pokifarm_audio_muted';
-  const SFX_VOLUME = 0.55;
+  const SFX_VOLUME = 0.4;
   const MUSIC_VOLUME = 0.12;
   const LOOKAHEAD_SEC = 0.25;
   const SCHEDULE_EVERY_MS = 60;
@@ -103,51 +103,47 @@
     src.start(o.start, Math.random() * 0.5, o.dur + 0.05);
   }
 
-  // Efectos de sonido de 16 bits: todos se sintetizan al momento.
+  // Efectos suaves: golpes graves y filtrados (madera, piedra), tonos senoidales sin brillo.
+  const SOFT = { type: 'lowpass', freq: 1200, Q: 0.5 };
   const SFX = {
     chop(t) {
-      voice({ type: 'triangle', f0: 190, f1: 95, start: t, dur: 0.16, gain: 0.55, filter: { type: 'lowpass', freq: 900, Q: 0.8 } });
-      noise({ start: t, dur: 0.05, gain: 0.25, filter: { type: 'highpass', freq: 1500, Q: 0.5 } });
+      voice({ type: 'sine', f0: 130, f1: 70, start: t, dur: 0.14, gain: 0.5, release: 0.1, filter: { type: 'lowpass', freq: 500, Q: 0.7 } });
+      noise({ start: t, dur: 0.04, gain: 0.12, filter: { type: 'bandpass', freq: 400, Q: 0.6 } });
     },
     tree_fall(t) {
-      voice({ type: 'sawtooth', f0: 420, f1: 70, start: t, dur: 0.7, gain: 0.22, filter: { type: 'lowpass', freq: 1400, Q: 1 } });
-      noise({ start: t + 0.05, dur: 0.55, gain: 0.18, filter: { type: 'bandpass', freq: 700, Q: 0.9 }, sweep: 180 });
-      voice({ type: 'triangle', f0: 150, f1: 60, start: t + 0.6, dur: 0.18, gain: 0.35 });
+      noise({ start: t, dur: 0.6, gain: 0.14, filter: { type: 'bandpass', freq: 300, Q: 0.8 }, sweep: 120 });
+      voice({ type: 'sine', f0: 90, f1: 45, start: t + 0.55, dur: 0.25, gain: 0.45, release: 0.15, filter: { type: 'lowpass', freq: 400, Q: 0.6 } });
     },
     mine(t) {
-      voice({ type: 'sine', f0: 1800, f1: 1500, start: t, dur: 0.18, gain: 0.35 });
-      voice({ type: 'square', f0: 3200, f1: 2600, start: t, dur: 0.08, gain: 0.08, filter: { type: 'highpass', freq: 2000 } });
+      voice({ type: 'sine', f0: 220, f1: 150, start: t, dur: 0.09, gain: 0.35, release: 0.05, filter: { type: 'lowpass', freq: 800, Q: 0.6 } });
+      noise({ start: t, dur: 0.03, gain: 0.1, filter: { type: 'lowpass', freq: 900, Q: 0.6 } });
     },
     water(t) {
-      noise({ start: t, dur: 0.4, gain: 0.22, filter: { type: 'bandpass', freq: 1200, Q: 0.8 }, sweep: 2400 });
-      voice({ type: 'sine', f0: 900, f1: 1400, start: t + 0.05, dur: 0.15, gain: 0.06 });
+      noise({ start: t, dur: 0.35, gain: 0.1, filter: { type: 'bandpass', freq: 800, Q: 0.7 }, sweep: 1500 });
     },
     plant(t) {
-      voice({ type: 'sine', f0: 300, f1: 620, start: t, dur: 0.12, gain: 0.35 });
+      voice({ type: 'sine', f0: 220, f1: 294, start: t, dur: 0.2, gain: 0.16, attack: 0.02, release: 0.12, filter: SOFT });
     },
     harvest(t) {
-      voice({ type: 'triangle', f0: 1046.5, start: t, dur: 0.12, gain: 0.3 });
-      voice({ type: 'triangle', f0: 1318.5, start: t + 0.1, dur: 0.18, gain: 0.3 });
+      voice({ type: 'sine', f0: 392, start: t, dur: 0.25, gain: 0.12, attack: 0.02, release: 0.15, filter: SOFT });
+      voice({ type: 'sine', f0: 523.25, start: t + 0.12, dur: 0.3, gain: 0.1, attack: 0.02, release: 0.2, filter: SOFT });
     },
     pickup(t) {
-      voice({ type: 'square', f0: 987.8, start: t, dur: 0.08, gain: 0.12 });
-      voice({ type: 'square', f0: 1318.5, start: t + 0.08, dur: 0.16, gain: 0.12 });
+      voice({ type: 'sine', f0: 523.25, start: t, dur: 0.12, gain: 0.1, attack: 0.01, release: 0.08, filter: SOFT });
+      voice({ type: 'sine', f0: 659.25, start: t + 0.08, dur: 0.18, gain: 0.09, attack: 0.01, release: 0.12, filter: SOFT });
     },
     craft(t) {
-      [880, 2217, 3520].forEach((f, i) => {
-        voice({ type: 'sine', f0: f, start: t, dur: 0.6, gain: [0.35, 0.12, 0.06][i] });
-      });
-      noise({ start: t, dur: 0.02, gain: 0.2, filter: { type: 'highpass', freq: 3000 } });
+      noise({ start: t, dur: 0.08, gain: 0.1, filter: { type: 'lowpass', freq: 700, Q: 0.6 } });
+      voice({ type: 'sine', f0: 330, start: t + 0.02, dur: 0.12, gain: 0.1, release: 0.08, filter: SOFT });
     },
     levelup(t) {
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-        voice({ type: 'square', f0: f, start: t + i * 0.12, dur: 0.16, gain: 0.1, release: 0.04 });
+      [392, 494, 587.33].forEach((f, i) => {
+        voice({ type: 'sine', f0: f, start: t + i * 0.16, dur: 0.35, gain: 0.1, attack: 0.03, release: 0.25, filter: SOFT });
       });
     },
     door(t) {
-      voice({ type: 'triangle', f0: 220, f1: 160, start: t, dur: 0.12, gain: 0.4 });
-      noise({ start: t + 0.1, dur: 0.06, gain: 0.15, filter: { type: 'lowpass', freq: 600 } });
-      voice({ type: 'triangle', f0: 180, start: t + 0.2, dur: 0.08, gain: 0.3 });
+      noise({ start: t, dur: 0.25, gain: 0.1, filter: { type: 'bandpass', freq: 400, Q: 0.8 }, sweep: 250 });
+      voice({ type: 'sine', f0: 120, f1: 90, start: t + 0.22, dur: 0.1, gain: 0.2, release: 0.06, filter: { type: 'lowpass', freq: 400, Q: 0.6 } });
     }
   };
 
