@@ -718,7 +718,7 @@ const DEFAULT_STATE = {
     exp4: false, exp5: false, exp6: false, exp7: false, exp8: false
   },
   avatar: { hairStyle: 'bowlhair' },
-  player: { x: 19 * TILE + 24, y: 12 * TILE + 24, dir: 'down', walkCycle: 0, actionAnim: 0, actionType: null },
+  player: { x: 19 * TILE + 24, y: 12 * TILE + 24, dir: 'down', walkCycle: 0, actionAnim: 0, actionDuration: 0, actionType: null },
   cabinPlayer: { x: 9 * TILE, y: 8.5 * TILE, dir: 'up', walkCycle: 0, actionAnim: 0 },
   threats: [],
   objects: [
@@ -742,6 +742,7 @@ const savedState = JSON.parse(localStorage.getItem('pokifarm_v5'));
 let state = savedState || JSON.parse(JSON.stringify(DEFAULT_STATE));
 state.player = { ...DEFAULT_STATE.player, ...(state.player || {}) };
 state.player.actionAnim = 0;
+state.player.actionDuration = 0;
 state.player.actionType = null;
 state.unlockedSectors = {
   ...DEFAULT_STATE.unlockedSectors,
@@ -2554,10 +2555,15 @@ function drawFloatingTexts() {
   ctx.restore();
 }
 
-function interactAt(tx, ty) {
-  state.player.actionAnim = 10;
-  state.player.actionType = null;
+function startPlayerAction(actionType, duration) {
+  if (state.player.actionAnim > 0) return false;
+  state.player.actionAnim = duration;
+  state.player.actionDuration = duration;
+  state.player.actionType = actionType;
+  return true;
+}
 
+function interactAt(tx, ty) {
   if (designMode) {
     if (movingObject) {
       const w = movingObject.w || 1, h = movingObject.h || 1;
@@ -2759,10 +2765,10 @@ function interactAt(tx, ty) {
   if (obj.type === 'tree' && obj.hp > 0) {
     if (!equippedToolDefinition || equippedToolDefinition.kind !== 'axe') return showToast("🪓 Equipa un Hacha");
     if (equippedToolDefinition.tier < obj.tier) return showToast(`🪓 Necesitas Hacha Tier ${obj.tier}`);
-    state.player.actionType = 'axe';
     const energyCost = Math.max(1, Math.max(2, 6 - equippedToolDefinition.tier) -
       (state.skills.foraging.lvl >= 50 ? 1 : 0));
     if (state.energy < energyCost) return showToast("⚡ Sin energía");
+    if (!startPlayerAction('axe', 620)) return;
     state.energy -= energyCost;
     obj.hp = Math.max(0, obj.hp - equippedToolDefinition.tier);
     const toolBroke = consumeToolUse(equippedTool.uid);
@@ -2791,9 +2797,9 @@ function interactAt(tx, ty) {
       const resourceName = ({ 2: 'Hierro', 3: 'Oro', 4: 'Gema Solar' })[obj.tier] || 'mineral';
       return showToast(`⛏️ Necesitas Pico Tier ${obj.tier} para picar ${resourceName}`);
     }
-    state.player.actionType = 'mining';
     const energyCost = Math.max(3, 7 - equippedToolDefinition.tier);
     if (state.energy < energyCost) return showToast("⚡ Sin energía");
+    if (!startPlayerAction('mining', 620)) return;
     state.energy -= energyCost;
     obj.hp = Math.max(0, obj.hp - equippedToolDefinition.tier);
     const toolBroke = consumeToolUse(equippedTool.uid);
@@ -2855,6 +2861,7 @@ function interactAt(tx, ty) {
       if ((obj.tier || 1) < crop.reqPlotTier) {
         return showToast(`🌱 Necesitas una Parcela Tier ${crop.reqPlotTier} para sembrar ${crop.name}`);
       }
+      if (!startPlayerAction('hand', 480)) return;
       state.cropSeeds[crop.id]--;
       obj.state = 'planted';
       obj.cropId = crop.id;
@@ -2865,7 +2872,7 @@ function interactAt(tx, ty) {
       advanceTutorial(4);
     } else if (obj.state === 'planted' && !obj.watered) {
       if (!equippedToolDefinition || equippedToolDefinition.kind !== 'water') return showToast("💧 Equipa una Regadera");
-      state.player.actionType = 'watering';
+      if (!startPlayerAction('watering', 480)) return;
       const areaByTier = { 1: 1, 2: 3, 3: 4, 4: 5 };
       const size = areaByTier[equippedToolDefinition.tier] || 1;
       const startOffset = Math.floor(size / 2);
@@ -2882,6 +2889,7 @@ function interactAt(tx, ty) {
       advanceTutorial(5);
     } else if (obj.state === 'ready') {
       if (!activeItem || activeItem.id !== 'hand') return showToast("✋ Equipa la Mano");
+      if (!startPlayerAction('hand', 480)) return;
       const mult = Math.max(1, obj.tier || 1);
       const petBonus = (state.activePet && state.activePet.id === 'dog') ? 1.1 : 1;
       const crop = CROPS_CATALOG.find(item => item.id === obj.cropId) || CROPS_CATALOG[0];
@@ -3171,8 +3179,11 @@ function update(dt) {
     p.walkCycle = 0;
   }
 
-  if (p.actionAnim > 0) p.actionAnim--;
-  if (p.actionAnim <= 0) p.actionType = null;
+  if (p.actionAnim > 0) p.actionAnim = Math.max(0, p.actionAnim - dt * 1000);
+  if (p.actionAnim <= 0) {
+    p.actionType = null;
+    p.actionDuration = 0;
+  }
 
   if (state.energy < state.maxEnergy) {
     state.energy = Math.min(state.maxEnergy, state.energy + dt * 3);
@@ -3332,7 +3343,10 @@ function drawPlayer(p) {
       })) return;
 
   const swing = Math.sin(p.walkCycle) * 5;
-  const punch = p.actionAnim > 0 ? Math.sin(p.actionAnim * 0.6) * 8 : 0;
+  const actionProgress = p.actionAnim > 0
+    ? Math.min(1, Math.max(0, 1 - p.actionAnim / (p.actionDuration || 620)))
+    : 0;
+  const punch = Math.sin(actionProgress * Math.PI) * 8;
 
   ctx.save();
   ctx.translate(p.x, p.y);

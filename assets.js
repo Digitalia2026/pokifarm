@@ -476,15 +476,22 @@
   function drawSunnysidePlayer(ctx, player, options = {}) {
     const moving = options.moving ?? (player.walkCycle > 0.1);
     const action = player.actionAnim > 0 ? player.actionType : null;
-    const animation = action === 'axe' || action === 'mining' || action === 'watering'
-      ? ACTIONS.find(item => item.id === action)
-      : ACTIONS.find(item => item.id === (moving ? 'walk' : 'idle'));
+    const actionAnimation = ACTIONS.find(item =>
+      item.id === action && ['axe', 'mining', 'watering'].includes(action)
+    );
+    const animation = actionAnimation || ACTIONS.find(item => item.id === (moving ? 'walk' : 'idle'));
     const basePath = `assets/${animation.folder}/base_${animation.id}_strip${animation.frames}.png`;
     const base = getImage(basePath);
     if (!base) return false;
 
-    const frame = action
-      ? Math.min(animation.frames - 1, Math.floor((10 - player.actionAnim) * animation.frames / 10))
+    const frameIdx = actionAnimation
+      ? Math.min(
+        actionAnimation.frames - 1,
+        Math.floor(
+          Math.min(1, Math.max(0, 1 - player.actionAnim / (player.actionDuration || 620))) *
+          actionAnimation.frames
+        )
+      )
       : moving
         ? Math.floor(player.walkCycle)
         : Math.floor(Date.now() / 360) % animation.frames;
@@ -505,14 +512,14 @@
     const drawH = 192;
     const offsetX = -144;
     const offsetY = -118;
-    drawStrip(ctx, basePath, animation.frames, frame, offsetX, offsetY, drawW, drawH);
+    drawStrip(ctx, basePath, animation.frames, frameIdx, offsetX, offsetY, drawW, drawH);
     if (hairStyle !== 'none') {
       const hairPath = `assets/${animation.folder}/${hairStyle}_${animation.id}_strip${animation.frames}.png`;
-      drawStrip(ctx, hairPath, animation.frames, frame, offsetX, offsetY, drawW, drawH);
+      drawStrip(ctx, hairPath, animation.frames, frameIdx, offsetX, offsetY, drawW, drawH);
     }
-    if (action) {
+    if (actionAnimation) {
       const toolPath = `assets/${animation.folder}/tools_${animation.id}_strip${animation.frames}.png`;
-      drawStrip(ctx, toolPath, animation.frames, frame, offsetX, offsetY, drawW, drawH);
+      drawStrip(ctx, toolPath, animation.frames, frameIdx, offsetX, offsetY, drawW, drawH);
     }
     ctx.restore();
 
