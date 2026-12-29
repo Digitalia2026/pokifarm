@@ -89,25 +89,25 @@
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha *= options.alpha ?? 1;
-    ctx.translate(Math.round(player.x), Math.round(player.y + 15));
+    ctx.translate(player.x, player.y + 15);
     if (player.dir === 'left') ctx.scale(-1, 1);
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.beginPath();
     ctx.ellipse(0, 0, 10, 3, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const width = 192;
-    const height = 128;
-    const left = Math.round(-width / 2);
-    const top = Math.round(-39 * 2 - 1);
-    drawStrip(ctx, basePath, animation.frames, frame, left, top, width, height);
+    const drawW = 288;
+    const drawH = 192;
+    const offsetX = -144;
+    const offsetY = -118;
+    drawStrip(ctx, basePath, animation.frames, frame, offsetX, offsetY, drawW, drawH);
     if (hairStyle !== 'none') {
       const hairPath = `assets/${animation.folder}/${hairStyle}_${animation.id}_strip${animation.frames}.png`;
-      drawStrip(ctx, hairPath, animation.frames, frame, left, top, width, height);
+      drawStrip(ctx, hairPath, animation.frames, frame, offsetX, offsetY, drawW, drawH);
     }
     if (action) {
       const toolPath = `assets/${animation.folder}/tools_${animation.id}_strip${animation.frames}.png`;
-      drawStrip(ctx, toolPath, animation.frames, frame, left, top, width, height);
+      drawStrip(ctx, toolPath, animation.frames, frame, offsetX, offsetY, drawW, drawH);
     }
     ctx.restore();
 
@@ -304,9 +304,10 @@
 
     const center = Math.round(ox + w / 2);
     const wallX = Math.round(ox + w * 0.19);
-    const wallY = Math.round(oy + h * 0.43);
+    const roofBase = Math.round(oy + 28);
+    const wallY = roofBase;
     const wallWidth = Math.round(w * 0.62);
-    const wallHeight = Math.round(h * 0.5);
+    const wallHeight = Math.round(oy + h - 6 - wallY);
     ctx.fillStyle = '#573722';
     ctx.fillRect(wallX - 2, wallY - 2, wallWidth + 4, wallHeight + 4);
     ctx.fillStyle = '#bf824a';
@@ -344,19 +345,20 @@
     ctx.fillStyle = '#f4d276';
     ctx.fillRect(doorX + doorWidth - 4, doorY + 12, 2, 2);
 
-    const roofBase = Math.round(oy + h * 0.46);
     ctx.fillStyle = '#513024';
     ctx.fillRect(ox + 5, roofBase - 3, w - 10, 7);
-    const roofRows = Math.round(h * 0.58 / 4);
+    const roofRows = 14;
     const roofHalfWidth = Math.round(w * 0.47);
     const roofCenter = Math.round(ox + w / 2);
     for (let row = 0; row < roofRows; row++) {
-      const inset = Math.round((roofHalfWidth * row) / roofRows);
-      const rowY = Math.round(oy - 10 + row * 4);
+      const halfWidth = Math.max(2, Math.round((roofHalfWidth * row) / (roofRows - 1)));
+      const rowY = Math.round(oy - 14 + row * 3);
       ctx.fillStyle = row % 2 === 0 ? '#a84e2a' : '#934225';
-      ctx.fillRect(roofCenter - roofHalfWidth + inset, rowY, (roofHalfWidth - inset) * 2, 4);
+      const rowX = roofCenter - halfWidth;
+      const rowWidth = halfWidth * 2;
+      ctx.fillRect(rowX, rowY, rowWidth, 3);
       ctx.fillStyle = '#d1783b';
-      ctx.fillRect(roofCenter - roofHalfWidth + inset + 2, rowY + 1, Math.max(1, (roofHalfWidth - inset) * 2 - 4), 1);
+      ctx.fillRect(rowX + 2, rowY + 1, Math.max(1, rowWidth - 4), 1);
     }
     ctx.fillStyle = '#6e3827';
     ctx.fillRect(ox + 5, roofBase, w - 10, 5);
