@@ -49,9 +49,9 @@
   ];
   const SUNVILLE_BUILDING_IDS = ['store', 'bank', 'pets', 'nft', 'tavern', 'guild'];
   const OPTIONAL_ASSETS = new Set([
-    'assets/cabin.png',
     ...SUNVILLE_BUILDING_IDS.map(id => `assets/buildings/${id}.png`)
   ]);
+  const CABIN_IMAGE_PATH = 'assets/cabin.png?v=2';
   const PIXEL_ICON_PATHS = new Set([
     ...Object.values(PIXEL_ICON_SOURCES).map(source => source.path),
     ...CROP_TYPES.flatMap(crop => [
@@ -60,7 +60,7 @@
     ])
   ]);
   const paths = [
-    'cabin.png',
+    CABIN_IMAGE_PATH,
     'cabin_interior_closed.jpeg',
     'cabin_interior_open.jpeg',
     'cabin_second_floor.jpeg',
@@ -90,6 +90,7 @@
   ].map(path => path.startsWith('assets/') ? path : `assets/${path}`);
 
   const images = new Map();
+  let cabinCropBounds = null;
   const pixelIconCache = new Map();
   const pendingPixelIconPaths = new Set(PIXEL_ICON_PATHS);
   let pixelIconRefreshScheduled = false;
@@ -110,6 +111,45 @@
     const image = new Image();
     images.set(path, image);
     if (PIXEL_ICON_PATHS.has(path)) image.onload = () => settlePixelIconPath(path);
+    if (path === CABIN_IMAGE_PATH) {
+      image.onload = () => {
+        const boundsCanvas = document.createElement('canvas');
+        boundsCanvas.width = image.naturalWidth;
+        boundsCanvas.height = image.naturalHeight;
+        const boundsCtx = boundsCanvas.getContext('2d', { willReadFrequently: true });
+        if (!boundsCtx) {
+          console.error(`No se pudo crear el canvas para recortar ${path}`);
+          return;
+        }
+        boundsCtx.drawImage(image, 0, 0);
+        const pixels = boundsCtx.getImageData(0, 0, image.naturalWidth, image.naturalHeight).data;
+        let minX = image.naturalWidth;
+        let minY = image.naturalHeight;
+        let maxX = -1;
+        let maxY = -1;
+        for (let y = 0; y < image.naturalHeight; y++) {
+          for (let x = 0; x < image.naturalWidth; x++) {
+            if (pixels[(y * image.naturalWidth + x) * 4 + 3] === 0) continue;
+            minX = Math.min(minX, x);
+            minY = Math.min(minY, y);
+            maxX = Math.max(maxX, x);
+            maxY = Math.max(maxY, y);
+          }
+        }
+        boundsCanvas.width = 0;
+        boundsCanvas.height = 0;
+        if (maxX < minX || maxY < minY) {
+          console.error(`No se encontraron píxeles opacos en ${path}`);
+          return;
+        }
+        cabinCropBounds = {
+          x: minX,
+          y: minY,
+          width: maxX - minX + 1,
+          height: maxY - minY + 1
+        };
+      };
+    }
     image.onerror = () => {
       if (!OPTIONAL_ASSETS.has(path)) console.warn(`No se pudo cargar el sprite: ${path}`);
       if (PIXEL_ICON_PATHS.has(path)) settlePixelIconPath(path);
@@ -654,85 +694,45 @@
   function drawSunnysideCabin(ctx, ox, oy, w, h) {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
     ctx.beginPath();
-    ctx.ellipse(Math.round(ox + w / 2), Math.round(oy + h - 2), Math.round(w * 0.44), 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(
+      Math.round(ox + w / 2),
+      Math.round(oy + h - 1),
+      Math.round(w * 0.58),
+      6,
+      0, 0, Math.PI * 2
+    );
     ctx.fill();
 
-    const cabin = getImage('assets/cabin.png');
-    if (cabin) {
-      const scale = Math.min(w / cabin.naturalWidth, (h + 12) / cabin.naturalHeight);
-      const drawWidth = Math.round(cabin.naturalWidth * scale);
-      const drawHeight = Math.round(cabin.naturalHeight * scale);
-      const drawX = Math.round(ox + (w - drawWidth) / 2);
+    const cabin = getImage(CABIN_IMAGE_PATH);
+    if (cabin && cabinCropBounds) {
+      const scale = Math.min(136 / cabinCropBounds.width, 128 / cabinCropBounds.height);
+      const drawWidth = Math.round(cabinCropBounds.width * scale);
+      const drawHeight = Math.round(cabinCropBounds.height * scale);
+      const drawX = Math.round(ox + w / 2 - drawWidth / 2);
       const drawY = Math.round(oy + h - drawHeight);
-      ctx.drawImage(cabin, drawX, drawY, drawWidth, drawHeight);
-      ctx.restore();
-      return true;
-    }
+      ctx.drawImage(
+        cabin,
+        cabinCropBounds.x, cabinCropBounds.y, cabinCropBounds.width, cabinCropBounds.height,
+        drawX, drawY, drawWidth, drawHeight
+      );
 
-    const center = Math.round(ox + w / 2);
-    const wallX = Math.round(ox + w * 0.19);
-    const roofBase = Math.round(oy + 28);
-    const wallY = roofBase;
-    const wallWidth = Math.round(w * 0.62);
-    const wallHeight = Math.round(oy + h - 6 - wallY);
-    ctx.fillStyle = '#573722';
-    ctx.fillRect(wallX - 2, wallY - 2, wallWidth + 4, wallHeight + 4);
-    ctx.fillStyle = '#bf824a';
-    ctx.fillRect(wallX, wallY, wallWidth, wallHeight);
-    ctx.fillStyle = '#d6a165';
-    ctx.fillRect(wallX + 3, wallY + 3, wallWidth - 6, 3);
-    for (let plankY = wallY + 12; plankY < wallY + wallHeight - 3; plankY += 12) {
-      ctx.fillStyle = '#9d6239';
-      ctx.fillRect(wallX + 2, plankY, wallWidth - 4, 2);
-      ctx.fillStyle = '#d6a165';
-      ctx.fillRect(wallX + 3, plankY + 3, wallWidth - 6, 1);
+      const chimneyX = Math.round(drawX + drawWidth * 0.82);
+      const now = Date.now();
+      const baseAlpha = ctx.globalAlpha;
+      for (let i = 0; i < 3; i++) {
+        const rise = Math.round((now / 320 + i * 8) % 25);
+        const drift = Math.round(Math.sin(now / 450 + i * 1.7) * 2);
+        const size = i === 1 ? 4 : 3;
+        const smokeX = Math.round(chimneyX + drift + i);
+        const smokeY = Math.round(drawY - rise - 3 - i * 2);
+        ctx.globalAlpha = baseAlpha * Math.max(0.18, 0.62 - rise / 48);
+        ctx.fillStyle = i === 0 ? '#e5e7eb' : '#cbd5e1';
+        ctx.fillRect(smokeX, smokeY, size, 2);
+        ctx.fillRect(smokeX + 1, smokeY - 2, Math.max(2, size - 1), 2);
+      }
     }
-
-    const windowY = wallY + 11;
-    for (const windowX of [wallX + 5, wallX + wallWidth - 17]) {
-      ctx.fillStyle = '#573722';
-      ctx.fillRect(windowX - 2, windowY - 2, 14, 14);
-      ctx.fillStyle = '#72b7c5';
-      ctx.fillRect(windowX, windowY, 10, 10);
-      ctx.fillStyle = '#ecd19a';
-      ctx.fillRect(windowX + 4, windowY, 2, 10);
-      ctx.fillRect(windowX, windowY + 4, 10, 2);
-    }
-
-    const doorWidth = Math.round(w * 0.18);
-    const doorX = center - Math.round(doorWidth / 2);
-    const doorHeight = Math.round(h * 0.28);
-    const doorY = wallY + wallHeight - doorHeight;
-    ctx.fillStyle = '#573722';
-    ctx.fillRect(doorX - 2, doorY - 2, doorWidth + 4, doorHeight + 4);
-    ctx.fillStyle = '#74472e';
-    ctx.fillRect(doorX, doorY, doorWidth, doorHeight + 2);
-    ctx.fillStyle = '#ae7950';
-    ctx.fillRect(doorX + 3, doorY + 3, 2, doorHeight - 5);
-    ctx.fillStyle = '#f4d276';
-    ctx.fillRect(doorX + doorWidth - 4, doorY + 12, 2, 2);
-
-    ctx.fillStyle = '#513024';
-    ctx.fillRect(ox + 5, roofBase - 3, w - 10, 7);
-    const roofRows = 14;
-    const roofHalfWidth = Math.round(w * 0.47);
-    const roofCenter = Math.round(ox + w / 2);
-    for (let row = 0; row < roofRows; row++) {
-      const halfWidth = Math.max(2, Math.round((roofHalfWidth * row) / (roofRows - 1)));
-      const rowY = Math.round(oy - 14 + row * 3);
-      ctx.fillStyle = row % 2 === 0 ? '#a84e2a' : '#934225';
-      const rowX = roofCenter - halfWidth;
-      const rowWidth = halfWidth * 2;
-      ctx.fillRect(rowX, rowY, rowWidth, 3);
-      ctx.fillStyle = '#d1783b';
-      ctx.fillRect(rowX + 2, rowY + 1, Math.max(1, rowWidth - 4), 1);
-    }
-    ctx.fillStyle = '#6e3827';
-    ctx.fillRect(ox + 5, roofBase, w - 10, 5);
-    ctx.fillStyle = '#d6a165';
-    ctx.fillRect(roofCenter - 2, roofBase - 7, 4, 7);
     ctx.restore();
     return true;
   }

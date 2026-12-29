@@ -121,3 +121,4 @@ const DEFAULT_STATE = {
 ### D. Cabaña
 * La cabaña tiene dos escenas interiores conectadas por escaleras: `cabin_interior` y `cabin_second_floor`. Sus imágenes JPEG se dibujan a `18×11` tiles, con sprites del jugador y cofres encima.
 * Los cofres de cada piso se guardan por separado en `state.cabinObjects` y `state.cabinFloor2Objects`; ambos usan el mismo inventario y transferencia de recursos.
+* La cabaña exterior carga `assets/cabin.png?v=2`, recorta márgenes transparentes usando el alpha del PNG y se dibuja a escala `136×128` con humo animado en la chimenea.
