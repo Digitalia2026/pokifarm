@@ -108,7 +108,10 @@
   ].map(path => path.startsWith('assets/') ? path : `assets/${path}`);
 
   const images = new Map();
-  let cabinCropBounds = null;
+  // Recorte opaco de assets/cabin.png (1376x768). Se fija como constante para no leer píxeles
+  // con getImageData: en file:// o con origen cruzado el canvas queda "tainted" y la cabaña desaparecía.
+  const CABIN_CROP_BOUNDS = { x: 348, y: 42, width: 679, height: 650 };
+  let cabinCropBounds = CABIN_CROP_BOUNDS;
   const landBiomeSources = new Map();
   let landGrassBounds = null;
   const pixelIconCache = new Map();
@@ -127,7 +130,7 @@
     pendingPixelIconPaths.delete(path);
     refreshPixelIconUi();
   };
-  const cleanLandImage = (image, path) => {
+  const cleanLandImageUnsafe = (image, path) => {
     const width = image.naturalWidth;
     const height = image.naturalHeight;
     const canvas = document.createElement('canvas');
@@ -227,6 +230,21 @@
       seaColor
     });
   };
+  // Si el navegador no permite leer píxeles (file:// u origen cruzado), se usa la imagen
+  // original: drawImage sigue funcionando aunque getImageData no.
+  const cleanLandImage = (image, path) => {
+    try {
+      cleanLandImageUnsafe(image, path);
+    } catch (err) {
+      const index = LAND_BIOME_IMAGE_PATHS.indexOf(path);
+      landBiomeSources.set(path, {
+        source: image,
+        width: image.naturalWidth,
+        height: image.naturalHeight,
+        seaColor: LAND_BIOME_SEA_FALLBACKS[index] || '#0088d1'
+      });
+    }
+  };
   // Progreso real de precarga: cada ruta cuenta una sola vez, sea que cargue o falle.
   const assetLoad = { total: new Set(paths).size, settled: new Set() };
   window.getAssetsLoadProgress = () => {
@@ -246,45 +264,6 @@
     image.addEventListener('load', () => assetLoad.settled.add(path));
     image.addEventListener('error', () => assetLoad.settled.add(path));
     if (PIXEL_ICON_PATHS.has(path)) image.onload = () => settlePixelIconPath(path);
-    if (path === CABIN_IMAGE_PATH) {
-      image.onload = () => {
-        const boundsCanvas = document.createElement('canvas');
-        boundsCanvas.width = image.naturalWidth;
-        boundsCanvas.height = image.naturalHeight;
-        const boundsCtx = boundsCanvas.getContext('2d', { willReadFrequently: true });
-        if (!boundsCtx) {
-          console.error(`No se pudo crear el canvas para recortar ${path}`);
-          return;
-        }
-        boundsCtx.drawImage(image, 0, 0);
-        const pixels = boundsCtx.getImageData(0, 0, image.naturalWidth, image.naturalHeight).data;
-        let minX = image.naturalWidth;
-        let minY = image.naturalHeight;
-        let maxX = -1;
-        let maxY = -1;
-        for (let y = 0; y < image.naturalHeight; y++) {
-          for (let x = 0; x < image.naturalWidth; x++) {
-            if (pixels[(y * image.naturalWidth + x) * 4 + 3] === 0) continue;
-            minX = Math.min(minX, x);
-            minY = Math.min(minY, y);
-            maxX = Math.max(maxX, x);
-            maxY = Math.max(maxY, y);
-          }
-        }
-        boundsCanvas.width = 0;
-        boundsCanvas.height = 0;
-        if (maxX < minX || maxY < minY) {
-          console.error(`No se encontraron píxeles opacos en ${path}`);
-          return;
-        }
-        cabinCropBounds = {
-          x: minX,
-          y: minY,
-          width: maxX - minX + 1,
-          height: maxY - minY + 1
-        };
-      };
-    }
     if (LAND_BIOME_IMAGE_PATHS.includes(path)) {
       image.onload = () => cleanLandImage(image, path);
     }
@@ -826,6 +805,8 @@
     const height = Math.round(tileSize * 1.92 * 1.15);
     const drawX = Math.round(x + (tileSize - width) / 2);
     const drawY = Math.round(y + tileSize - 4 - height);
+    // Balanceo suave: solo con el árbol en pie; se desfasa por columna con obj.tx.
+    const sway = depleted ? 0 : Math.round(Math.sin(Date.now() / 700 + obj.tx) * 1.5);
     if (obj.tier === 4) {
       const forest = getImage('assets/spr_tileset_sunnysideworld_forest_32px.png');
       if (forest) {
@@ -838,7 +819,7 @@
           ctx.shadowColor = '#c4b5fd';
           ctx.shadowBlur = 12;
         }
-        ctx.drawImage(forest, 0, 0, 32, 32, drawX, drawY, width, height);
+        ctx.drawImage(forest, 0, 0, 32, 32, drawX + sway, drawY, width, height);
         ctx.restore();
         return true;
       }
@@ -859,7 +840,7 @@
       ctx.shadowColor = obj.tier === 4 ? '#c4b5fd' : '#facc15';
       ctx.shadowBlur = obj.tier === 4 ? 12 : 4;
     }
-    ctx.drawImage(image, frame * frameWidth, 0, frameWidth, image.naturalHeight, drawX, drawY, width, height);
+    ctx.drawImage(image, frame * frameWidth, 0, frameWidth, image.naturalHeight, drawX + sway, drawY, width, height);
     ctx.restore();
     return true;
   }
@@ -1583,14 +1564,31 @@
 
   window.SUNNYSIDE_HAIR_STYLES = HAIR_STYLES;
   window.SUNNYSIDE_ASSET_COUNT = paths.length;
-  window.drawSunnysidePlayer = drawSunnysidePlayer;
+  // Un error dentro de un renderizador no debe interrumpir el resto de la escena:
+  // se registra una vez, se restauran los estados del canvas y se usa el dibujo de respaldo.
+  const loggedRenderErrors = new Set();
+  const safeRenderer = (name, fn, fallbackValue) => (ctx, ...args) => {
+    ctx.save();
+    try {
+      return fn(ctx, ...args);
+    } catch (err) {
+      if (!loggedRenderErrors.has(name)) {
+        loggedRenderErrors.add(name);
+        console.error(`[render] ${name} falló; se usa el respaldo.`, err);
+      }
+      return fallbackValue;
+    } finally {
+      ctx.restore();
+    }
+  };
+  window.drawSunnysidePlayer = safeRenderer('drawSunnysidePlayer', drawSunnysidePlayer, false);
   window.drawSunnysideTerrain = drawSunnysideTerrain;
   window.drawIslandTerrain = drawIslandTerrain;
-  window.drawSunnysidePlot = drawSunnysidePlot;
+  window.drawSunnysidePlot = safeRenderer('drawSunnysidePlot', drawSunnysidePlot, false);
   window.drawSunnysideSunflower = drawSunnysideSunflower;
-  window.drawSunnysideTree = drawSunnysideTree;
-  window.drawSunnysideRock = drawSunnysideRock;
-  window.drawSunnysideCabin = drawSunnysideCabin;
+  window.drawSunnysideTree = safeRenderer('drawSunnysideTree', drawSunnysideTree, false);
+  window.drawSunnysideRock = safeRenderer('drawSunnysideRock', drawSunnysideRock, false);
+  window.drawSunnysideCabin = safeRenderer('drawSunnysideCabin', drawSunnysideCabin, false);
   window.drawCabinInterior = drawCabinInterior;
   window.drawCabinSecondFloor = drawCabinSecondFloor;
   window.drawSunnysideAnimal = drawSunnysideAnimal;
@@ -1598,7 +1596,14 @@
   window.drawSunVilleBuilding = drawSunVilleBuilding;
   window.drawSunVilleInterior = drawSunVilleInterior;
   window.drawAvatarPreview = drawAvatarPreview;
-  window.getPixelIconHtml = getPixelIconHtml;
+  // Con canvas "tainted" (file://) no se pueden leer píxeles del icono: se usa el emoji de respaldo.
+  window.getPixelIconHtml = (itemKey, fallbackEmoji) => {
+    try {
+      return getPixelIconHtml(itemKey, fallbackEmoji);
+    } catch (err) {
+      return fallbackEmoji || '';
+    }
+  };
   if (typeof window.addEventListener === 'function') {
     window.addEventListener('load', () => {
       if (typeof window.updateHUD === 'function') window.updateHUD();
