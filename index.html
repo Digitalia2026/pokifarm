@@ -227,7 +227,7 @@
       <button class="btn btn-danger" onclick="closeModals()">Cerrar ✖</button>
     </div>
     <p style="font-size:12px; color:#d8b4fe; margin-bottom:10px;">
-      Protege tus cultivos de Cuervos (🐦‍⬛) y tus edificios/rocas de Topos ladrones (🦡). Los NFT son permanentes y dan bonos extra.
+      Desbloquea amenazas al expandir la isla y evolucionar biomas. Protege cultivos, animales y Girasoles; los Guardianes NFT son permanentes y otorgan bonos pasivos.
     </p>
     <div class="grid-list" id="defense-list"></div>
   </div>
@@ -347,28 +347,78 @@ const LIVESTOCK_BUILDINGS = [
 const DEFENSES_CATALOG = [
   {
     id: 'scarecrow', name: 'Espantapájaros Común', icon: '🎃', isNft: false, radius: 2.5,
-    desc: 'Ahuyenta Cuervos en 2.5 cuadros.',
-    cost: { sol: 35, wood: 4, stone: 0, iron: 0, poki: 0 }
+    desc: 'Protege cultivos contra Cuervos y Langostas.',
+    protects: ['crow', 'locust'], cost: { sol: 35, wood: 4 }
   },
   {
-    id: 'mole_trap', name: 'Trampa Anti-Topos', icon: '🪤', isNft: false, radius: 2.5,
+    id: 'mole_trap', name: 'Trampa de Madera', icon: '🪤', isNft: false, radius: 2.5,
     desc: 'Frena Topos ladrones en 2.5 cuadros.',
-    cost: { sol: 45, wood: 3, stone: 2, iron: 1, poki: 0 }
+    protects: ['mole'], cost: { sol: 45, wood: 4, stone: 2 }
   },
   {
-    id: 'golem_nft', name: 'Gólem Guardián (NFT)', icon: '🗿', isNft: true, radius: 4.5,
-    desc: 'NFT Permanente: Elimina Topos en 4.5 cuadros y da +15% SOL a edificios vecinos.',
-    cost: { sol: 0, wood: 0, stone: 0, iron: 0, poki: 2 }
+    id: 'fox_whistle', name: 'Silbato de Corral', icon: '📯', isNft: false, radius: 3.0,
+    desc: 'Protege a los animales contra Zorros.',
+    protects: ['fox'], cost: { sol: 60, plank: 2, stone: 3 }
   },
   {
-    id: 'golden_scarecrow_nft', name: 'Espantapájaros Dorado (NFT)', icon: '👑', isNft: true, radius: 5.0,
-    desc: 'NFT Permanente: Protege de Cuervos en 5 cuadros y acelera cultivos +25%.',
-    cost: { sol: 0, wood: 0, stone: 0, iron: 0, poki: 2 }
+    id: 'oak_fence', name: 'Empalizada Reforzada', icon: '🪵🛡️', isNft: false, radius: 3.0,
+    desc: 'Protege parcelas contra Jabalíes.',
+    protects: ['boar'], cost: { sol: 85, plank: 4, iron: 1 }
   },
   {
-    id: 'sun_totem_nft', name: 'Tótem del Sol (NFT Épico)', icon: '🌞', isNft: true, radius: 8.0,
-    desc: 'NFT Épico: Protege TODA la isla de amenazas y da +25% SOL global.',
-    cost: { sol: 0, wood: 0, stone: 0, iron: 0, poki: 4 }
+    id: 'reinforced_trap', name: 'Trampa Blindada', icon: '⚙️🪤', isNft: false, radius: 3.0,
+    desc: 'Atrapa Topos Blindados y Duendes, además de Topos comunes.',
+    protects: ['mole', 'armored_mole', 'goblin'], cost: { sol: 110, plank: 3, iron_ingot: 2 }
+  },
+  {
+    id: 'bee_bell', name: 'Campana Apícola', icon: '🔔', isNft: false, radius: 3.5,
+    desc: 'Mantiene a los Osos lejos de Panales y Establos.',
+    protects: ['bear'], cost: { sol: 140, oak_beam: 2, iron_ingot: 2 }
+  },
+  {
+    id: 'wind_vane', name: 'Veleta Sonora', icon: '🎐', isNft: false, radius: 3.5,
+    desc: 'Protege los Girasoles contra Gaviotas Piratas.',
+    protects: ['seagull'], cost: { sol: 220, mahogany_board: 2, gold_ingot: 1 }
+  },
+  {
+    id: 'quartz_repellent', name: 'Repelente Sónico', icon: '📡', isNft: false, radius: 3.5,
+    desc: 'Protege cultivos especiales contra Gusanos de Cristal.',
+    protects: ['crystal_worm'], cost: { sol: 260, mahogany_board: 2, gold_ingot: 2 }
+  },
+  {
+    id: 'sacred_torch', name: 'Antorcha Sagrada', icon: '🔥🪵', isNft: false, radius: 4.0,
+    desc: 'Ahuyenta Espectros de Sombra.',
+    protects: ['shadow_wraith'], cost: { sol: 400, sacredWood: 2, sunGem: 1 }
+  },
+  {
+    id: 'golden_scarecrow_nft', name: 'Espantapájaros Dorado NFT', icon: '👑', isNft: true, radius: 5.0,
+    desc: 'Protege de Cuervos, Langostas y Jabalíes; acelera cultivos +25%.',
+    protects: ['crow', 'locust', 'boar'], costPoki: 2
+  },
+  {
+    id: 'golem_nft', name: 'Gólem de Hierro NFT', icon: '🤖', isNft: true, radius: 5.0,
+    desc: 'Elimina Topos, Topos Blindados y Duendes; +15% SOL a Girasoles vecinos.',
+    protects: ['mole', 'armored_mole', 'goblin'], costPoki: 3
+  },
+  {
+    id: 'queen_bee_nft', name: 'Reina Abeja Real NFT', icon: '🐝👑', isNft: true, radius: 5.0,
+    desc: 'Protege de Osos y Zorros; duplica la producción de Miel.',
+    protects: ['bear', 'fox'], costPoki: 3
+  },
+  {
+    id: 'falcon_nft', name: 'Halcón Vigía NFT', icon: '🦅', isNft: true, radius: 5.5,
+    desc: 'Protege de Gaviotas y Cuervos; +15% POKI en Girasoles NFT vecinos.',
+    protects: ['seagull', 'crow'], costPoki: 4
+  },
+  {
+    id: 'garden_fairy_nft', name: 'Hada del Jardín NFT', icon: '🧚‍♀️', isNft: true, radius: 5.5,
+    desc: 'Protege de Gusanos de Cristal y acelera frutas especiales +20%.',
+    protects: ['crystal_worm'], costPoki: 4
+  },
+  {
+    id: 'sun_totem_nft', name: 'Tótem del Sol Épico NFT', icon: '🌞', isNft: true, radius: 8.5,
+    desc: 'Protege toda la isla contra todas las amenazas; +25% SOL y POKI global.',
+    protects: '*', costPoki: 6
   }
 ];
 
@@ -529,6 +579,16 @@ state.objects.forEach(obj => {
       obj.solPerHour = definition.solPerHour || 0;
       obj.pokiPerHour = definition.pokiPerHour || 0;
       obj.maxRoiPoki = definition.maxRoiPoki || 0;
+    }
+  }
+  if (obj.type === 'defense') {
+    const definition = DEFENSES_CATALOG.find(item => item.id === obj.defenseId);
+    if (definition) {
+      obj.name = definition.name;
+      obj.icon = definition.icon;
+      obj.isNft = definition.isNft;
+      obj.radius = definition.radius;
+      obj.protects = definition.protects;
     }
   }
   if (obj.type === 'beehive' && !Number.isFinite(obj.honeyReadyAt)) {
@@ -978,13 +1038,16 @@ function openDefenseModal() {
     const card = document.createElement('div');
     card.className = `card-item ${d.isNft ? 'nft' : ''}`;
     const costTxt = d.isNft
-      ? `<b>${d.cost.poki} 🪙 POKI</b>`
-      : `${d.cost.sol} SOL, ${d.cost.wood} 🪵, ${d.cost.stone} 🪨, ${d.cost.iron} ⛓️`;
+      ? `<b>${d.costPoki} 🪙 POKI</b>`
+      : Object.entries(d.cost).map(([key, amount]) => {
+        const label = key === 'sol' ? 'SOL' : (RESOURCE_LABELS[key] || key);
+        return `${amount} ${label}`;
+      }).join(', ');
 
     card.innerHTML = `
       <div>
         <div style="font-size:18px;">${d.icon} <b>${d.name}</b></div>
-        <div style="font-size:11px; color:#e2e8f0; margin-top:4px;">${d.desc}</div>
+        <div style="font-size:11px; color:#e2e8f0; margin-top:4px;">${d.desc} Radio: ${d.radius} cuadros.</div>
         <div style="font-size:11px; color:#fde047; margin-top:6px;">Costo: ${costTxt}</div>
       </div>
       <button class="btn ${d.isNft ? 'btn-evolve' : 'btn-defense'}" style="display:block;" onclick="buyDefense('${d.id}')">
@@ -1242,32 +1305,21 @@ function buyDefense(id) {
   const d = DEFENSES_CATALOG.find(item => item.id === id);
   if (!d) return;
 
-  state.sol = Number(state.sol) || 0;
-  state.poki = Number(state.poki) || 0;
-  state.wood = Number(state.wood) || 0;
-  state.stone = Number(state.stone) || 0;
-  state.iron = Number(state.iron) || 0;
-
   if (d.isNft) {
-    if (state.poki < (d.cost.poki || 0)) {
-      return showToast(`❌ Necesitas ${d.cost.poki} POKI (tienes ${state.poki})`);
+    if (state.poki < d.costPoki) {
+      return showToast(`❌ Necesitas ${d.costPoki} POKI (tienes ${state.poki})`);
     }
-    state.poki -= d.cost.poki;
+    state.poki -= d.costPoki;
   } else {
-    const reqSol = d.cost.sol || 0;
-    const reqWood = d.cost.wood || 0;
-    const reqStone = d.cost.stone || 0;
-    const reqIron = d.cost.iron || 0;
-
-    if (state.sol < reqSol) return showToast(`❌ Te faltan SOL (${Math.floor(state.sol)}/${reqSol})`);
-    if (state.wood < reqWood) return showToast(`❌ Te falta Madera (${state.wood}/${reqWood})`);
-    if (state.stone < reqStone) return showToast(`❌ Te falta Piedra (${state.stone}/${reqStone})`);
-    if (state.iron < reqIron) return showToast(`❌ Te falta Hierro ⛓️ (${state.iron}/${reqIron})`);
-
-    state.sol -= reqSol;
-    state.wood -= reqWood;
-    state.stone -= reqStone;
-    state.iron -= reqIron;
+    const costs = Object.entries(d.cost);
+    const missing = costs.filter(([key, amount]) => getItemCount(key) < amount);
+    if (missing.length) {
+      const missingText = missing.map(([key, amount]) =>
+        `${amount - getItemCount(key)} ${key === 'sol' ? 'SOL' : (RESOURCE_LABELS[key] || key)}`
+      ).join(', ');
+      return showToast(`❌ Te faltan materiales: ${missingText}`);
+    }
+    costs.forEach(([key, amount]) => consumeItem(key, amount));
   }
 
   if (designMode) toggleDesignMode();
@@ -1520,17 +1572,17 @@ function interactAt(tx, ty) {
   if (threatIdx !== -1) {
     const th = state.threats[threatIdx];
     if (!isTileInRange(tx, ty)) return showToast("👣 ¡Acércate rápido para ahuyentar al invasor!");
-    state.threats.splice(threatIdx, 1);
-    if (th.type === 'fox') {
-      addXp(15);
-      showToast('🦊 ¡Ahuyentaste al Zorro! Tus animales están a salvo');
-      updateHUD();
+    th.hp = (Number.isFinite(th.hp) ? th.hp : 1) - 1;
+    if (th.hp > 0) {
+      showToast('⚔️ ¡Golpe acertado! Haz otro CLIC rápido para expulsarlo');
       saveGame();
       return;
     }
-    addXp(15);
-    state.sol += 10;
-    showToast(`💥 ¡Ahuyentaste al ${th.type === 'mole' ? 'Topo ladrón' : 'Cuervo'}! +10 SOL y +15 XP`);
+    state.threats.splice(threatIdx, 1);
+    const definition = THREAT_DEFINITIONS[th.type] || { name: 'Enemigo', icon: '👾' };
+    state.sol += 15;
+    addXp(20);
+    showToast(`💥 ¡Ahuyentaste a ${definition.icon} ${definition.name}! +15 SOL y +20 XP`);
     updateHUD();
     saveGame();
     return;
@@ -1560,7 +1612,8 @@ function interactAt(tx, ty) {
       state.objects.push({
         id: 'd_' + Date.now(), type: 'defense', defenseId: item.data.id,
         name: item.data.name, icon: item.data.icon, isNft: item.data.isNft,
-        radius: item.data.radius, tx, ty, w: 1, h: 1, sector: secKey
+        radius: item.data.radius, protects: item.data.protects,
+        tx, ty, w: 1, h: 1, sector: secKey
       });
       addXp(30);
       showToast(`🛡️ ¡${item.data.name} desplegado en tu isla!`);
@@ -1812,11 +1865,12 @@ function interactAt(tx, ty) {
     }
   } else if (obj.type === 'beehive') {
     if (Date.now() >= obj.honeyReadyAt) {
-      state.honey += 1;
+      const honeyYield = hasNearbyDefense('queen_bee_nft', obj.tx, obj.ty) ? 2 : 1;
+      state.honey += honeyYield;
       state.sol += 25;
       obj.honeyReadyAt = Date.now() + getBeeCycleMs(obj);
       addXp(20);
-      showToast(`🍯 ¡Miel pura recolectada! +1 Miel y +25 SOL${hasNearbyPlantedPlot(obj) ? ' (30% más rápido por una parcela cercana)' : ''}`);
+      showToast(`🍯 ¡Miel pura recolectada! +${honeyYield} Miel y +25 SOL${hasNearbyPlantedPlot(obj) ? ' (30% más rápido por una parcela cercana)' : ''}`);
     } else {
       showToast("🐝 Las abejas están produciendo miel...");
     }
@@ -1833,16 +1887,24 @@ function interactAt(tx, ty) {
 }
 
 function isTileProtected(tx, ty, threatType) {
+  if (threatType === 'fox' && state.activePet?.id === 'dog') return true;
   for (const obj of state.objects) {
     if (obj.type !== 'defense' || !state.unlockedSectors[obj.sector]) continue;
+    const defense = DEFENSES_CATALOG.find(item => item.id === obj.defenseId);
+    if (defense?.protects === '*') return true;
     const dist = Math.hypot(obj.tx - tx, obj.ty - ty);
     if (dist > obj.radius) continue;
-
-    if (obj.defenseId === 'sun_totem_nft') return true;
-    if (threatType === 'mole' && (obj.defenseId === 'mole_trap' || obj.defenseId === 'golem_nft')) return true;
-    if (threatType === 'crow' && (obj.defenseId === 'scarecrow' || obj.defenseId === 'golden_scarecrow_nft')) return true;
+    if (defense?.protects.includes(threatType)) return true;
   }
   return false;
+}
+
+function hasNearbyDefense(defenseId, tx, ty) {
+  return state.objects.some(obj =>
+    obj.type === 'defense' && obj.defenseId === defenseId &&
+    state.unlockedSectors[obj.sector] &&
+    Math.hypot(obj.tx - tx, obj.ty - ty) <= obj.radius
+  );
 }
 
 function getBuildingBonus(bObj) {
@@ -1851,51 +1913,121 @@ function getBuildingBonus(bObj) {
   for (const obj of state.objects) {
     if (obj.type !== 'defense' || !state.unlockedSectors[obj.sector]) continue;
     const dist = Math.hypot(obj.tx - bObj.tx, obj.ty - bObj.ty);
-    if (dist <= obj.radius) {
-      if (obj.defenseId === 'golem_nft') bonus += 0.15;
-      if (obj.defenseId === 'sun_totem_nft') bonus += 0.25;
-    }
+    if (obj.defenseId === 'sun_totem_nft') bonus += 0.25;
+    else if (obj.defenseId === 'golem_nft' && dist <= obj.radius) bonus += 0.15;
   }
   return bonus;
 }
 
+function getSunflowerPokiBonus(sunflower) {
+  let bonus = 1;
+  for (const obj of state.objects) {
+    if (obj.type !== 'defense' || !state.unlockedSectors[obj.sector]) continue;
+    if (obj.defenseId === 'sun_totem_nft') bonus += 0.25;
+    else if (obj.defenseId === 'falcon_nft' &&
+        Math.hypot(obj.tx - sunflower.tx, obj.ty - sunflower.ty) <= obj.radius) bonus += 0.15;
+  }
+  return bonus;
+}
+
+const THREAT_DEFINITIONS = {
+  crow: { name: 'Cuervo', icon: '🐦‍⬛', hp: 1, ms: 9000 },
+  mole: { name: 'Topo Ladrón', icon: '🦡', hp: 1, ms: 9000 },
+  fox: { name: 'Zorro Astuto', icon: '🦊', hp: 1, ms: 8500 },
+  boar: { name: 'Jabalí Salvaje', icon: '🐗', hp: 1, ms: 8000 },
+  locust: { name: 'Plaga de Langostas', icon: '🦗', hp: 1, ms: 8000 },
+  armored_mole: { name: 'Topo Blindado', icon: '🦡🛡️', hp: 1, ms: 6000 },
+  goblin: { name: 'Duende Saqueador', icon: '👺', hp: 2, ms: 9000 },
+  bear: { name: 'Oso Goloso', icon: '🐻', hp: 1, ms: 7500 },
+  seagull: { name: 'Gaviota Pirata', icon: '🕊️', hp: 1, ms: 7000 },
+  crystal_worm: { name: 'Gusano de Cristal', icon: '🐛💎', hp: 1, ms: 7500 },
+  shadow_wraith: { name: 'Espectro de Sombra', icon: '👻', hp: 2, ms: 8000 }
+};
+
+function getThreatTargets(type) {
+  const activeObjects = state.objects.filter(obj => state.unlockedSectors[obj.sector]);
+  const plots = activeObjects.filter(obj => obj.type === 'plot' && obj.state === 'planted');
+  const sunflowers = activeObjects.filter(obj => obj.type === 'sunflower');
+  if (['crow', 'boar', 'locust'].includes(type)) return plots;
+  if (type === 'crystal_worm') return plots.filter(plot => plot.tier >= 3 && plot.tier <= 4);
+  if (type === 'mole' || type === 'armored_mole') return sunflowers;
+  if (type === 'goblin') {
+    return sunflowers.concat(activeObjects.filter(obj => obj.type === 'station'));
+  }
+  if (type === 'bear') return activeObjects.filter(obj => obj.type === 'beehive' || obj.type === 'barn');
+  if (type === 'seagull') {
+    return sunflowers.filter(obj => obj.isNft || obj.sunflowerId === 'sf_golden');
+  }
+  if (type === 'shadow_wraith') return sunflowers;
+  if (type === 'fox') {
+    return state.animals
+      .filter(animal => Number.isFinite(animal.x) && Number.isFinite(animal.y))
+      .map(animal => ({
+        animalUid: animal.uid,
+        tx: Math.floor(animal.x / TILE),
+        ty: Math.floor(animal.y / TILE)
+      }));
+  }
+  return [];
+}
+
 function spawnRandomThreat() {
   if (designMode || state.threats.length >= 2) return;
-  if (state.animals.length > 0 && Math.random() < 0.25) {
-    const animal = state.animals[Math.floor(Math.random() * state.animals.length)];
-    const tx = Math.floor(animal.x / TILE);
-    const ty = Math.floor(animal.y / TILE);
-    if (state.activePet?.id === 'dog') {
-      showToast('🐕 ¡Tu Perrito Granjero ahuyentó a un Zorro!');
-      return;
+  const unlocked = getUnlockedCount();
+  if (state.islandLevel === 0 && unlocked < 2) return;
+
+  const possibleThreats = [];
+  if (unlocked >= 2 || state.islandLevel >= 1) possibleThreats.push('crow');
+  if (unlocked >= 3 || state.islandLevel >= 1) possibleThreats.push('mole');
+  if (unlocked >= 4 || state.islandLevel >= 1) possibleThreats.push('fox');
+  if (unlocked >= 5 || state.islandLevel >= 1) possibleThreats.push('boar');
+  if (unlocked >= 6 || state.islandLevel >= 1) possibleThreats.push('locust');
+  if (unlocked >= 7 || state.islandLevel >= 1) possibleThreats.push('armored_mole');
+  if (unlocked >= 8 || state.islandLevel >= 1) possibleThreats.push('goblin');
+  if (state.islandLevel >= 1) possibleThreats.push('bear');
+  if (state.islandLevel >= 2) possibleThreats.push('seagull', 'crystal_worm');
+  if (state.islandLevel >= 3) possibleThreats.push('shadow_wraith');
+
+  const choices = [];
+  for (const type of possibleThreats) {
+    const targets = getThreatTargets(type);
+    const vulnerableTargets = targets.filter(target =>
+      !isTileProtected(target.tx, target.ty, type)
+    );
+    if (vulnerableTargets.length) {
+      choices.push({
+        type,
+        target: vulnerableTargets[Math.floor(Math.random() * vulnerableTargets.length)]
+      });
+    } else if (type === 'fox' && state.activePet?.id === 'dog' && targets.length) {
+      choices.push({ type, target: targets[0], blockedByDog: true });
     }
-    if (isTileProtected(tx, ty, 'fox')) {
-      showToast('🌞 ¡El Tótem del Sol NFT ahuyentó a un Zorro!');
-      return;
-    }
-    state.threats.push({
-      id: 'fox_' + Date.now(), type: 'fox', tx, ty,
-      animalUid: animal.uid, stealAt: Date.now() + 9000
-    });
-    showToast('⚠️ ¡Un Zorro 🦊 acecha a tus animales! Ahuyéntalo antes de 9 segundos');
+  }
+  if (!choices.length) return;
+
+  const choice = choices[Math.floor(Math.random() * choices.length)];
+  const definition = THREAT_DEFINITIONS[choice.type];
+  if (choice.blockedByDog) {
+    showToast('🐕 ¡Tu Perrito Granjero ahuyentó a un Zorro!');
     return;
   }
-  const activePlots = state.objects.filter(o => o.type === 'plot' && state.unlockedSectors[o.sector] && o.state !== 'empty');
-  const activeBuildings = state.objects.filter(o => o.type === 'building' && state.unlockedSectors[o.sector]);
+  const now = Date.now();
+  state.threats.push({
+    id: `th_${now}_${Math.floor(Math.random() * 100000)}`,
+    type: choice.type, tx: choice.target.tx, ty: choice.target.ty,
+    targetId: choice.target.id, animalUid: choice.target.animalUid,
+    hp: definition.hp, maxHp: definition.hp, stealAt: now + definition.ms
+  });
+  showToast(`⚠️ ¡${definition.icon} ${definition.name} amenaza tus recursos! Haz clic antes de ${definition.ms / 1000}s`);
+}
 
-  if (activeBuildings.length > 0 && Math.random() < 0.55) {
-    const target = activeBuildings[Math.floor(Math.random() * activeBuildings.length)];
-    if (!isTileProtected(target.tx, target.ty, 'mole')) {
-      state.threats.push({ id: 'th_' + Date.now(), type: 'mole', tx: target.tx, ty: target.ty, stealAt: Date.now() + 9000 });
-      showToast("⚠️ ¡Un Topo ladrón apareció junto a tu edificio! Hazle CLIC rápido");
-    }
-  } else if (activePlots.length > 0) {
-    const target = activePlots[Math.floor(Math.random() * activePlots.length)];
-    if (!isTileProtected(target.tx, target.ty, 'crow')) {
-      state.threats.push({ id: 'th_' + Date.now(), type: 'crow', tx: target.tx, ty: target.ty, stealAt: Date.now() + 9000 });
-      showToast("⚠️ ¡Un Cuervo bajó a tus cultivos! Hazle CLIC para espantarlo");
-    }
+function stealFirstAvailableItem(keysToTry) {
+  for (const key of keysToTry) {
+    if (getItemCount(key) <= 0) continue;
+    consumeItem(key, 1);
+    return RESOURCE_LABELS[key] || key;
   }
+  return null;
 }
 
 function update(dt) {
@@ -1941,23 +2073,72 @@ function update(dt) {
   for (let i = state.threats.length - 1; i >= 0; i--) {
     const th = state.threats[i];
     if (now >= th.stealAt) {
+      const target = state.objects.find(obj => obj.id === th.targetId) ||
+        state.objects.find(obj => obj.tx === th.tx && obj.ty === th.ty);
       if (th.type === 'fox') {
         const animal = state.animals.find(item => item.uid === th.animalUid);
         if (animal) {
           animal.fed = false;
           animal.readyAt = 0;
-          showToast(`🦊 ¡El Zorro robó la producción de tu ${animal.type === 'chicken' ? 'gallina' : 'vaca'}!`);
+          showToast('🦊 ¡El Zorro robó la producción de tu animal!');
         } else {
           showToast('🦊 El Zorro huyó sin encontrar producción');
+        }
+      } else if (['crow', 'boar', 'locust', 'crystal_worm'].includes(th.type)) {
+        const plot = target?.type === 'plot' ? target :
+          state.objects.find(obj => obj.type === 'plot' && obj.tx === th.tx && obj.ty === th.ty);
+        if (plot) {
+          plot.state = 'empty';
+          plot.watered = false;
+          plot.fertilized = false;
+          plot.plantedAt = 0;
+          plot.cropId = null;
+          const definition = THREAT_DEFINITIONS[th.type];
+          showToast(`🌱 ¡${definition.name} destruyó el cultivo de esa parcela!`);
+        } else {
+          showToast(`🐾 ${THREAT_DEFINITIONS[th.type].name} no encontró un cultivo`);
+        }
+      } else if (th.type === 'bear') {
+        const key = target?.type === 'barn' ? 'milk' : (target?.type === 'beehive' ? 'honey' : null);
+        const stolen = key ? Math.min(state[key] || 0, 1) : 0;
+        if (key) state[key] = (state[key] || 0) - stolen;
+        showToast(stolen
+          ? `🐻 ¡El Oso robó 1 ${key === 'milk' ? 'Leche 🥛' : 'Miel 🍯'}!`
+          : '🐻 El Oso no encontró Miel ni Leche para robar');
+      } else if (th.type === 'seagull') {
+        const stolen = target?.type === 'sunflower' ? target.storedAmount : 0;
+        if (target?.type === 'sunflower') target.storedAmount = 0;
+        showToast(stolen > 0
+          ? `🕊️ ¡La Gaviota robó ${stolen.toFixed(2)} ${target.isNft ? 'POKI' : 'SOL'} de producción!`
+          : '🕊️ La Gaviota huyó sin encontrar producción');
+      } else if (th.type === 'shadow_wraith') {
+        const stolen = target?.type === 'sunflower' ? target.storedAmount : 0;
+        if (target?.type === 'sunflower') target.storedAmount = 0;
+        showToast(stolen > 0
+          ? `👻 ¡El Espectro vació ${stolen.toFixed(2)} ${target.isNft ? 'POKI' : 'SOL'} del Girasol!`
+          : '👻 El Espectro huyó sin encontrar producción');
+      } else if (th.type === 'armored_mole') {
+        const item = stealFirstAvailableItem(['iron_ingot', 'iron', 'plank', 'wood']);
+        if (item) showToast(`🦡🛡️ ¡El Topo Blindado robó ${item}!`);
+        else {
+          const stolen = Math.min(state.sol, 25);
+          state.sol -= stolen;
+          showToast(`🦡🛡️ ¡El Topo Blindado robó ${stolen} SOL!`);
+        }
+      } else if (th.type === 'goblin') {
+        const item = stealFirstAvailableItem(['crate', 'gold_ingot', 'oak_beam', 'plank', 'wood']);
+        if (item) showToast(`👺 ¡El Duende Saqueador robó ${item}!`);
+        else {
+          const stolen = Math.min(state.sol, 30);
+          state.sol -= stolen;
+          showToast(`👺 ¡El Duende Saqueador robó ${stolen} SOL!`);
         }
       } else if (th.type === 'mole') {
         const stolen = Math.min(state.sol, 15);
         state.sol -= stolen;
-        showToast(`🦡 ¡El Topo huyó robándote ${stolen} SOL! Coloca una Trampa o Gólem NFT`);
+        showToast(`🦡 ¡El Topo Ladrón robó ${stolen} SOL!`);
       } else {
-        const plot = state.objects.find(o => o.type === 'plot' && o.tx === th.tx && o.ty === th.ty);
-        if (plot) { plot.state = 'empty'; plot.watered = false; plot.fertilized = false; }
-        showToast("🐦‍⬛ ¡El Cuervo se comió tu cultivo! Coloca un Espantapájaros");
+        showToast('⚠️ El enemigo huyó sin encontrar un objetivo');
       }
       state.threats.splice(i, 1);
       updateHUD();
@@ -1973,7 +2154,13 @@ function update(dt) {
       const crop = CROPS_CATALOG.find(item => item.id === obj.cropId) || CROPS_CATALOG[0];
       const plotTier = Math.max(1, obj.tier || 1);
       const tierGrowthMultiplier = ({ 1: 1, 2: 0.8, 3: 0.65, 4: 0.5 })[plotTier] || 1;
-      const growMs = getGameDuration(crop.growMs) * tierGrowthMultiplier;
+      let growMs = getGameDuration(crop.growMs) * tierGrowthMultiplier;
+      for (const defense of state.objects) {
+        if (defense.type !== 'defense' || !state.unlockedSectors[defense.sector]) continue;
+        if (Math.hypot(defense.tx - obj.tx, defense.ty - obj.ty) > defense.radius) continue;
+        if (defense.defenseId === 'golden_scarecrow_nft') growMs /= 1.25;
+        if (defense.defenseId === 'garden_fairy_nft' && crop.isRare) growMs /= 1.2;
+      }
       if (now - obj.plantedAt >= growMs) obj.state = 'ready';
     }
     if (obj.type === 'sunflower') {
@@ -1985,7 +2172,8 @@ function update(dt) {
       if (obj.isNft) {
         const remainingRoi = Math.max(0, obj.maxRoiPoki - obj.totalEarnedPoki - obj.storedAmount);
         if (now < obj.fedUntil && remainingRoi > 0) {
-          obj.storedAmount += Math.min(remainingRoi, obj.pokiPerHour * elapsedHours);
+          const bonus = getSunflowerPokiBonus(obj);
+          obj.storedAmount += Math.min(remainingRoi, obj.pokiPerHour * elapsedHours * bonus);
         }
       } else {
         const mult = getBuildingBonus(obj);
@@ -2310,14 +2498,26 @@ function draw() {
     ctx.restore();
   }
 
-  // 6. Amenazas activas (Topos y Cuervos)
+  // 6. Amenazas activas
   for (const th of state.threats) {
     const tx = th.tx * TILE, ty = th.ty * TILE;
     const pulse = Math.sin(Date.now() / 120) * 3;
+    const definition = THREAT_DEFINITIONS[th.type] || { icon: '👾', hp: 1 };
+    const maxHp = th.maxHp || definition.hp;
+    const hp = Number.isFinite(th.hp) ? th.hp : maxHp;
     ctx.fillStyle = 'rgba(220, 38, 38, 0.45)';
     ctx.beginPath(); ctx.arc(tx + 24, ty + 24, 22 + pulse, 0, Math.PI * 2); ctx.fill();
     ctx.font = '26px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(th.type === 'fox' ? '🦊' : (th.type === 'mole' ? '🦡' : '🐦‍⬛'), tx + 24, ty + 32);
+    ctx.fillText(definition.icon, tx + 24, ty + 32);
+    if (maxHp > 1) {
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(tx + 10, ty + 2, 28, 5);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(tx + 10, ty + 2, 28 * Math.max(0, hp) / maxHp, 5);
+      ctx.font = '10px sans-serif';
+      ctx.fillStyle = '#fff';
+      ctx.fillText(`❤️ ${hp}/${maxHp}`, tx + 24, ty - 3);
+    }
   }
 
   // 7. Indicador del cursor

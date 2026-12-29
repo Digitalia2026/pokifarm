@@ -311,7 +311,7 @@ function openNpcModal(buildingId) {
         <div class="card-item nft">
           <div style="font-size:18px;">${d.icon} <b>${d.name}</b></div>
           <div style="font-size:11px;">${d.desc}</div>
-          <div style="font-size:12px; color:#fde047;">Precio: ${d.cost.poki} 🪙 POKI</div>
+          <div style="font-size:12px; color:#fde047;">Precio: ${d.costPoki} 🪙 POKI</div>
           <button class="btn btn-evolve" style="display:block;" onclick="svBuyNftToInventory('${d.id}')">Comprar NFT</button>
         </div>
       `;
@@ -486,12 +486,14 @@ function svAdoptPet(petId) {
 }
 function svBuyNftToInventory(nftId) {
   const d = DEFENSES_CATALOG.find(item => item.id === nftId);
-  if (!d || state.poki < d.cost.poki) return showToast("❌ No tienes suficientes POKI");
-  state.poki -= d.cost.poki;
+  if (!d?.isNft) return;
+  if (state.poki < d.costPoki) return showToast("❌ No tienes suficientes POKI");
+  state.poki -= d.costPoki;
   closeNpcModal();
   returnToLand();
   state.placingItem = { kind: 'defense', data: d };
   updateHUD();
+  saveGame();
   showToast(`👑 ¡NFT adquirido! Haz clic en tu isla para colocar: ${d.name}`);
 }
 function svBuySunflowerNft(sunflowerId) {
