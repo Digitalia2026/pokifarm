@@ -124,5 +124,5 @@ const DEFAULT_STATE = {
 * La cabaña exterior carga `assets/cabin.png?v=2`, recorta márgenes transparentes usando el alpha del PNG y se dibuja con `148px` de alto, conservando su proporción y el humo sutil de la chimenea.
 
 ### E. Mapa de La Land
-* `drawIslandTerrain` dibuja `assets/land_full.jpeg` completa en una posición fija, alineada con el rectángulo de sectores definido en `SECTORS`; el océano usa el azul `#0088d1`.
-* La imagen maestra mantiene su proporción nativa y limpia la espuma blanca exterior al precargarse. Cada expansión bloqueada muestra un perímetro punteado y su coste; solo la siguiente en orden se puede comprar. Los biomas aplican filtros sutiles y el muelle sur ofrece viaje rápido a Sun Ville.
+* `SECTORS` cubre una cuadrícula continua de `33×18` tiles (`x: 3..35`, `y: 3..20`) y `drawIslandTerrain` escala el mapa con su proporción nativa, centrando la explanada verde sobre la cuadrícula.
+* `assets/land_full.jpeg` limpia la espuma exterior al precargarse; solo la próxima expansión bloqueada muestra perímetro punteado y cartel de compra. El muelle sur ocupa `x: 19..20`, `y: 21..23`; los biomas aplican filtros sutiles.

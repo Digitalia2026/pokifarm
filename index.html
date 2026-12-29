@@ -467,15 +467,15 @@ const DEFENSES_CATALOG = [
 const EXPANSION_ORDER = ['exp1', 'exp2', 'exp3', 'exp4', 'exp5', 'exp6', 'exp7', 'exp8'];
 
 const SECTORS = {
-  main: { x: 10, y: 7,  w: 6, h: 6, name: 'Speck Inicial' },
-  exp1: { x: 10, y: 3,  w: 6, h: 4, name: 'Exp 1: Claro del Bosque',   unlocks: 'Recursos del bosque', reqLvl: 1, cost: { sol: 60, wood: 10, stone: 0 }, signX: 12, signY: 6 },
-  exp2: { x: 16, y: 7,  w: 5, h: 6, name: 'Exp 2: Cantera de Hierro',  unlocks: 'Hierro T2 y Girasol Gigante', reqLvl: 2, cost: { sol: 120, wood: 15, stone: 10 }, signX: 15, signY: 9 },
-  exp3: { x: 16, y: 3,  w: 5, h: 4, name: 'Exp 3: Colina de Cuarzo',   unlocks: 'Recursos de cuarzo T3', reqLvl: 3, cost: { sol: 220, plank: 5, stone: 15 }, signX: 15, signY: 7 },
-  exp4: { x: 5,  y: 7,  w: 5, h: 6, name: 'Exp 4: Valle Fértil',       unlocks: 'Parcelas y Girasol Dorado', reqLvl: 4, cost: { sol: 350, plank: 8, stone: 20 }, signX: 10, signY: 9 },
-  exp5: { x: 5,  y: 3,  w: 5, h: 4, name: 'Exp 5: Pradera del Horno',  unlocks: 'Zona de cultivo avanzada', reqLvl: 5, cost: { sol: 550, plank: 12, crate: 5 }, signX: 10, signY: 7 },
-  exp6: { x: 5,  y: 13, w: 5, h: 4, name: 'Exp 6: Jardín Botánico',    unlocks: 'Girasol Real', reqLvl: 6, cost: { sol: 800, plank: 15, crate: 8 }, signX: 10, signY: 12 },
-  exp7: { x: 10, y: 13, w: 6, h: 4, name: 'Exp 7: Risco de Forja',     unlocks: 'Materiales de forja T4', reqLvl: 7, cost: { sol: 1150, plank: 20, crate: 12 }, signX: 12, signY: 12 },
-  exp8: { x: 16, y: 13, w: 5, h: 4, name: 'Exp 8: Bahía Mercante',     unlocks: 'Expansión final de la isla', reqLvl: 8, cost: { sol: 1600, plank: 25, crate: 15, iron_ingot: 2 }, signX: 15, signY: 12 }
+  exp5: { x: 3, y: 3, w: 11, h: 6, name: 'Expansión 5', reqLvl: 5, costSol: 550, cost: { plank: 12, crate: 5 }, unlocks: 'Zona de cultivo avanzada', signX: 8, signY: 6 },
+  exp1: { x: 14, y: 3, w: 11, h: 6, name: 'Expansión 1', reqLvl: 1, costSol: 60, cost: { wood: 10 }, unlocks: 'Recursos del bosque', signX: 19, signY: 6 },
+  exp3: { x: 25, y: 3, w: 11, h: 6, name: 'Expansión 3', reqLvl: 3, costSol: 220, cost: { plank: 5, stone: 15 }, unlocks: 'Recursos de cuarzo T3', signX: 30, signY: 6 },
+  exp4: { x: 3, y: 9, w: 11, h: 6, name: 'Expansión 4', reqLvl: 4, costSol: 350, cost: { plank: 8, stone: 20 }, unlocks: 'Parcelas y Girasol Dorado', signX: 8, signY: 12 },
+  main: { x: 14, y: 9, w: 11, h: 6, name: 'Parcela Inicial', costSol: 0, cost: {} },
+  exp2: { x: 25, y: 9, w: 11, h: 6, name: 'Expansión 2', reqLvl: 2, costSol: 120, cost: { wood: 15, stone: 10 }, unlocks: 'Hierro T2 y Girasol Gigante', signX: 30, signY: 12 },
+  exp6: { x: 3, y: 15, w: 11, h: 6, name: 'Expansión 6', reqLvl: 6, costSol: 800, cost: { plank: 15, crate: 8 }, unlocks: 'Girasol Real', signX: 8, signY: 18 },
+  exp7: { x: 14, y: 15, w: 11, h: 6, name: 'Expansión 7', reqLvl: 7, costSol: 1150, cost: { plank: 20, crate: 12 }, unlocks: 'Materiales de forja T4', signX: 19, signY: 18 },
+  exp8: { x: 25, y: 15, w: 11, h: 6, name: 'Expansión 8', reqLvl: 8, costSol: 1600, cost: { plank: 25, crate: 15, iron_ingot: 2 }, unlocks: 'Expansión final de la isla', signX: 30, signY: 18 }
 };
 const ISLAND_MAP_BOUNDS = (() => {
   const sectors = Object.values(SECTORS);
@@ -487,11 +487,11 @@ const ISLAND_MAP_BOUNDS = (() => {
 })();
 const ISLAND_DOCK = {
   tx: Math.floor((ISLAND_MAP_BOUNDS.left + ISLAND_MAP_BOUNDS.right) / 2),
-  ty: ISLAND_MAP_BOUNDS.bottom - 1
+  ty: ISLAND_MAP_BOUNDS.bottom
 };
 function isIslandDockTile(tx, ty) {
-  return tx >= ISLAND_DOCK.tx - 1 && tx <= ISLAND_DOCK.tx + 1 &&
-    ty >= ISLAND_DOCK.ty - 1 && ty <= ISLAND_DOCK.ty;
+  return tx >= ISLAND_DOCK.tx && tx < ISLAND_DOCK.tx + 2 &&
+    ty >= ISLAND_DOCK.ty && ty < ISLAND_DOCK.ty + 3;
 }
 
 const ISLAND_LEVELS = [
@@ -718,24 +718,24 @@ const DEFAULT_STATE = {
     exp4: false, exp5: false, exp6: false, exp7: false, exp8: false
   },
   avatar: { hairStyle: 'bowlhair' },
-  player: { x: 12 * TILE + 24, y: 10 * TILE + 24, dir: 'down', walkCycle: 0, actionAnim: 0, actionType: null },
+  player: { x: 19 * TILE + 24, y: 12 * TILE + 24, dir: 'down', walkCycle: 0, actionAnim: 0, actionType: null },
   cabinPlayer: { x: 9 * TILE, y: 8.5 * TILE, dir: 'up', walkCycle: 0, actionAnim: 0 },
   threats: [],
   objects: [
-    { id: 'cabin', type: 'cabin', tx: 12, ty: 7, w: 2, h: 2, sector: 'main' },
-    { id: 't1', type: 'tree', tier: 1, tx: 10, ty: 8, hp: 3, maxHp: 3, regenAt: 0, sector: 'main' },
-    { id: 'r1', type: 'rock', tier: 1, tx: 15, ty: 11, hp: 3, maxHp: 3, regenAt: 0, sector: 'main' },
-    { id: 'p1', type: 'plot', tier: 1, tx: 11, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
-    { id: 'p2', type: 'plot', tier: 1, tx: 12, ty: 10, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
-    { id: 'p3', type: 'plot', tier: 1, tx: 11, ty: 11, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
-    { id: 'p4', type: 'plot', tier: 1, tx: 12, ty: 11, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
+    { id: 'cabin', type: 'cabin', tx: 18, ty: 10, w: 2, h: 2, sector: 'main' },
+    { id: 't1', type: 'tree', tier: 1, tx: 21, ty: 10, hp: 3, maxHp: 3, regenAt: 0, sector: 'main' },
+    { id: 'r1', type: 'rock', tier: 1, tx: 22, ty: 13, hp: 3, maxHp: 3, regenAt: 0, sector: 'main' },
+    { id: 'p1', type: 'plot', tier: 1, tx: 16, ty: 12, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
+    { id: 'p2', type: 'plot', tier: 1, tx: 17, ty: 12, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
+    { id: 'p3', type: 'plot', tier: 1, tx: 16, ty: 13, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
+    { id: 'p4', type: 'plot', tier: 1, tx: 17, ty: 13, state: 'empty', plantedAt: 0, watered: false, sector: 'main' },
 
-    { id: 'e1_t1', type: 'tree', tier: 1, tx: 11, ty: 4, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp1' },
-    { id: 'e1_t2', type: 'tree', tier: 1, tx: 14, ty: 4, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp1' },
-    { id: 'e2_r1', type: 'rock', tier: 1, tx: 18, ty: 8, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp2' },
-    { id: 'e2_i1', type: 'rock', tier: 2, tx: 19, ty: 10, hp: 4, maxHp: 4, regenAt: 0, sector: 'exp2' },
-    { id: 'e4_p1', type: 'plot', tier: 1, tx: 7, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' },
-    { id: 'e4_p2', type: 'plot', tier: 1, tx: 8, ty: 9, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' }
+    { id: 'e1_t1', type: 'tree', tier: 1, tx: 17, ty: 5, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp1' },
+    { id: 'e1_t2', type: 'tree', tier: 1, tx: 22, ty: 5, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp1' },
+    { id: 'e2_r1', type: 'rock', tier: 1, tx: 28, ty: 11, hp: 3, maxHp: 3, regenAt: 0, sector: 'exp2' },
+    { id: 'e2_i1', type: 'rock', tier: 2, tx: 32, ty: 12, hp: 4, maxHp: 4, regenAt: 0, sector: 'exp2' },
+    { id: 'e4_p1', type: 'plot', tier: 1, tx: 7, ty: 11, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' },
+    { id: 'e4_p2', type: 'plot', tier: 1, tx: 8, ty: 11, state: 'empty', plantedAt: 0, watered: false, sector: 'exp4' }
   ]
 };
 const savedState = JSON.parse(localStorage.getItem('pokifarm_v5'));
@@ -743,6 +743,50 @@ let state = savedState || JSON.parse(JSON.stringify(DEFAULT_STATE));
 state.player = { ...DEFAULT_STATE.player, ...(state.player || {}) };
 state.player.actionAnim = 0;
 state.player.actionType = null;
+state.unlockedSectors = {
+  ...DEFAULT_STATE.unlockedSectors,
+  ...(state.unlockedSectors || {}),
+  main: true
+};
+if (!Array.isArray(state.objects)) state.objects = JSON.parse(JSON.stringify(DEFAULT_STATE.objects));
+let islandLayoutMigrated = false;
+const LEGACY_INITIAL_OBJECT_POSITIONS = {
+  cabin: { from: [12, 7], to: [18, 10] },
+  t1: { from: [10, 8], to: [21, 10] },
+  r1: { from: [15, 11], to: [22, 13] },
+  p1: { from: [11, 10], to: [16, 12] },
+  p2: { from: [12, 10], to: [17, 12] },
+  p3: { from: [11, 11], to: [16, 13] },
+  p4: { from: [12, 11], to: [17, 13] },
+  e1_t1: { from: [11, 4], to: [17, 5] },
+  e1_t2: { from: [14, 4], to: [22, 5] },
+  e2_r1: { from: [18, 8], to: [28, 11] },
+  e2_i1: { from: [19, 10], to: [32, 12] },
+  e4_p1: { from: [7, 9], to: [7, 11] },
+  e4_p2: { from: [8, 9], to: [8, 11] }
+};
+state.objects.forEach(obj => {
+  if (!obj || !Number.isFinite(obj.tx) || !Number.isFinite(obj.ty)) return;
+  const legacyPosition = LEGACY_INITIAL_OBJECT_POSITIONS[obj.id];
+  if (legacyPosition && obj.tx === legacyPosition.from[0] && obj.ty === legacyPosition.from[1]) {
+    [obj.tx, obj.ty] = legacyPosition.to;
+    islandLayoutMigrated = true;
+  }
+  const sector = SECTORS[obj.sector];
+  if (!sector) return;
+  const width = Math.max(1, Number(obj.w) || 1);
+  const height = Math.max(1, Number(obj.h) || 1);
+  const maxTx = sector.x + sector.w - width;
+  const maxTy = sector.y + sector.h - height;
+  if (maxTx < sector.x || maxTy < sector.y) return;
+  const tx = Math.max(sector.x, Math.min(maxTx, obj.tx));
+  const ty = Math.max(sector.y, Math.min(maxTy, obj.ty));
+  if (tx !== obj.tx || ty !== obj.ty) {
+    obj.tx = tx;
+    obj.ty = ty;
+    islandLayoutMigrated = true;
+  }
+});
 state.cabinObjects = Array.isArray(state.cabinObjects)
   ? state.cabinObjects.filter(obj => obj && obj.type === 'chest' && Number.isFinite(obj.tx) && Number.isFinite(obj.ty))
   : [];
@@ -2301,6 +2345,42 @@ function isWalkable(px, py) {
   return true;
 }
 
+function keepPlayerInMainSector() {
+  const main = SECTORS.main;
+  const playerTx = Math.floor(state.player.x / TILE);
+  const playerTy = Math.floor(state.player.y / TILE);
+  if (playerTx >= main.x && playerTx < main.x + main.w &&
+      playerTy >= main.y && playerTy < main.y + main.h &&
+      isWalkable(state.player.x, state.player.y)) return;
+
+  const spawnX = DEFAULT_STATE.player.x;
+  const spawnY = DEFAULT_STATE.player.y;
+  const candidates = [];
+  for (let ty = main.y; ty < main.y + main.h; ty++) {
+    for (let tx = main.x; tx < main.x + main.w; tx++) {
+      candidates.push({
+        x: tx * TILE + TILE / 2,
+        y: ty * TILE + TILE / 2,
+        distance: Math.hypot(tx * TILE + TILE / 2 - spawnX, ty * TILE + TILE / 2 - spawnY)
+      });
+    }
+  }
+  candidates.sort((a, b) => a.distance - b.distance);
+  const safeSpawn = candidates.find(candidate => isWalkable(candidate.x, candidate.y));
+  if (!safeSpawn) {
+    console.error('No se encontró una casilla libre para reubicar al jugador en la parcela inicial');
+    return;
+  }
+  state.player.x = safeSpawn.x;
+  state.player.y = safeSpawn.y;
+  state.player.dir = 'down';
+  state.player.walkCycle = 0;
+  islandLayoutMigrated = true;
+}
+
+keepPlayerInMainSector();
+if (islandLayoutMigrated) saveGame();
+
 // ===== Troncos y objetos caídos al talar =====
 const DROP_FLIGHT_MS = 420;
 const DROP_STAGGER_MS = 90;
@@ -2509,7 +2589,7 @@ function interactAt(tx, ty) {
   }
 
   if (isIslandDockTile(tx, ty)) {
-    if (!getSectorAt(ISLAND_DOCK.tx, ISLAND_DOCK.ty)) {
+    if (!state.unlockedSectors.exp7) {
       return showToast('🔒 Desbloquea Exp 7 para acceder al muelle');
     }
     if (!isTileInRange(tx, ty)) return showToast('👣 Acércate al muelle para viajar a Sun Ville');
@@ -2652,7 +2732,8 @@ function interactAt(tx, ty) {
     if (state.level < sec.reqLvl) {
       showToast(`🔒 ${sec.name} requiere Nivel ${sec.reqLvl}`);
     } else {
-      const costs = Object.entries(c).filter(([, amount]) => Number(amount) > 0);
+      const costs = [['sol', sec.costSol], ...Object.entries(c)]
+        .filter(([, amount]) => Number(amount) > 0);
       const missing = costs.filter(([key, amount]) => getItemCount(key) < Number(amount));
       if (missing.length) {
         const costText = costs.map(([key, amount]) =>
@@ -3391,27 +3472,24 @@ function draw() {
   }
 
   const nextExpKey = getNextExpansionKey();
-  for (const [index, key] of EXPANSION_ORDER.entries()) {
-    if (state.unlockedSectors[key]) continue;
-    const sec = SECTORS[key];
+  if (nextExpKey) {
+    const index = EXPANSION_ORDER.indexOf(nextExpKey);
+    const sec = SECTORS[nextExpKey];
     const x = sec.x * TILE;
     const y = sec.y * TILE;
     const width = sec.w * TILE;
     const height = sec.h * TILE;
     const centerX = (sec.x + sec.w / 2) * TILE;
     const centerY = (sec.y + sec.h / 2) * TILE;
-    const isNextExpansion = key === nextExpKey;
 
     ctx.save();
-    ctx.setLineDash([6, 6]);
-    ctx.strokeStyle = isNextExpansion ? '#fde047' : 'rgba(255, 255, 255, 0.45)';
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 2.5;
     ctx.strokeRect(x, y, width, height);
     ctx.setLineDash([]);
 
-    const label = isNextExpansion
-      ? `🔒 Exp ${index + 1} — ☀️ ${sec.cost.sol} SOL`
-      : `🔒 Exp ${index + 1}`;
+    const label = `🔒 Exp ${index + 1} — ☀️ ${sec.costSol} SOL`;
     ctx.font = 'bold 11px sans-serif';
     const cardWidth = Math.ceil(ctx.measureText(label).width + 20);
     const cardHeight = 30;
@@ -3419,12 +3497,12 @@ function draw() {
     ctx.beginPath();
     ctx.roundRect(centerX - cardWidth / 2, centerY - cardHeight / 2, cardWidth, cardHeight, 6);
     ctx.fill();
-    ctx.strokeStyle = isNextExpansion ? '#fde047' : 'rgba(255, 255, 255, 0.35)';
+    ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = isNextExpansion ? '#fef08a' : '#f8fafc';
+    ctx.fillStyle = '#fef08a';
     ctx.fillText(label, centerX, centerY);
     ctx.restore();
   }
@@ -3670,9 +3748,9 @@ function draw() {
     ctx.restore();
   }
 
-  if (getSectorAt(ISLAND_DOCK.tx, ISLAND_DOCK.ty)) {
-    const dockX = Math.round((ISLAND_DOCK.tx + 0.5) * TILE);
-    const dockY = Math.round((ISLAND_DOCK.ty + 0.5) * TILE);
+  if (state.unlockedSectors.exp7) {
+    const dockX = Math.round((ISLAND_DOCK.tx + 1) * TILE);
+    const dockY = Math.round((ISLAND_DOCK.ty + 1.5) * TILE);
     const bob = Math.round(Math.sin(Date.now() / 360) * 2);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
