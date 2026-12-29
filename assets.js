@@ -63,6 +63,7 @@
     'cabin.png',
     'cabin_interior_closed.jpeg',
     'cabin_interior_open.jpeg',
+    'cabin_second_floor.jpeg',
     'spr_tileset_sunnysideworld_16px.png',
     'spr_tileset_sunnysideworld_forest_32px.png',
     ...SUNVILLE_BUILDING_IDS.map(id => `assets/buildings/${id}.png`),
@@ -736,11 +737,55 @@
     return true;
   }
 
+  function drawCabinObjects(ctx, cabinObjects, tileSize) {
+    for (const chest of cabinObjects || []) {
+      const x = Math.round(chest.tx * tileSize);
+      const y = Math.round(chest.ty * tileSize);
+      ctx.fillStyle = 'rgba(25, 16, 12, 0.35)';
+      ctx.fillRect(x + 5, y + 34, tileSize - 10, 7);
+      ctx.fillStyle = '#44291d';
+      ctx.fillRect(x + 5, y + 17, tileSize - 10, 21);
+      ctx.fillStyle = '#8c5828';
+      ctx.fillRect(x + 7, y + 18, tileSize - 14, 17);
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(x + 9, y + 20, tileSize - 18, 3);
+      ctx.fillRect(x + 8, y + 32, tileSize - 16, 3);
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(x + 21, y + 25, 6, 6);
+      ctx.fillStyle = '#7c4a24';
+      ctx.fillRect(x + 23, y + 26, 2, 4);
+    }
+  }
+
+  function drawCabinPlayer(ctx, player) {
+    const cabinPlayer = {
+      ...player,
+      x: Math.round(player.x),
+      y: Math.round(player.y)
+    };
+    if (!drawSunnysidePlayer(ctx, cabinPlayer, {
+      hairStyle: player.hairStyle || 'bowlhair',
+      title: player.title || ''
+    })) {
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(cabinPlayer.x - 8, cabinPlayer.y - 20, 16, 20);
+      ctx.fillStyle = '#f1c27d';
+      ctx.fillRect(cabinPlayer.x - 6, cabinPlayer.y - 30, 12, 12);
+    }
+  }
+
+  function getCabinCanvasSize(ctx, tileSize) {
+    return {
+      width: tileSize * 18,
+      height: tileSize * 11,
+      canvasWidth: ctx.canvas?.width || window.innerWidth || 1280,
+      canvasHeight: ctx.canvas?.height || window.innerHeight || 720
+    };
+  }
+
   function drawCabinInterior(ctx, player, cabinObjects, tileSize = 48) {
-    const roomWidth = tileSize * 18;
-    const roomHeight = tileSize * 11;
-    const canvasWidth = ctx.canvas?.width || window.innerWidth || 1280;
-    const canvasHeight = ctx.canvas?.height || window.innerHeight || 720;
+    const { width: roomWidth, height: roomHeight, canvasWidth, canvasHeight } =
+      getCabinCanvasSize(ctx, tileSize);
     const roomX = Math.round((canvasWidth - roomWidth) / 2);
     const roomY = Math.round((canvasHeight - roomHeight) / 2);
     const distanceToDoor = Math.hypot(player.x / tileSize - 9, player.y / tileSize - 10);
@@ -769,38 +814,34 @@
       }
     }
 
-    for (const chest of cabinObjects || []) {
-      const x = Math.round(chest.tx * tileSize);
-      const y = Math.round(chest.ty * tileSize);
-      ctx.fillStyle = 'rgba(25, 16, 12, 0.35)';
-      ctx.fillRect(x + 5, y + 34, tileSize - 10, 7);
-      ctx.fillStyle = '#44291d';
-      ctx.fillRect(x + 5, y + 17, tileSize - 10, 21);
-      ctx.fillStyle = '#8c5828';
-      ctx.fillRect(x + 7, y + 18, tileSize - 14, 17);
-      ctx.fillStyle = '#b45309';
-      ctx.fillRect(x + 9, y + 20, tileSize - 18, 3);
-      ctx.fillRect(x + 8, y + 32, tileSize - 16, 3);
-      ctx.fillStyle = '#eab308';
-      ctx.fillRect(x + 21, y + 25, 6, 6);
-      ctx.fillStyle = '#7c4a24';
-      ctx.fillRect(x + 23, y + 26, 2, 4);
-    }
+    drawCabinObjects(ctx, cabinObjects, tileSize);
+    drawCabinPlayer(ctx, player);
+    ctx.restore();
+    return true;
+  }
 
-    const cabinPlayer = {
-      ...player,
-      x: Math.round(player.x),
-      y: Math.round(player.y)
-    };
-    if (!drawSunnysidePlayer(ctx, cabinPlayer, {
-      hairStyle: player.hairStyle || window.state?.avatar?.hairStyle || 'bowlhair',
-      title: player.title || window.state?.activeTitle || ''
-    })) {
-      ctx.fillStyle = '#2563eb';
-      ctx.fillRect(cabinPlayer.x - 8, cabinPlayer.y - 20, 16, 20);
-      ctx.fillStyle = '#f1c27d';
-      ctx.fillRect(cabinPlayer.x - 6, cabinPlayer.y - 30, 12, 12);
+  function drawCabinSecondFloor(ctx, player, floor2Objects, tileSize = 48) {
+    const { width: roomWidth, height: roomHeight, canvasWidth, canvasHeight } =
+      getCabinCanvasSize(ctx, tileSize);
+    const roomX = Math.round((canvasWidth - roomWidth) / 2);
+    const roomY = Math.round((canvasHeight - roomHeight) / 2);
+    const image = getImage('assets/cabin_second_floor.jpeg');
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#2c1715';
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    ctx.translate(roomX, roomY);
+    if (image) {
+      ctx.drawImage(image, 0, 0, roomWidth, roomHeight);
+    } else {
+      ctx.fillStyle = '#75452e';
+      ctx.fillRect(0, 0, roomWidth, roomHeight);
+      ctx.fillStyle = '#bd7640';
+      ctx.fillRect(tileSize, tileSize * 3, tileSize * 16, tileSize * 7);
     }
+    drawCabinObjects(ctx, floor2Objects, tileSize);
+    drawCabinPlayer(ctx, player);
     ctx.restore();
     return true;
   }
@@ -1340,6 +1381,7 @@
   window.drawSunnysideRock = drawSunnysideRock;
   window.drawSunnysideCabin = drawSunnysideCabin;
   window.drawCabinInterior = drawCabinInterior;
+  window.drawCabinSecondFloor = drawCabinSecondFloor;
   window.drawSunnysideAnimal = drawSunnysideAnimal;
   window.drawSunVilleTerrain = drawSunVilleTerrain;
   window.drawSunVilleBuilding = drawSunVilleBuilding;

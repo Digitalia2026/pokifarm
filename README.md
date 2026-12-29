@@ -117,3 +117,7 @@ const DEFAULT_STATE = {
 * **Ganadería:** Gallinas (ponen hasta 5 huevos y entregan `chickenMeat`), Vacas (`milk` + `poop` para fabricar `fertilizer`) y Abejas (`honey`).
 * **Amenazas y Defensas:** Zona segura en inicio y Exp 1; a partir de Exp 2 hasta Santuario Solar aparecen 11 enemigos (`crow`, `mole`, `fox`, `boar`, `locust`, `armored_mole`, `goblin`, `bear`, `seagull`, `crystal_worm`, `shadow_wraith`) contrarrestados por defensas crafteables o Guardianes NFT.
 * **Sun Ville (`sunville.js`):** Mapa amplio de `56×42` cuadros (`x: 2..57, y: 2..43`) con 6 edificios con interiores (`store`, `bank`, `pets`, `nft`, `tavern`, `guild`) y conversión `500 SOL ➔ 1 POKI`.
+
+### D. Cabaña
+* La cabaña tiene dos escenas interiores conectadas por escaleras: `cabin_interior` y `cabin_second_floor`. Sus imágenes JPEG se dibujan a `18×11` tiles, con sprites del jugador y cofres encima.
+* Los cofres de cada piso se guardan por separado en `state.cabinObjects` y `state.cabinFloor2Objects`; ambos usan el mismo inventario y transferencia de recursos.
