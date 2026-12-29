@@ -76,6 +76,8 @@
       'assets/Crops/crate_base.png', 'assets/Crops/crate_top.png',
       'assets/Crops/egg.png', 'assets/Crops/fish.png', 'assets/Crops/milk.png',
       'assets/Crops/rock.png', 'assets/Crops/seeds_generic.png', 'assets/Crops/wood.png',
+      'assets/Mining/rock_stone.png', 'assets/Mining/rock_iron.png', 'assets/Mining/rock_gold.png',
+      'assets/Mining/item_stone.png', 'assets/Mining/item_iron.png', 'assets/Mining/item_gold.png',
       'assets/Crops/soil_00.png', 'assets/Crops/soil_01.png',
       'assets/Crops/soil_03.png', 'assets/Crops/soil_04.png',
       ...ANIMAL_TYPES.map(name => `assets/Animals/spr_deco_${name}_strip4.png`),
@@ -603,9 +605,18 @@
     return true;
   }
 
+  // Nodos de mineral T1-T3 (sprites de Sunnyside World recortados a assets/Mining).
+  // T4 conserva el rock.png genérico.
+  const ROCK_NODE_SPRITES = {
+    1: 'assets/Mining/rock_stone.png',
+    2: 'assets/Mining/rock_iron.png',
+    3: 'assets/Mining/rock_gold.png'
+  };
+
   function drawSunnysideRock(ctx, obj, x, y, tileSize) {
     if (obj.hp < 0) return false;
-    const image = getImage('assets/Crops/rock.png');
+    const nodeImage = ROCK_NODE_SPRITES[obj.tier] ? getImage(ROCK_NODE_SPRITES[obj.tier]) : null;
+    const image = nodeImage || getImage('assets/Crops/rock.png');
     if (!image) return false;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -614,11 +625,18 @@
       ctx.globalAlpha = 0.42;
       ctx.filter = 'grayscale(85%) brightness(0.75)';
     } else if (obj.tier >= 3) {
-      ctx.shadowColor = obj.tier === 4 ? '#c084fc' : '#38bdf8';
-      ctx.shadowBlur = obj.tier === 4 ? 12 : 5;
+      ctx.shadowColor = obj.tier === 4 ? '#c084fc' : '#facc15';
+      ctx.shadowBlur = obj.tier === 4 ? 12 : 6;
     }
-    const size = Math.min(34, tileSize);
-    ctx.drawImage(image, Math.round(x + (tileSize - size) / 2), Math.round(y + (tileSize - size) / 2), size, size);
+    if (nodeImage) {
+      // Escala entera 2x: el peñasco nativo mide 26x25 px y queda anclado a la base del tile.
+      const w = nodeImage.naturalWidth * 2;
+      const h = nodeImage.naturalHeight * 2;
+      ctx.drawImage(nodeImage, Math.round(x + (tileSize - w) / 2), Math.round(y + tileSize - h + 2), w, h);
+    } else {
+      const size = Math.min(34, tileSize);
+      ctx.drawImage(image, Math.round(x + (tileSize - size) / 2), Math.round(y + (tileSize - size) / 2), size, size);
+    }
     ctx.restore();
     return true;
   }

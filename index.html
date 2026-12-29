@@ -1957,10 +1957,20 @@ function isWalkable(px, py) {
 // ===== Troncos y objetos caídos al talar =====
 const DROP_FLIGHT_MS = 420;
 const DROP_STAGGER_MS = 90;
-const DROP_LABELS = { wood: 'Madera', oak: 'Roble', mahogany: 'Caoba', sacredWood: 'Madera Sagrada', sap: 'Savia Dorada' };
+const DROP_LABELS = { wood: 'Madera', oak: 'Roble', mahogany: 'Caoba', sacredWood: 'Madera Sagrada', sap: 'Savia Dorada', stone: 'Piedra', iron: 'Hierro', goldOre: 'Oro' };
 const DROP_TIER_COLORS = { 2: '#facc15', 3: '#38bdf8', 4: '#c084fc' };
-const dropLogImage = new Image();
-dropLogImage.src = 'assets/Crops/wood.png';
+const DROP_GLOW = { goldOre: '#facc15', iron: '#93c5fd' };
+const DROP_SPRITE_PATHS = {
+  wood: 'assets/Crops/wood.png',
+  stone: 'assets/Mining/item_stone.png',
+  iron: 'assets/Mining/item_iron.png',
+  goldOre: 'assets/Mining/item_gold.png'
+};
+const dropImages = {};
+for (const [key, path] of Object.entries(DROP_SPRITE_PATHS)) {
+  dropImages[key] = new Image();
+  dropImages[key].src = path;
+}
 const pickupFx = [];      // Vuelo al recoger (solo en memoria, no se guarda)
 const floatingTexts = []; // Textos flotantes (solo en memoria, no se guarda)
 
@@ -1979,9 +1989,16 @@ function shuffleInPlace(arr) {
 function spawnFloatingText(text, tx, ty, color = '#fef08a') {
   floatingTexts.push({ text, x: tx * TILE + TILE / 2, y: ty * TILE + 6, color, t0: performance.now() });
 }
+// Paso del tutorial que completa cada ítem al llegar al inventario (null = no avanza).
+function tutorialStepForDrop(key) {
+  if (['wood', 'oak', 'mahogany', 'sacredWood'].includes(key)) return 2;
+  if (['stone', 'iron', 'goldOre'].includes(key)) return 3;
+  return null;
+}
 function grantDropToInventory(key) {
   state[key] = (Number(state[key]) || 0) + 1;
-  if (key !== 'sap') advanceTutorial(2);
+  const step = tutorialStepForDrop(key);
+  if (step !== null) advanceTutorial(step);
 }
 // Reparte los ítems en los 8 tiles alrededor del árbol; si no hay sitio, prueba un radio 2 y,
 // como último recurso, los suma directo al inventario para que nunca se pierdan.
@@ -2020,7 +2037,7 @@ function collectDroppedItem(d) {
   state.droppedItems.splice(idx, 1);
   pickupFx.push({ key: d.key, tier: d.tier, x: d.tx * TILE + TILE / 2, y: d.ty * TILE + TILE / 2, t0: performance.now() });
   grantDropToInventory(d.key);
-  const color = d.key === 'sap' ? '#fbbf24' : (DROP_TIER_COLORS[d.tier] || '#fef08a');
+  const color = d.key === 'sap' ? '#fbbf24' : (DROP_GLOW[d.key] || DROP_TIER_COLORS[d.tier] || '#fef08a');
   spawnFloatingText(`+1 ${DROP_LABELS[d.key] || d.key}${d.key === 'sap' ? ' 🧪' : ''}`, d.tx, d.ty, color);
   updateHUD();
   saveGame();
@@ -2045,11 +2062,16 @@ function drawDropSprite(key, tier, x, y) {
     ctx.fill();
     ctx.shadowBlur = 0;
     ctx.stroke();
-  } else if (dropLogImage.complete && dropLogImage.naturalWidth) {
-    ctx.imageSmoothingEnabled = false;
-    const color = DROP_TIER_COLORS[tier];
-    if (color) { ctx.shadowColor = color; ctx.shadowBlur = 6; }
-    ctx.drawImage(dropLogImage, Math.round(x - 16), Math.round(y - 16), 33, 33);
+  } else {
+    const img = dropImages[key] || dropImages.wood;
+    if (img.complete && img.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      const glow = DROP_GLOW[key] || DROP_TIER_COLORS[tier];
+      if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 6; }
+      // Escala entera 3x: madera 33x33 px, minerales 30x30 px.
+      const w = img.naturalWidth * 3, h = img.naturalHeight * 3;
+      ctx.drawImage(img, Math.round(x - w / 2), Math.round(y - h / 2), w, h);
+    }
   }
   ctx.restore();
 }
@@ -2329,14 +2351,19 @@ function interactAt(tx, ty) {
         4: { key: 'sunGem', amount: 2, label: 'Gema Solar' }
       };
       const drop = dropByTier[obj.tier] || dropByTier[1];
-      state[drop.key] += drop.amount;
       addXp(10 * obj.tier);
       addSkillXp('foraging', 16 * obj.tier);
       const voidtoniumFound = state.skills.foraging.lvl >= 15 &&
         Math.random() < Math.min(0.25, 0.08 + state.skills.foraging.lvl * 0.0025);
       if (voidtoniumFound) state.voidtonium++;
-      showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}⛏️ +${drop.amount} ${drop.label} (Tier ${obj.tier})${voidtoniumFound ? ' · 🔮 ¡Extrajiste +1 Voidtonium!' : ''}`);
-      advanceTutorial(3);
+      // T1-T3 sueltan los minerales al suelo; T4 (Gema Solar) se mantiene como antes.
+      const dropsToGround = obj.tier <= 3;
+      if (dropsToGround) {
+        scatterDroppedItems(obj, Array.from({ length: drop.amount }, () => ({ key: drop.key })));
+      } else {
+        state[drop.key] += drop.amount;
+      }
+      showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}⛏️ ${dropsToGround ? `¡Roca rota! Recoge ${drop.amount} ${drop.label}` : `+${drop.amount} ${drop.label}`} (Tier ${obj.tier})${voidtoniumFound ? ' · 🔮 ¡Extrajiste +1 Voidtonium!' : ''}`);
     }
   } else if (obj.type === 'plot') {
     if (activeItem && activeItem.type === 'fertilizer') {
