@@ -504,13 +504,19 @@
     if (plot.state === 'planted' || plot.state === 'ready') {
       const cropId = plot.cropId || 'wheat';
       const progress = Math.min(1, Math.max(0, Number(growthProgress) || 0));
-      const stage = plot.state === 'ready' ? 5 : Math.min(4, Math.floor(progress * 5));
+      const mature = plot.state === 'ready' || progress >= 1;
+      const growthStage = mature ? 5 : progress <= 0.33 ? 0 : progress <= 0.66 ? 1 : 3;
+      if (mature) {
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 2 + Math.sin(Date.now() / 260) * 1.5;
+      }
       if (CUSTOM_CROP_TYPES.has(cropId)) {
-        drawCustomCropSprite(ctx, cropId, stage, x, y, tileSize);
+        drawCustomCropSprite(ctx, cropId, growthStage, x, y, tileSize);
       } else {
         const cropType = CROP_SPRITE_TYPES[cropId] || cropId;
         const validCropType = CROP_TYPES.includes(cropType) ? cropType : 'wheat';
-        const path = `assets/Crops/${validCropType}_${String(stage).padStart(2, '0')}.png`;
+        const spriteStage = mature ? 4 : growthStage;
+        const path = `assets/Crops/${validCropType}_${String(spriteStage).padStart(2, '0')}.png`;
         const image = getImage(path);
         if (image) {
           const scale = Math.min(3, Math.floor((tileSize - 8) / Math.max(image.naturalWidth, image.naturalHeight)));
@@ -519,12 +525,13 @@
           ctx.drawImage(
             image,
             Math.round(x + (tileSize - width) / 2),
-            Math.round(y + tileSize - height - 4),
+            Math.round(y + (tileSize - height) / 2),
             width,
             height
           );
         }
       }
+      ctx.shadowBlur = 0;
     }
     ctx.restore();
     return true;
