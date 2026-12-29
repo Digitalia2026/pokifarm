@@ -42,6 +42,7 @@ function enterSunVille() {
   svPlayer.dir = 'up';
   updateHUD();
   showToast("⛵ ¡Bienvenido a Sun Ville! Entra a los edificios y haz clic en los mostradores");
+  advanceTutorial(14);
 }
 
 function returnToLand() {

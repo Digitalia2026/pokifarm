@@ -197,8 +197,9 @@
   </div>
 
   <div id="tutorial-box" class="panel">
-    <div id="tutorial-title">📖 Tutorial Guiado</div>
-    <div id="tutorial-text">Usa W, A, S, D para caminar. Viaja a Sun Ville para comerciar y adoptar mascotas.</div>
+    <div id="tutorial-title">📖 Guía de PokiFarm (Paso 1/15)</div>
+    <div id="tutorial-text">1. Movimiento: Usa W, A, S, D o Flechas para caminar. El cuadro blanco en el suelo indica que el objetivo está dentro de tu alcance.</div>
+    <button id="tutorial-skip" class="btn btn-design" onclick="advanceTutorial(1)" style="display:none; margin-top:4px; padding:3px 7px;">Saltar ➔</button>
   </div>
 
   <div class="panel hud-action-bar">
@@ -437,6 +438,7 @@ const DEFAULT_STATE = {
   energy: 100,
   maxEnergy: 100,
   tutorialStep: 0,
+  tutorialCompleted: false,
   placingItem: null,
   crafted: {},
   toolInventory: createStarterToolInventory(),
@@ -499,11 +501,21 @@ let threatSpawnTimer = 14;
 let nextToolUid = Date.now();
 
 const TUTORIAL_STEPS = [
-  "Usa W, A, S, D para caminar. Viaja a Sun Ville con ⛵ para comerciar.",
-  "Selecciona el Hacha (1) y haz clic en un árbol para ganar Madera y XP.",
-  "Selecciona Semilla para plantar; usa un Kit de Parcela en tus cultivos para mejorarlos.",
-  "Selecciona Regadera para regar y Mano para cosechar.",
-  "¡Visita los edificios de Sun Ville, adopta mascotas y reclama tu Pase de Temporada!"
+  "1. Movimiento: Usa W, A, S, D o Flechas para caminar. El cuadro blanco en el suelo indica que el objetivo está dentro de tu alcance.",
+  "2. Economía del Juego: Tienes 2 monedas: ☀️ SOL (moneda interna para construir y comprar) y 🪙 POKI (Token principal de alto valor que canjeas en el Banco de Sun Ville).",
+  "3. Tala y Durabilidad: Selecciona el Hacha I en tu hotbar y haz CLIC en un árbol para ganar Madera 🪵. Fíjate en la barra verde inferior: muestra los usos que le quedan.",
+  "4. Minería por Tiers: Selecciona el Pico I y pica una roca para ganar Piedra 🪨. Los minerales duros (Hierro T2, Oro T3, Gema T4) requieren Picos del mismo Tier.",
+  "5. Siembra Dinámica: Selecciona las Semillas 🌱 en tu hotbar y haz CLIC en una parcela marrón. (Los ítems consumibles solo aparecen en el hotbar cuando tienes unidades).",
+  "6. Riego Obligatorio: Selecciona la Regadera 💧 y haz CLIC en el brote verde. ¡Recuerda que sin agua los cultivos nunca crecerán!",
+  "7. Cosecha y Nivel: Cuando el trigo brille dorado, usa la Mano ✋ para cosechar, ganar ☀️ SOL y subir tu Nivel (XP).",
+  "8. Girasoles y Edificios SOL: Abre 🔨 (Edificios SOL) arriba a la derecha, construye un Girasol Gigante 🌻 en tu pasto y haz CLIC sobre los ☀️ Soles que suelte cada hora.",
+  "9. Estaciones de Crafteo: Abre 🍳 arriba a la derecha, construye la Fogata Rústica 🔥 y colócala en tu isla para desbloquear recetas.",
+  "10. Cocina y Recetas: Haz CLIC en tu Fogata Rústica, elige Pan Rústico 🍞, pulsa 'Cocinar' y luego 'Recoger' al terminar el tiempo.",
+  "11. Recuperar Energía: Selecciona el Pan Rústico 🍞 en tu hotbar y haz CLIC encima de tu propio personaje para comértelo y recuperar Energía ⚡.",
+  "12. Tablero de Entregas: Abre 📦 arriba a la derecha y entrega pedidos de aldeanos para ganar ☀️ SOL, XP y tokens 🪙 POKI.",
+  "13. Expansión y Modo Diseño: Haz CLIC en el cartel 'VENTA' para agrandar tu isla, o pulsa 'M' (📐) para mover árboles, rocas y edificios sin colisiones.",
+  "14. Amenazas y Guardianes NFT: Espanta Topos 🦡 y Cuervos 🐦‍⬛ haciendo clic rápido, o coloca defensas y Guardianes NFT desde 🛡️ para proteger tu isla.",
+  "15. Sun Ville y Fusión de Herramientas: Viaja a Sun Ville (⛵) para comprar herramientas Tier 1 en el Almacén y quema 2 gastadas en Carpintería/Herrería para forjar Tier 2 a Tier 4."
 ];
 
 function saveGame() { localStorage.setItem('pokifarm_v5', JSON.stringify(state)); }
@@ -587,6 +599,7 @@ function toggleDesignMode() {
     showToast("📐 Modo Diseño desactivado");
   }
   updateHUD();
+  if (designMode) advanceTutorial(12);
 }
 
 function getHotbarItems() {
@@ -695,7 +708,16 @@ function rotateHotbarRows() {
 }
 
 function advanceTutorial(stepCompleted) {
-  if (state.tutorialStep === stepCompleted && state.tutorialStep < TUTORIAL_STEPS.length - 1) {
+  if (state.tutorialStep !== stepCompleted) return;
+  if (stepCompleted === TUTORIAL_STEPS.length - 1) {
+    if (!state.tutorialCompleted) {
+      state.tutorialCompleted = true;
+      saveGame();
+      showToast("🎓 ¡Guía completada! Ya conoces toda la economía y mecánicas de PokiFarm.");
+    }
+    return;
+  }
+  if (state.tutorialStep < TUTORIAL_STEPS.length - 1) {
     state.tutorialStep++;
     updateHUD();
     saveGame();
@@ -746,10 +768,13 @@ function updateHUD() {
     evolveBtn.style.display = 'none';
   }
 
-  const step = state.tutorialStep;
-  document.getElementById('tutorial-title').textContent = `📖 Tutorial Guiado (Paso ${step + 1}/${TUTORIAL_STEPS.length})`;
-  if (currentScene === 'sunville') {
+  const step = Math.min(state.tutorialStep, TUTORIAL_STEPS.length - 1);
+  document.getElementById('tutorial-title').textContent = `📖 Guía de PokiFarm (Paso ${step + 1}/15)`;
+  document.getElementById('tutorial-skip').style.display = step === 1 ? 'inline-block' : 'none';
+  if (currentScene === 'sunville' && step !== TUTORIAL_STEPS.length - 1) {
     document.getElementById('tutorial-text').textContent = "🏙️ Entra por la puerta de cualquier edificio y haz CLIC en el mostrador.";
+  } else if ([7, 8, 12, 13, 14].includes(step)) {
+    document.getElementById('tutorial-text').textContent = TUTORIAL_STEPS[step];
   } else if (designMode) {
     document.getElementById('tutorial-text').textContent = movingObject
       ? "📐 Haz CLIC en una casilla verde libre para soltar el objeto"
@@ -821,6 +846,7 @@ function openDefenseModal() {
     list.appendChild(card);
   });
   document.getElementById('defense-modal').style.display = 'flex';
+  advanceTutorial(13);
 }
 
 function closeModals() {
@@ -900,6 +926,7 @@ function openBackpackModal() {
   if (!craftingReady) return;
   renderBackpack();
   document.getElementById('backpack-modal').style.display = 'flex';
+  advanceTutorial(1);
 }
 
 const CHEST_RESOURCES = [
@@ -1213,6 +1240,7 @@ function interactAt(tx, ty) {
       });
       addXp(25);
       showToast(`🎉 ¡${item.data.name} construido! (+25 XP)`);
+      advanceTutorial(7);
     } else if (item.kind === 'defense') {
       state.objects.push({
         id: 'd_' + Date.now(), type: 'defense', defenseId: item.data.id,
@@ -1221,6 +1249,7 @@ function interactAt(tx, ty) {
       });
       addXp(30);
       showToast(`🛡️ ¡${item.data.name} desplegado en tu isla!`);
+      advanceTutorial(13);
     } else if (item.kind === 'station') {
       state.objects.push({
         id: 'st_' + Date.now(), type: 'station', stationId: item.data.id,
@@ -1228,6 +1257,7 @@ function interactAt(tx, ty) {
       });
       addXp(25);
       showToast(`🍳 ¡${item.data.name} construida! (+25 XP)`);
+      advanceTutorial(8);
     }
     state.placingItem = null;
     updateHUD();
@@ -1261,6 +1291,7 @@ function interactAt(tx, ty) {
         state.unlockedSectors[nextKey] = true;
         addXp(40);
         showToast(`🎉 ¡Desbloqueaste ${sec.name} y ${sec.unlocks}! (+40 XP)`);
+        advanceTutorial(12);
         updateHUD();
         saveGame();
       } else {
@@ -1293,7 +1324,7 @@ function interactAt(tx, ty) {
       state[drop.key] += drop.amount;
       addXp(10 * obj.tier);
       showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}🪵 +${drop.amount} ${drop.label} (Tier ${obj.tier})`);
-      advanceTutorial(1);
+      advanceTutorial(2);
     }
   } else if (obj.type === 'rock' && obj.hp > 0) {
     if (!equippedToolDefinition || equippedToolDefinition.kind !== 'pick') return showToast("⛏️ Equipa un Pico");
@@ -1318,6 +1349,7 @@ function interactAt(tx, ty) {
       state[drop.key] += drop.amount;
       addXp(10 * obj.tier);
       showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}⛏️ +${drop.amount} ${drop.label} (Tier ${obj.tier})`);
+      advanceTutorial(3);
     }
   } else if (obj.type === 'plot') {
     const plotKit = activeItem && activeItem.type === 'plot_kit' ? activeItem : null;
@@ -1343,7 +1375,7 @@ function interactAt(tx, ty) {
       obj.plantedAt = 0;
       obj.watered = false;
       showToast("🌱 Sembrado. ¡Riégalo para que crezca!");
-      advanceTutorial(2);
+      advanceTutorial(4);
     } else if (obj.state === 'planted' && !obj.watered) {
       if (!equippedToolDefinition || equippedToolDefinition.kind !== 'water') return showToast("💧 Equipa una Regadera");
       const areaByTier = { 1: 1, 2: 3, 3: 4, 4: 5 };
@@ -1359,7 +1391,7 @@ function interactAt(tx, ty) {
       });
       const toolBroke = consumeToolUse(equippedTool.uid);
       showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}💧 ¡Regaste una zona de ${size}x${size}!`);
-      advanceTutorial(3);
+      advanceTutorial(5);
     } else if (obj.state === 'ready') {
       if (!activeItem || activeItem.id !== 'hand') return showToast("✋ Equipa la Mano");
       const mult = Math.max(1, obj.tier || 1);
@@ -1374,7 +1406,7 @@ function interactAt(tx, ty) {
       state.sol += solGain;
       addXp(12 * mult);
       showToast(`🌾 ¡Cosechado (Tier ${obj.tier})! +${solGain} SOL`);
-      advanceTutorial(4);
+      advanceTutorial(6);
     }
   } else if (obj.type === 'chest') {
     openChestPanel(obj);
@@ -1387,6 +1419,7 @@ function interactAt(tx, ty) {
       obj.storedSol -= gained;
       addXp(5);
       showToast(`☀️ +${gained} SOL recogidos de ${obj.name}`);
+      advanceTutorial(7);
     } else {
       showToast(`⏳ ${obj.name}: Produciendo (${obj.solPerHour} SOL/h)...`);
     }

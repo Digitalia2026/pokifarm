@@ -340,6 +340,7 @@ function collectCooked() {
   saveGame();
   openStationPanel(activeStationObj);
   showToast(`🎉 ¡Recogiste ${c.qty}x ${c.name} (+${c.xp} XP)!`);
+  advanceTutorial(9);
 }
 
 // Comer platillo al hacer clic sobre tu personaje (estilo Pixels)
@@ -379,6 +380,7 @@ function eatSelectedFoodOnPlayer() {
   updateHUD();
   saveGame();
   showToast(`😋 ¡Comiste ${food.icon} ${food.name}! +${food.energy} Energía ⚡`);
+  advanceTutorial(10);
 }
 
 // =========================================================
@@ -447,6 +449,7 @@ function completeDelivery(idx) {
   saveGame();
   openDeliveryBoard();
   showToast(`📦 ¡Pedido entregado a ${del.npc}! +${del.reward.sol} SOL${del.reward.poki ? ` y +${del.reward.poki} POKI` : ''}`);
+  advanceTutorial(11);
 }
 
 function rerollDelivery(idx) {
