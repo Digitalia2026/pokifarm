@@ -37,6 +37,14 @@ const RECIPES_CATALOG = [
 
   // Mesa de Carpintería (workbench)
   { id: 'plank', station: 'workbench', name: 'Tablón Refinado', icon: '🪵', isFood: false, energy: 0, xp: 15, timeSec: 6, req: { wood: 3 } },
+  { id: 'oak_beam', station: 'workbench', name: 'Viga de Roble', icon: '🪵', isFood: false, energy: 0, xp: 22, timeSec: 7, req: { oak: 3 } },
+  { id: 'mahogany_board', station: 'workbench', name: 'Tabla de Caoba', icon: '🪵', isFood: false, energy: 0, xp: 30, timeSec: 8, req: { mahogany: 3 } },
+  { id: 'axe_t2', station: 'workbench', name: 'Hacha II', icon: '🪓', isFood: false, energy: 0, xp: 40, timeSec: 10, req: { axe_t1: 2, plank: 3, stone: 3 } },
+  { id: 'axe_t3', station: 'workbench', name: 'Hacha III', icon: '🪓', isFood: false, energy: 0, xp: 65, timeSec: 14, req: { axe_t2: 2, oak_beam: 3, iron_ingot: 2 } },
+  { id: 'axe_t4', station: 'workbench', name: 'Hacha IV', icon: '🪓', isFood: false, energy: 0, xp: 90, timeSec: 18, req: { axe_t3: 2, mahogany_board: 3, gold_ingot: 2 } },
+  { id: 'plot_kit_t2', station: 'workbench', name: 'Kit Parcela T2', icon: '📐', isFood: false, energy: 0, xp: 25, timeSec: 8, req: { plank: 2, stone: 2 } },
+  { id: 'plot_kit_t3', station: 'workbench', name: 'Kit Parcela T3', icon: '📐', isFood: false, energy: 0, xp: 45, timeSec: 12, req: { oak_beam: 2, iron_ingot: 2 } },
+  { id: 'plot_kit_t4', station: 'workbench', name: 'Kit Parcela T4', icon: '📐', isFood: false, energy: 0, xp: 65, timeSec: 16, req: { mahogany_board: 2, gold_ingot: 2 } },
   { id: 'crate', station: 'workbench', name: 'Caja de Envío', icon: '📦', isFood: false, energy: 0, xp: 25, timeSec: 8, req: { wood: 4, stone: 2 } },
   { id: 'wood_chest', station: 'workbench', name: 'Cofre de Madera', icon: '🧰', isFood: false, isPlaceableChest: true, energy: 0, xp: 30, timeSec: 6, req: { wood: 5, stone: 2 } },
 
@@ -50,6 +58,13 @@ const RECIPES_CATALOG = [
 
   // Yunque Herrería (smithy)
   { id: 'iron_ingot', station: 'smithy', name: 'Lingote de Hierro', icon: '🧱', isFood: false, energy: 0, xp: 35, timeSec: 10, req: { iron: 2, wood: 2 } },
+  { id: 'gold_ingot', station: 'smithy', name: 'Lingote de Oro', icon: '🪙', isFood: false, energy: 0, xp: 55, timeSec: 12, req: { goldOre: 2, oak: 2 } },
+  { id: 'pick_t2', station: 'smithy', name: 'Pico II', icon: '⛏️', isFood: false, energy: 0, xp: 45, timeSec: 11, req: { pick_t1: 2, plank: 3, stone: 4 } },
+  { id: 'pick_t3', station: 'smithy', name: 'Pico III', icon: '⛏️', isFood: false, energy: 0, xp: 70, timeSec: 15, req: { pick_t2: 2, oak_beam: 3, iron_ingot: 3 } },
+  { id: 'pick_t4', station: 'smithy', name: 'Pico IV', icon: '⛏️', isFood: false, energy: 0, xp: 95, timeSec: 19, req: { pick_t3: 2, mahogany_board: 3, gold_ingot: 3 } },
+  { id: 'water_t2', station: 'smithy', name: 'Regadera II', icon: '💧', isFood: false, energy: 0, xp: 40, timeSec: 10, req: { water_t1: 2, plank: 3, stone: 2 } },
+  { id: 'water_t3', station: 'smithy', name: 'Regadera III', icon: '💧', isFood: false, energy: 0, xp: 65, timeSec: 14, req: { water_t2: 2, iron_ingot: 2 } },
+  { id: 'water_t4', station: 'smithy', name: 'Regadera IV', icon: '💧', isFood: false, energy: 0, xp: 90, timeSec: 18, req: { water_t3: 2, gold_ingot: 2 } },
   { id: 'golden_pick', station: 'smithy', name: 'Pico Reforzado', icon: '⛏️', isFood: false, energy: 0, xp: 55, timeSec: 12, req: { iron: 3, stone: 3 } }
 ];
 
@@ -62,11 +77,24 @@ const DELIVERY_TEMPLATES = [
 ];
 
 const RESOURCE_LABELS = {
-  wheat: '🌾 Trigo', wood: '🪵 Madera', oak: '🌳 Roble', stone: '🪨 Piedra', iron: '⛓️ Hierro', honey: '🍯 Miel',
+  wheat: '🌾 Trigo', wood: '🪵 Madera', oak: '🌳 Roble', mahogany: '🪵 Caoba', sacredWood: '✨ Madera Sagrada',
+  stone: '🪨 Piedra', iron: '⛓️ Hierro', goldOre: '🥇 Oro Bruto', sunGem: '💎 Gema Solar', honey: '🍯 Miel',
   bread_rustic: '🍞 Pan Rústico', roasted_wheat: '🥣 Gachas', plank: '🪵 Tablón', crate: '📦 Caja Envío',
+  oak_beam: '🪵 Viga de Roble', mahogany_board: '🪵 Tabla de Caoba',
+  axe_t1: '🪓 Hacha I', axe_t2: '🪓 Hacha II', axe_t3: '🪓 Hacha III', axe_t4: '🪓 Hacha IV',
+  pick_t1: '⛏️ Pico I', pick_t2: '⛏️ Pico II', pick_t3: '⛏️ Pico III', pick_t4: '⛏️ Pico IV',
+  water_t1: '💧 Regadera I', water_t2: '💧 Regadera II', water_t3: '💧 Regadera III', water_t4: '💧 Regadera IV',
+  plot_kit_t2: '📐 Kit Parcela T2', plot_kit_t3: '📐 Kit Parcela T3', plot_kit_t4: '📐 Kit Parcela T4',
   wood_chest: '🧰 Cofre de Madera',
   honey_stew: '🍲 Estofado Solar', energy_pie: '🥧 Tarta Campesina', baguette: '🥖 Baguette Real',
-  honey_cake: '🎂 Pastel de Miel', iron_ingot: '🧱 Lingote Hierro', golden_pick: '⛏️ Pico Reforzado'
+  honey_cake: '🎂 Pastel de Miel', iron_ingot: '🧱 Lingote Hierro', gold_ingot: '🪙 Lingote de Oro',
+  golden_pick: '⛏️ Pico Reforzado'
+};
+
+const CRAFT_STATE_RESOURCE_KEYS = {
+  plot_kit_t2: 'plotKitsT2',
+  plot_kit_t3: 'plotKitsT3',
+  plot_kit_t4: 'plotKitsT4'
 };
 
 let activeStationObj = null;
@@ -86,18 +114,50 @@ function ensureCraftState() {
 
 function getItemCount(key) {
   ensureCraftState();
+  if (TOOL_DEFINITIONS[key]) {
+    return state.toolInventory.filter(tool => tool.id === key).length;
+  }
+  const resourceKey = CRAFT_STATE_RESOURCE_KEYS[key];
+  if (resourceKey) return state[resourceKey] || 0;
   if (key in state && typeof state[key] === 'number') return state[key];
   return state.crafted[key] || 0;
 }
 
 function consumeItem(key, qty) {
   ensureCraftState();
+  if (TOOL_DEFINITIONS[key]) {
+    const tools = state.toolInventory
+      .filter(tool => tool.id === key)
+      .sort((a, b) => a.uses - b.uses);
+    for (let i = 0; i < qty; i++) {
+      const tool = tools.shift();
+      if (!tool) break;
+      const index = state.toolInventory.findIndex(item => item.uid === tool.uid);
+      if (index !== -1) state.toolInventory.splice(index, 1);
+      if (activeItemId === tool.uid) activeItemId = state.toolInventory[0]?.uid || 'hand';
+    }
+    return;
+  }
+  const resourceKey = CRAFT_STATE_RESOURCE_KEYS[key];
+  if (resourceKey) {
+    state[resourceKey] -= qty;
+    return;
+  }
   if (key in state && typeof state[key] === 'number') state[key] -= qty;
   else state.crafted[key] = (state.crafted[key] || 0) - qty;
 }
 
 function addCraftedItem(key, qty) {
   ensureCraftState();
+  if (TOOL_DEFINITIONS[key]) {
+    for (let i = 0; i < qty; i++) addToolToInventory(key);
+    return;
+  }
+  const resourceKey = CRAFT_STATE_RESOURCE_KEYS[key];
+  if (resourceKey) {
+    state[resourceKey] += qty;
+    return;
+  }
   state.crafted[key] = (state.crafted[key] || 0) + qty;
 }
 
@@ -206,10 +266,12 @@ function openStationPanel(stationObj) {
       <div style="font-size:12px; color:#93c5fd; margin-top:4px;">⭐ +${rec.xp} XP ${rec.isFood ? `| ⚡ +${rec.energy} Energía` : ''}</div>
       <div style="font-size:12px; color:#fde047;">⏱️ Tiempo: ${rec.timeSec}s</div>
     </div>
-    <div style="background:#15803d; border:2px solid #4ade80; border-radius:8px; padding:7px; font-size:11px; margin-bottom:10px; cursor:pointer;"
-         onclick="toggleHoneyBoost()">
-      ${useHoneyBoost ? '✅' : '⬜'} <b>Boost de Miel (x2):</b> Gasta 1 🍯 Miel para obtener doble platillo (Tienes: ${state.honey} 🍯)
-    </div>
+    ${rec.isFood ? `
+      <div style="background:#15803d; border:2px solid #4ade80; border-radius:8px; padding:7px; font-size:11px; margin-bottom:10px; cursor:pointer;"
+           onclick="toggleHoneyBoost()">
+        ${useHoneyBoost ? '✅' : '⬜'} <b>Boost de Miel (x2):</b> Gasta 1 🍯 Miel para obtener doble platillo (Tienes: ${state.honey} 🍯)
+      </div>
+    ` : ''}
     <div style="display:flex; flex-direction:column; gap:6px;">
       <button class="btn btn-build" style="padding:10px; font-size:13px;"
         ${(!canCook || isCooking || isReady) ? 'disabled' : ''}
@@ -240,7 +302,7 @@ function startCooking(recipeId) {
     if (getItemCount(k) < qty) return showToast("❌ Te faltan ingredientes");
   }
   let qtyOut = 1;
-  if (useHoneyBoost) {
+  if (useHoneyBoost && rec.isFood) {
     if (state.honey < 1) return showToast("❌ Necesitas 1 🍯 Miel para activar el Boost x2");
     state.honey -= 1;
     qtyOut = 2;

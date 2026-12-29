@@ -95,6 +95,8 @@
   .slot-name { font-size: 9px; margin-top: 2px; color: #e5d3b3; text-align: center; }
   .slot-count { position: absolute; top: 3px; right: 5px; font-size: 11px; font-weight: bold; color: #facc15; }
   .slot-key { position: absolute; top: 3px; left: 5px; font-size: 10px; color: #aaa; }
+  .slot-durability { position: absolute; bottom: 3px; left: 4px; right: 4px; height: 4px; background: #111827; border-radius: 4px; overflow: hidden; }
+  .slot-durability-fill { height: 100%; transition: width 0.15s; }
 
   .modal-overlay {
     display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
@@ -183,8 +185,13 @@
     <div class="stat-item">🪙 <span id="ui-poki">5</span> POKI</div>
     <div class="stat-item" title="Madera Común (Tier 1)">🪵 <span id="ui-wood">6</span></div>
     <div class="stat-item" title="Madera de Roble (Tier 2)">🌳 <span id="ui-oak">0</span></div>
+    <div class="stat-item" title="Madera Caoba (Tier 3)">🪵🔴 <span id="ui-mahogany">0</span></div>
+    <div class="stat-item" title="Madera Sagrada (Tier 4)">✨🪵 <span id="ui-sacred-wood">0</span></div>
     <div class="stat-item" title="Piedra (Tier 1)">🪨 <span id="ui-stone">6</span></div>
     <div class="stat-item" title="Hierro (Tier 2)">⛓️ <span id="ui-iron">0</span></div>
+    <div class="stat-item" title="Oro Bruto (Tier 3)">🥇 <span id="ui-gold-ore">0</span></div>
+    <div class="stat-item" title="Gema Solar (Tier 4)">💎 <span id="ui-sun-gem">0</span></div>
+    <div class="stat-item" title="Kits de Parcela T2 / T3 / T4">📐Ⅱ <span id="ui-plot-kit-t2">0</span> | Ⅲ <span id="ui-plot-kit-t3">0</span> | Ⅳ <span id="ui-plot-kit-t4">0</span></div>
     <div class="stat-item" title="Trigo / Miel">🌾 <span id="ui-wheat">0</span> | 🍯 <span id="ui-honey">0</span></div>
     <div class="stat-item">⚡ <div class="energy-bar"><div id="ui-energy" class="energy-fill"></div></div></div>
   </div>
@@ -384,6 +391,29 @@ const ISLAND_LEVELS = [
   { name: 'Costa Cuarzo',    grass: '#34d399', sand: '#bae6fd' },
   { name: 'Santuario Solar', grass: '#fde047', sand: '#fef9c3' }
 ];
+const TOOL_DEFINITIONS = {
+  axe_t1: { id: 'axe_t1', kind: 'axe', tier: 1, icon: '🪓', name: 'Hacha I', maxUses: 15 },
+  pick_t1: { id: 'pick_t1', kind: 'pick', tier: 1, icon: '⛏️', name: 'Pico I', maxUses: 15 },
+  water_t1: { id: 'water_t1', kind: 'water', tier: 1, icon: '💧', name: 'Regadera I', maxUses: 15 },
+  axe_t2: { id: 'axe_t2', kind: 'axe', tier: 2, icon: '🪓', name: 'Hacha II', maxUses: 30 },
+  pick_t2: { id: 'pick_t2', kind: 'pick', tier: 2, icon: '⛏️', name: 'Pico II', maxUses: 30 },
+  water_t2: { id: 'water_t2', kind: 'water', tier: 2, icon: '💧', name: 'Regadera II', maxUses: 30 },
+  axe_t3: { id: 'axe_t3', kind: 'axe', tier: 3, icon: '🪓', name: 'Hacha III', maxUses: 50 },
+  pick_t3: { id: 'pick_t3', kind: 'pick', tier: 3, icon: '⛏️', name: 'Pico III', maxUses: 50 },
+  water_t3: { id: 'water_t3', kind: 'water', tier: 3, icon: '💧', name: 'Regadera III', maxUses: 50 },
+  axe_t4: { id: 'axe_t4', kind: 'axe', tier: 4, icon: '🪓', name: 'Hacha IV', maxUses: 80 },
+  pick_t4: { id: 'pick_t4', kind: 'pick', tier: 4, icon: '⛏️', name: 'Pico IV', maxUses: 80 },
+  water_t4: { id: 'water_t4', kind: 'water', tier: 4, icon: '💧', name: 'Regadera IV', maxUses: 80 }
+};
+const TIER_RESOURCE_DEFAULTS = {
+  mahogany: 0, sacredWood: 0, goldOre: 0, sunGem: 0,
+  plotKitsT2: 0, plotKitsT3: 0, plotKitsT4: 0
+};
+function createStarterToolInventory() {
+  return ['axe_t1', 'pick_t1', 'water_t1'].map(id => ({
+    uid: `tool_${id}_starter`, id, tier: 1, uses: 15, maxUses: 15
+  }));
+}
 const DEFAULT_STATE = {
   islandLevel: 0,
   level: 1,
@@ -392,8 +422,15 @@ const DEFAULT_STATE = {
   poki: 5,
   wood: 6,
   oak: 0,
+  mahogany: 0,
+  sacredWood: 0,
   stone: 6,
   iron: 0,
+  goldOre: 0,
+  sunGem: 0,
+  plotKitsT2: 0,
+  plotKitsT3: 0,
+  plotKitsT4: 0,
   wheat: 0,
   honey: 0,
   seeds: 5,
@@ -402,6 +439,7 @@ const DEFAULT_STATE = {
   tutorialStep: 0,
   placingItem: null,
   crafted: {},
+  toolInventory: createStarterToolInventory(),
   deliveries: [],
   selectedFoodId: null,
   activePet: null,
@@ -433,8 +471,22 @@ const DEFAULT_STATE = {
 };
 
 let state = JSON.parse(localStorage.getItem('pokifarm_v5')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+for (const [key, fallback] of Object.entries(TIER_RESOURCE_DEFAULTS)) {
+  if (!Number.isFinite(state[key])) state[key] = fallback;
+}
+if (!Array.isArray(state.toolInventory)) state.toolInventory = createStarterToolInventory();
+state.toolInventory = state.toolInventory.filter(tool => tool && TOOL_DEFINITIONS[tool.id]);
+state.toolInventory.forEach((tool, index) => {
+  const definition = TOOL_DEFINITIONS[tool.id];
+  tool.uid = tool.uid || `tool_${tool.id}_${index}`;
+  tool.tier = definition.tier;
+  tool.maxUses = definition.maxUses;
+  if (!Number.isFinite(tool.uses)) tool.uses = definition.maxUses;
+  tool.uses = Math.max(0, Math.min(tool.uses, tool.maxUses));
+});
+state.toolInventory = state.toolInventory.filter(tool => tool.uses > 0);
 let currentScene = 'land';
-let activeItemId = 'axe';
+let activeItemId = state.toolInventory[0] ? state.toolInventory[0].uid : null;
 let hotbarExpanded = false;
 let hotbarRowsRotated = false;
 let hotbarPageOffset = 0;
@@ -444,11 +496,12 @@ let movingObject = null;
 const keys = {};
 const mouse = { screenX: 0, screenY: 0, tx: -1, ty: -1 };
 let threatSpawnTimer = 14;
+let nextToolUid = Date.now();
 
 const TUTORIAL_STEPS = [
   "Usa W, A, S, D para caminar. Viaja a Sun Ville con ⛵ para comerciar.",
   "Selecciona el Hacha (1) y haz clic en un árbol para ganar Madera y XP.",
-  "Selecciona Semilla en el hotbar y siembra; usa Mejorar T2 en una parcela.",
+  "Selecciona Semilla para plantar; usa un Kit de Parcela en tus cultivos para mejorarlos.",
   "Selecciona Regadera para regar y Mano para cosechar.",
   "¡Visita los edificios de Sun Ville, adopta mascotas y reclama tu Pase de Temporada!"
 ];
@@ -462,6 +515,39 @@ function showToast(msg) {
   t.style.opacity = 1;
   clearTimeout(t._timer);
   t._timer = setTimeout(() => { t.style.opacity = 0; }, 2800);
+}
+
+function addToolToInventory(toolId) {
+  const definition = TOOL_DEFINITIONS[toolId];
+  if (!definition) {
+    showToast(`❌ Herramienta desconocida: ${toolId}`);
+    return null;
+  }
+  const tool = {
+    uid: `tool_${toolId}_${++nextToolUid}`,
+    id: toolId,
+    tier: definition.tier,
+    uses: definition.maxUses,
+    maxUses: definition.maxUses
+  };
+  state.toolInventory.push(tool);
+  return tool;
+}
+
+function consumeToolUse(toolUid) {
+  const index = state.toolInventory.findIndex(tool => tool.uid === toolUid);
+  if (index === -1) return false;
+  const tool = state.toolInventory[index];
+  tool.uses--;
+  const broke = tool.uses <= 0;
+  if (broke) {
+    state.toolInventory.splice(index, 1);
+    if (activeItemId === toolUid) activeItemId = state.toolInventory[0] ? state.toolInventory[0].uid : null;
+  }
+  updateHUD();
+  saveGame();
+  if (broke) showToast(`💔 ${TOOL_DEFINITIONS[tool.id].name} se rompió`);
+  return broke;
 }
 
 function addXp(amount) {
@@ -504,17 +590,31 @@ function toggleDesignMode() {
 }
 
 function getHotbarItems() {
-  const items = [
-    { id: 'axe', icon: '🪓', name: 'Hacha', type: 'tool' },
-    { id: 'pickaxe', icon: '⛏️', name: 'Pico', type: 'tool' },
-    { id: 'watering', icon: '💧', name: 'Regadera', type: 'tool' },
-    { id: 'hand', icon: '✋', name: 'Mano', type: 'tool' },
-    { id: 'upgrade', icon: '⬆️', name: 'Mejorar T2', type: 'tool' }
-  ];
+  const items = state.toolInventory.map(tool => {
+    const definition = TOOL_DEFINITIONS[tool.id];
+    return {
+      id: tool.uid, toolUid: tool.uid, toolId: tool.id,
+      icon: definition.icon, name: definition.name, type: 'tool',
+      kind: definition.kind, tier: definition.tier, uses: tool.uses, maxUses: tool.maxUses
+    };
+  });
+  items.push({ id: 'hand', icon: '✋', name: 'Mano', type: 'tool', kind: 'hand', tier: 1 });
   if (state.seeds > 0) {
     items.push({ id: 'seed_wheat', icon: '🌱', name: 'Semilla', count: state.seeds, type: 'seed' });
   }
   if (craftingReady) {
+    [
+      { id: 'plot_kit_t2', key: 'plotKitsT2', tier: 2 },
+      { id: 'plot_kit_t3', key: 'plotKitsT3', tier: 3 },
+      { id: 'plot_kit_t4', key: 'plotKitsT4', tier: 4 }
+    ].forEach(kit => {
+      if (state[kit.key] > 0) {
+        items.push({
+          id: kit.id, icon: '📐', name: `Kit Parcela T${kit.tier}`,
+          count: state[kit.key], type: 'plot_kit', tier: kit.tier
+        });
+      }
+    });
     if ((state.crafted.wood_chest || 0) > 0) {
       items.push({ id: 'wood_chest', icon: '🧰', name: 'Cofre de Madera', count: state.crafted.wood_chest, type: 'chest' });
     }
@@ -539,7 +639,7 @@ function renderHotbar() {
   if (!craftingReady) return;
   const container = document.getElementById('hotbar-slots');
   const items = getDisplayedHotbarItems();
-  if (!getHotbarItems().some(item => item.id === activeItemId)) activeItemId = 'axe';
+  if (!getHotbarItems().some(item => item.id === activeItemId)) activeItemId = getHotbarItems()[0]?.id || null;
   const slotCount = hotbarExpanded ? 8 : 4;
   container.innerHTML = '';
   for (let i = 0; i < slotCount; i++) {
@@ -550,9 +650,11 @@ function renderHotbar() {
       slot.title = item.name;
       slot.onclick = () => selectHotbarItem(item.id);
     }
+    const durabilityPercent = item?.type === 'tool' ? (item.uses / item.maxUses) * 100 : null;
+    const durabilityColor = durabilityPercent > 50 ? '#22c55e' : durabilityPercent > 25 ? '#facc15' : '#ef4444';
     slot.innerHTML = `
       <span class="slot-key">${i + 1}</span>
-      ${item ? `<span class="slot-icon">${item.icon}</span><span class="slot-name">${item.name}</span>${item.count ? `<span class="slot-count">x${item.count}</span>` : ''}` : ''}
+      ${item ? `<span class="slot-icon">${item.icon}</span><span class="slot-name">${item.name}</span>${item.count ? `<span class="slot-count">x${item.count}</span>` : ''}${durabilityPercent !== null ? `<div class="slot-durability" title="${item.uses}/${item.maxUses} usos"><div class="slot-durability-fill" style="width:${durabilityPercent}%; background:${durabilityColor};"></div></div>` : ''}` : ''}
     `;
     container.appendChild(slot);
   }
@@ -571,6 +673,10 @@ function selectHotbarItem(id) {
 function selectHotbarSlot(index) {
   const item = getDisplayedHotbarItems()[index];
   if (item) selectHotbarItem(item.id);
+}
+
+function getEquippedTool() {
+  return state.toolInventory.find(tool => tool.uid === activeItemId) || null;
 }
 
 function toggleHotbarSize() {
@@ -603,8 +709,15 @@ function updateHUD() {
   document.getElementById('ui-poki').textContent = state.poki;
   document.getElementById('ui-wood').textContent = state.wood;
   document.getElementById('ui-oak').textContent = state.oak;
+  document.getElementById('ui-mahogany').textContent = state.mahogany;
+  document.getElementById('ui-sacred-wood').textContent = state.sacredWood;
   document.getElementById('ui-stone').textContent = state.stone;
   document.getElementById('ui-iron').textContent = state.iron;
+  document.getElementById('ui-gold-ore').textContent = state.goldOre;
+  document.getElementById('ui-sun-gem').textContent = state.sunGem;
+  document.getElementById('ui-plot-kit-t2').textContent = state.plotKitsT2;
+  document.getElementById('ui-plot-kit-t3').textContent = state.plotKitsT3;
+  document.getElementById('ui-plot-kit-t4').textContent = state.plotKitsT4;
   document.getElementById('ui-wheat').textContent = state.wheat;
   document.getElementById('ui-honey').textContent = state.honey;
   document.getElementById('ui-energy').style.width = `${(state.energy / state.maxEnergy) * 100}%`;
@@ -725,11 +838,25 @@ function getBackpackItems() {
     { id: 'wheat', icon: '🌾', name: 'Trigo', count: state.wheat },
     { id: 'wood', icon: '🪵', name: 'Madera', count: state.wood },
     { id: 'oak', icon: '🌳', name: 'Roble', count: state.oak },
+    { id: 'mahogany', icon: '🪵🔴', name: 'Caoba T3', count: state.mahogany },
+    { id: 'sacredWood', icon: '✨🪵', name: 'Madera Sagrada T4', count: state.sacredWood },
     { id: 'stone', icon: '🪨', name: 'Piedra', count: state.stone },
     { id: 'iron', icon: '⛓️', name: 'Hierro', count: state.iron },
+    { id: 'goldOre', icon: '🥇', name: 'Oro Bruto T3', count: state.goldOre },
+    { id: 'sunGem', icon: '💎', name: 'Gema Solar T4', count: state.sunGem },
+    { id: 'plotKitsT2', icon: '📐', name: 'Kit Parcela T2', count: state.plotKitsT2 },
+    { id: 'plotKitsT3', icon: '📐', name: 'Kit Parcela T3', count: state.plotKitsT3 },
+    { id: 'plotKitsT4', icon: '📐', name: 'Kit Parcela T4', count: state.plotKitsT4 },
     { id: 'honey', icon: '🍯', name: 'Miel', count: state.honey },
     { id: 'seeds', icon: '🌱', name: 'Semillas', count: state.seeds }
   ];
+  state.toolInventory.forEach(tool => {
+    const definition = TOOL_DEFINITIONS[tool.id];
+    items.push({
+      id: tool.uid, icon: definition.icon,
+      name: `${definition.name} (${tool.uses}/${tool.maxUses})`, count: 1
+    });
+  });
   RECIPES_CATALOG.forEach(recipe => {
     items.push({
       id: recipe.id, icon: recipe.icon, name: recipe.name,
@@ -896,14 +1023,26 @@ function evolveIsland() {
   if (state.sol < 300) return showToast("❌ Necesitas 300 SOL para evolucionar");
   state.sol -= 300;
   state.islandLevel++;
-  Object.keys(state.unlockedSectors).forEach(k => { state.unlockedSectors[k] = (k === 'main'); });
 
   if (state.islandLevel === 1) {
     state.objects.push(
       { id: 'oak_' + Date.now(), type: 'tree', tier: 2, tx: 14, ty: 8, hp: 4, maxHp: 4, regenAt: 0, sector: 'main' },
+      { id: 'iron_' + Date.now(), type: 'rock', tier: 2, tx: 14, ty: 11, hp: 4, maxHp: 4, regenAt: 0, sector: 'main' },
       { id: 'hive_' + Date.now(), type: 'beehive', tx: 10, ty: 12, honeyReadyAt: Date.now() + 12000, sector: 'main' }
     );
     showToast("🌸 ¡Bienvenido a Prado Ámbar! Desbloqueaste Roble (Tier 2) y Panales de Abejas (🍯)");
+  } else if (state.islandLevel === 2) {
+    state.objects.push(
+      { id: 'mahogany_' + Date.now(), type: 'tree', tier: 3, tx: 14, ty: 9, hp: 6, maxHp: 6, regenAt: 0, sector: 'main' },
+      { id: 'gold_' + Date.now(), type: 'rock', tier: 3, tx: 13, ty: 12, hp: 6, maxHp: 6, regenAt: 0, sector: 'main' }
+    );
+    showToast("💠 ¡Bienvenido a Costa Cuarzo! Desbloqueaste Caoba y Oro Bruto (Tier 3)");
+  } else if (state.islandLevel === 3) {
+    state.objects.push(
+      { id: 'sacred_' + Date.now(), type: 'tree', tier: 4, tx: 15, ty: 8, hp: 8, maxHp: 8, regenAt: 0, sector: 'main' },
+      { id: 'sun_gem_' + Date.now(), type: 'rock', tier: 4, tx: 15, ty: 9, hp: 8, maxHp: 8, regenAt: 0, sector: 'main' }
+    );
+    showToast("🌟 ¡Bienvenido al Santuario Solar! Desbloqueaste Madera Sagrada y Gemas Solares (Tier 4)");
   } else {
     showToast(`🌟 ¡Evolucionaste a ${ISLAND_LEVELS[state.islandLevel].name}!`);
   }
@@ -1040,6 +1179,8 @@ function interactAt(tx, ty) {
   }
 
   const activeItem = getHotbarItems().find(item => item.id === activeItemId);
+  const equippedTool = getEquippedTool();
+  const equippedToolDefinition = equippedTool ? TOOL_DEFINITIONS[equippedTool.id] : null;
   if (activeItem && activeItem.type === 'food' &&
       tx === Math.floor(state.player.x / TILE) && ty === Math.floor(state.player.y / TILE)) {
     state.selectedFoodId = activeItemId;
@@ -1132,7 +1273,110 @@ function interactAt(tx, ty) {
   if (!obj) return;
   if (!isTileInRange(tx, ty)) return showToast("👣 Acércate un poco más");
 
-  if (obj.type === 'chest') {
+  if (obj.type === 'tree' && obj.hp > 0) {
+    if (!equippedToolDefinition || equippedToolDefinition.kind !== 'axe') return showToast("🪓 Equipa un Hacha");
+    if (equippedToolDefinition.tier < obj.tier) return showToast(`🪓 Necesitas Hacha Tier ${obj.tier}`);
+    const energyCost = Math.max(2, 6 - equippedToolDefinition.tier);
+    if (state.energy < energyCost) return showToast("⚡ Sin energía");
+    state.energy -= energyCost;
+    obj.hp = Math.max(0, obj.hp - equippedToolDefinition.tier);
+    const toolBroke = consumeToolUse(equippedTool.uid);
+    if (obj.hp === 0) {
+      obj.regenAt = Date.now() + 18000;
+      const dropByTier = {
+        1: { key: 'wood', amount: 3, label: 'Madera Común' },
+        2: { key: 'oak', amount: 2, label: 'Madera de Roble' },
+        3: { key: 'mahogany', amount: 2, label: 'Madera de Caoba' },
+        4: { key: 'sacredWood', amount: 2, label: 'Madera Sagrada' }
+      };
+      const drop = dropByTier[obj.tier] || dropByTier[1];
+      state[drop.key] += drop.amount;
+      addXp(10 * obj.tier);
+      showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}🪵 +${drop.amount} ${drop.label} (Tier ${obj.tier})`);
+      advanceTutorial(1);
+    }
+  } else if (obj.type === 'rock' && obj.hp > 0) {
+    if (!equippedToolDefinition || equippedToolDefinition.kind !== 'pick') return showToast("⛏️ Equipa un Pico");
+    if (equippedToolDefinition.tier < obj.tier) {
+      const resourceName = ({ 2: 'Hierro', 3: 'Oro', 4: 'Gema Solar' })[obj.tier] || 'mineral';
+      return showToast(`⛏️ Necesitas Pico Tier ${obj.tier} para picar ${resourceName}`);
+    }
+    const energyCost = Math.max(3, 7 - equippedToolDefinition.tier);
+    if (state.energy < energyCost) return showToast("⚡ Sin energía");
+    state.energy -= energyCost;
+    obj.hp = Math.max(0, obj.hp - equippedToolDefinition.tier);
+    const toolBroke = consumeToolUse(equippedTool.uid);
+    if (obj.hp === 0) {
+      obj.regenAt = Date.now() + 22000;
+      const dropByTier = {
+        1: { key: 'stone', amount: 3, label: 'Piedra Común' },
+        2: { key: 'iron', amount: 2, label: 'Hierro Bruto' },
+        3: { key: 'goldOre', amount: 2, label: 'Oro Bruto' },
+        4: { key: 'sunGem', amount: 2, label: 'Gema Solar' }
+      };
+      const drop = dropByTier[obj.tier] || dropByTier[1];
+      state[drop.key] += drop.amount;
+      addXp(10 * obj.tier);
+      showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}⛏️ +${drop.amount} ${drop.label} (Tier ${obj.tier})`);
+    }
+  } else if (obj.type === 'plot') {
+    const plotKit = activeItem && activeItem.type === 'plot_kit' ? activeItem : null;
+    if (plotKit) {
+      if (obj.tier >= plotKit.tier) return showToast(`✨ Esta parcela ya es Tier ${obj.tier} o superior`);
+      const kitKeys = { 2: 'plotKitsT2', 3: 'plotKitsT3', 4: 'plotKitsT4' };
+      const resourceKey = kitKeys[plotKit.tier];
+      if (!resourceKey || state[resourceKey] <= 0) return showToast(`❌ No tienes un Kit Parcela Tier ${plotKit.tier}`);
+      state[resourceKey]--;
+      obj.tier = plotKit.tier;
+      addXp(25 * plotKit.tier);
+      showToast(`✨ ¡Parcela mejorada a Tier ${plotKit.tier}! Crecimiento y cosecha x${plotKit.tier}`);
+      updateHUD();
+      saveGame();
+      return;
+    }
+
+    if (obj.state === 'empty') {
+      if (activeItemId !== 'seed_wheat') return showToast("🌱 Equipa Semilla en el hotbar");
+      if (state.seeds <= 0) return showToast("Sin semillas");
+      state.seeds--;
+      obj.state = 'planted';
+      obj.plantedAt = 0;
+      obj.watered = false;
+      showToast("🌱 Sembrado. ¡Riégalo para que crezca!");
+      advanceTutorial(2);
+    } else if (obj.state === 'planted' && !obj.watered) {
+      if (!equippedToolDefinition || equippedToolDefinition.kind !== 'water') return showToast("💧 Equipa una Regadera");
+      const areaByTier = { 1: 1, 2: 3, 3: 4, 4: 5 };
+      const size = areaByTier[equippedToolDefinition.tier] || 1;
+      const startOffset = Math.floor(size / 2);
+      const endOffset = size - startOffset - 1;
+      state.objects.forEach(plot => {
+        if (plot.type !== 'plot' || plot.state !== 'planted' || plot.watered) return;
+        if (plot.tx < tx - startOffset || plot.tx > tx + endOffset ||
+            plot.ty < ty - startOffset || plot.ty > ty + endOffset) return;
+        plot.watered = true;
+        plot.plantedAt = Date.now();
+      });
+      const toolBroke = consumeToolUse(equippedTool.uid);
+      showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}💧 ¡Regaste una zona de ${size}x${size}!`);
+      advanceTutorial(3);
+    } else if (obj.state === 'ready') {
+      if (!activeItem || activeItem.id !== 'hand') return showToast("✋ Equipa la Mano");
+      const mult = Math.max(1, obj.tier || 1);
+      const petBonus = (state.activePet && state.activePet.id === 'dog') ? 1.1 : 1;
+
+      obj.state = 'empty';
+      obj.watered = false;
+      obj.plantedAt = 0;
+      state.wheat += mult;
+      state.seeds += 1;
+      const solGain = Math.round(12 * mult * petBonus);
+      state.sol += solGain;
+      addXp(12 * mult);
+      showToast(`🌾 ¡Cosechado (Tier ${obj.tier})! +${solGain} SOL`);
+      advanceTutorial(4);
+    }
+  } else if (obj.type === 'chest') {
     openChestPanel(obj);
   } else if (obj.type === 'station') {
     openStationPanel(obj);
@@ -1155,86 +1399,6 @@ function interactAt(tx, ty) {
       showToast("🍯 ¡Miel pura recolectada! +1 Miel y +25 SOL");
     } else {
       showToast("🐝 Las abejas están produciendo miel...");
-    }
-  } else if (obj.type === 'tree' && obj.hp > 0) {
-    if (activeItemId !== 'axe') return showToast("🪓 Equipa el Hacha");
-    if (state.energy < 5) return showToast("⚡ Sin energía");
-    state.energy -= 5;
-    obj.hp--;
-    if (obj.hp === 0) {
-      obj.regenAt = Date.now() + 18000;
-      if (obj.tier === 2) {
-        state.oak += 2;
-        addXp(20);
-        showToast("🌳 +2 Madera de Roble (Tier 2)");
-      } else {
-        state.wood += 3;
-        addXp(10);
-        showToast("🪵 +3 Madera Común (Tier 1)");
-      }
-      advanceTutorial(1);
-    }
-  } else if (obj.type === 'rock' && obj.hp > 0) {
-    if (activeItemId !== 'pickaxe') return showToast("⛏️ Equipa el Pico");
-    if (state.energy < 6) return showToast("⚡ Sin energía");
-    state.energy -= 6;
-    obj.hp--;
-    if (obj.hp === 0) {
-      obj.regenAt = Date.now() + 22000;
-      if (obj.tier === 2) {
-        state.iron += 2;
-        addXp(22);
-        showToast("⛓️ +2 Hierro Bruto (Tier 2)");
-      } else {
-        state.stone += 3;
-        addXp(10);
-        showToast("🪨 +3 Piedra Común (Tier 1)");
-      }
-    }
-  } else if (obj.type === 'plot') {
-    if (activeItemId === 'upgrade') {
-      if (obj.tier >= 2) return showToast("✨ Esta parcela ya es Tier 2");
-      if (state.sol < 30 || state.wood < 4 || state.stone < 2) {
-        return showToast("⬆️ Mejorar a Parcela Tier 2 pide: 30 SOL, 4 🪵, 2 🪨");
-      }
-      state.sol -= 30; state.wood -= 4; state.stone -= 2;
-      obj.tier = 2;
-      addXp(25);
-      showToast("✨ ¡Parcela mejorada a Tier 2! Crece 40% más rápido y da más SOL");
-      updateHUD(); saveGame();
-      return;
-    }
-
-    if (obj.state === 'empty') {
-      if (activeItemId !== 'seed_wheat') return showToast("🌱 Equipa Semilla en el hotbar");
-      if (state.seeds <= 0) return showToast("Sin semillas");
-      state.seeds--;
-      obj.state = 'planted';
-      obj.plantedAt = 0;
-      obj.watered = false;
-      showToast("🌱 Sembrado. ¡Riégalo para que crezca!");
-      advanceTutorial(2);
-    } else if (obj.state === 'planted' && !obj.watered) {
-      if (activeItemId !== 'watering') return showToast("💧 Equipa la Regadera");
-      obj.watered = true;
-      obj.plantedAt = Date.now();
-      showToast("💧 ¡Regado! Creciendo...");
-      advanceTutorial(3);
-    } else if (obj.state === 'ready') {
-      if (activeItemId !== 'hand') return showToast("✋ Equipa la Mano");
-      const mult = obj.tier === 2 ? 2 : 1;
-      const petBonus = (state.activePet && state.activePet.id === 'dog') ? 1.1 : 1;
-      const solGain = Math.round(12 * mult * petBonus);
-
-      obj.state = 'empty';
-      obj.watered = false;
-      obj.plantedAt = 0;
-      state.wheat += 1 * mult;
-      state.sol += solGain;
-      state.seeds += 1;
-      addXp(12 * mult);
-      showToast(`🌾 ¡Cosechado (Tier ${obj.tier})! +${solGain} SOL`);
-      advanceTutorial(4);
     }
   }
 
@@ -1349,7 +1513,7 @@ function update(dt) {
       obj.hp = obj.maxHp;
     }
     if (obj.type === 'plot' && obj.state === 'planted' && obj.watered) {
-      const growMs = obj.tier === 2 ? 3800 : 6000;
+      const growMs = 6000 / Math.max(1, obj.tier || 1);
       if (now - obj.plantedAt >= growMs) obj.state = 'ready';
     }
     if (obj.type === 'building') {
@@ -1545,8 +1709,9 @@ function draw() {
     } else if (obj.type === 'plot') {
       ctx.fillStyle = obj.watered ? '#5c3a21' : '#855834';
       ctx.beginPath(); ctx.roundRect(ox + 4, oy + 4, TILE - 8, TILE - 8, 6); ctx.fill();
-      if (obj.tier === 2) {
-        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+      if (obj.tier > 1) {
+        ctx.strokeStyle = ({ 2: '#facc15', 3: '#ef4444', 4: '#e879f9' })[obj.tier] || '#facc15';
+        ctx.lineWidth = 2;
         ctx.strokeRect(ox + 4, oy + 4, TILE - 8, TILE - 8);
       }
       if (obj.state === 'planted') {
@@ -1562,15 +1727,27 @@ function draw() {
     } else if (obj.type === 'tree') {
       if (obj.hp > 0) {
         ctx.fillStyle = '#78350f'; ctx.fillRect(ox + 18, oy + 24, 12, 18);
-        ctx.fillStyle = obj.tier === 2 ? '#d97706' : '#15803d';
+        const treeColors = { 1: '#15803d', 2: '#d97706', 3: '#b91c1c', 4: '#f8fafc' };
+        ctx.fillStyle = treeColors[obj.tier] || treeColors[1];
+        if (obj.tier === 4) {
+          ctx.shadowColor = '#e0f2fe';
+          ctx.shadowBlur = 14;
+        }
         ctx.beginPath(); ctx.arc(ox + 24, oy + 18, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
       } else {
         ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.arc(ox + 24, oy + 30, 8, 0, Math.PI * 2); ctx.fill();
       }
     } else if (obj.type === 'rock') {
       if (obj.hp > 0) {
-        ctx.fillStyle = obj.tier === 2 ? '#38bdf8' : '#64748b';
+        const rockColors = { 1: '#64748b', 2: '#38bdf8', 3: '#facc15', 4: '#d946ef' };
+        ctx.fillStyle = rockColors[obj.tier] || rockColors[1];
+        if (obj.tier === 4) {
+          ctx.shadowColor = '#f0abfc';
+          ctx.shadowBlur = 14;
+        }
         ctx.beginPath(); ctx.arc(ox + 24, oy + 26, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
       } else {
         ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(ox + 24, oy + 30, 6, 0, Math.PI * 2); ctx.fill();
       }

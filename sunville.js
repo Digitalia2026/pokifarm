@@ -188,6 +188,21 @@ function openNpcModal(buildingId) {
           <button class="btn btn-build" onclick="svBuySeeds()">Comprar Semillas</button>
         </div>
         <div class="card-item">
+          <b>🪓 Hacha I</b>
+          <span style="font-size:12px; color:#86efac;">Costo: 30 SOL</span>
+          <button class="btn btn-build" onclick="svBuyTool('axe_t1', 30)">Comprar Hacha I</button>
+        </div>
+        <div class="card-item">
+          <b>⛏️ Pico I</b>
+          <span style="font-size:12px; color:#86efac;">Costo: 35 SOL</span>
+          <button class="btn btn-build" onclick="svBuyTool('pick_t1', 35)">Comprar Pico I</button>
+        </div>
+        <div class="card-item">
+          <b>💧 Regadera I</b>
+          <span style="font-size:12px; color:#86efac;">Costo: 30 SOL</span>
+          <button class="btn btn-build" onclick="svBuyTool('water_t1', 30)">Comprar Regadera I</button>
+        </div>
+        <div class="card-item">
           <b>🌾 Vender Todo tu Trigo (${state.wheat})</b>
           <span style="font-size:12px; color:#fde047;">Recibes: ${state.wheat * 18} SOL</span>
           <button class="btn btn-design" onclick="svSellWheat()">Vender Trigo</button>
@@ -298,6 +313,16 @@ function svBuySeeds() {
   state.sol -= 25; state.seeds += 5;
   updateHUD(); saveGame(); openNpcModal('store');
   showToast("🌱 ¡Compraste 5 semillas!");
+}
+function svBuyTool(toolId, price) {
+  if (state.sol < price) return showToast(`❌ Necesitas ${price} SOL`);
+  const tool = addToolToInventory(toolId);
+  if (!tool) return;
+  state.sol -= price;
+  updateHUD();
+  saveGame();
+  showToast(`✅ Compraste ${TOOL_DEFINITIONS[toolId].name}`);
+  openNpcModal('store');
 }
 function svSellWheat() {
   if (state.wheat <= 0) return showToast("❌ No tienes trigo para vender");
