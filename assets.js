@@ -1063,12 +1063,6 @@
       const y = baseY - 74;
 
       ctx.save();
-      const halo = ctx.createRadialGradient(centerX, y + 18, 2, centerX, y + 18, 34);
-      halo.addColorStop(0, 'rgba(255, 213, 112, 0.38)');
-      halo.addColorStop(1, 'rgba(255, 213, 112, 0)');
-      ctx.fillStyle = halo;
-      ctx.fillRect(centerX - 34, y - 16, 68, 68);
-
       ctx.fillStyle = 'rgba(25, 32, 35, 0.28)';
       ctx.fillRect(centerX - 12, baseY - 1, 24, 4);
       ctx.fillStyle = '#202b30';
