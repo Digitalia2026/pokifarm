@@ -212,6 +212,7 @@
     <button class="btn btn-town hud-icon-btn" onclick="openSkillsModal()" title="Habilidades">📊</button>
     <button class="btn btn-evolve hud-icon-btn" style="display:grid;" onclick="openAchievementsModal()" title="Muro de Logros">🏆</button>
     <button class="btn btn-town hud-icon-btn" onclick="openAvatarModal()" title="Cambiar Peinado">🧑</button>
+    <button class="btn btn-build hud-icon-btn" id="btn-cabin-chest" onclick="selectCabinChestPlacement()" title="Colocar Cofre" style="display:none;">📦</button>
     <button class="btn btn-design hud-icon-btn" id="btn-design" onclick="toggleDesignMode()" title="Modo Diseño (M)">📐</button>
     <button class="btn btn-evolve hud-icon-btn" id="btn-evolve" onclick="evolveIsland()" style="display:none;" title="Evolucionar Isla">✨</button>
     <button class="btn btn-danger hud-icon-btn" onclick="resetGame()" title="Reiniciar Isla">🔄</button>
@@ -677,6 +678,8 @@ const DEFAULT_STATE = {
   },
   claimedAchievements: [],
   activeTitle: 'Novato Solar',
+  cabinObjects: [],
+  lastSleepDate: null,
   honey: 0,
   energy: 100,
   maxEnergy: 100,
@@ -699,6 +702,7 @@ const DEFAULT_STATE = {
   },
   avatar: { hairStyle: 'bowlhair' },
   player: { x: 12 * TILE + 24, y: 10 * TILE + 24, dir: 'down', walkCycle: 0, actionAnim: 0, actionType: null },
+  cabinPlayer: { x: 9 * TILE, y: 8.5 * TILE, dir: 'up', walkCycle: 0, actionAnim: 0 },
   threats: [],
   objects: [
     { id: 'cabin', type: 'cabin', tx: 12, ty: 7, w: 2, h: 2, sector: 'main' },
@@ -722,6 +726,16 @@ let state = savedState || JSON.parse(JSON.stringify(DEFAULT_STATE));
 state.player = { ...DEFAULT_STATE.player, ...(state.player || {}) };
 state.player.actionAnim = 0;
 state.player.actionType = null;
+state.cabinObjects = Array.isArray(state.cabinObjects)
+  ? state.cabinObjects.filter(obj => obj && obj.type === 'chest' && Number.isFinite(obj.tx) && Number.isFinite(obj.ty))
+  : [];
+state.lastSleepDate = typeof state.lastSleepDate === 'string' ? state.lastSleepDate : null;
+state.cabinPlayer = { ...DEFAULT_STATE.cabinPlayer, ...(state.cabinPlayer || {}) };
+if (!Number.isFinite(state.cabinPlayer.x)) state.cabinPlayer.x = DEFAULT_STATE.cabinPlayer.x;
+if (!Number.isFinite(state.cabinPlayer.y)) state.cabinPlayer.y = DEFAULT_STATE.cabinPlayer.y;
+if (!['up', 'down', 'left', 'right'].includes(state.cabinPlayer.dir)) state.cabinPlayer.dir = 'up';
+if (!Number.isFinite(state.cabinPlayer.walkCycle)) state.cabinPlayer.walkCycle = 0;
+if (!Number.isFinite(state.cabinPlayer.actionAnim)) state.cabinPlayer.actionAnim = 0;
 state.skills = { ...DEFAULT_STATE.skills, ...(state.skills || {}) };
 SKILLS_CATALOG.forEach(skill => {
   const savedSkill = state.skills[skill.id] || {};
@@ -941,12 +955,15 @@ function addSol(amount) {
 function toggleTravel() {
   if (currentScene === 'land') {
     if (typeof enterSunVille === 'function') enterSunVille();
+  } else if (currentScene === 'cabin_interior') {
+    exitCabinInterior();
   } else {
     if (typeof returnToLand === 'function') returnToLand();
   }
 }
 
 function toggleDesignMode() {
+  if (currentScene === 'cabin_interior') return selectCabinChestPlacement();
   if (currentScene !== 'land') return showToast("📐 El Modo Diseño solo se usa en tu Land");
   designMode = !designMode;
   movingObject = null;
@@ -1140,16 +1157,27 @@ function updateHUD() {
   if (document.getElementById('achievements-modal').style.display === 'flex') renderAchievementsModal();
 
   const travelBtn = document.getElementById('btn-travel');
+  const cabinChestBtn = document.getElementById('btn-cabin-chest');
   const unlocked = getUnlockedCount();
   const isl = ISLAND_LEVELS[state.islandLevel] || ISLAND_LEVELS[0];
 
   if (currentScene === 'sunville') {
     document.getElementById('ui-island').textContent = `🏙️ Sun Ville (Pueblo)`;
     travelBtn.style.background = '#15803d';
+    travelBtn.title = 'Volver a La Land';
+    travelBtn.textContent = '🏝️';
+  } else if (currentScene === 'cabin_interior') {
+    document.getElementById('ui-island').textContent = '🏠 Interior de la Cabaña';
+    travelBtn.style.background = '#92400e';
+    travelBtn.title = 'Salir de la Cabaña';
+    travelBtn.textContent = '🚪';
   } else {
     document.getElementById('ui-island').textContent = `🏝️ ${isl.name} (${unlocked}/8)`;
     travelBtn.style.background = '#2563eb';
+    travelBtn.title = 'Viajar a Sun Ville';
+    travelBtn.textContent = '⛵';
   }
+  cabinChestBtn.style.display = currentScene === 'cabin_interior' ? 'grid' : 'none';
 
   const evolveBtn = document.getElementById('btn-evolve');
   if (currentScene === 'land' && unlocked >= 8 && state.islandLevel < ISLAND_LEVELS.length - 1) {
@@ -1162,7 +1190,10 @@ function updateHUD() {
   document.getElementById('tutorial-box').style.display = state.tutorialCompleted ? 'none' : '';
   document.getElementById('tutorial-title').textContent = `📖 Guía de PokiFarm (Paso ${step + 1}/15)`;
   document.getElementById('tutorial-skip').style.display = step === 1 ? 'inline-block' : 'none';
-  if (currentScene === 'sunville' && step !== TUTORIAL_STEPS.length - 1) {
+  if (currentScene === 'cabin_interior') {
+    document.getElementById('tutorial-text').textContent =
+      '🏠 Explora tu cabaña: acércate a la cama para descansar, al clóset para cambiar tu peinado y usa 📦 para colocar cofres.';
+  } else if (currentScene === 'sunville' && step !== TUTORIAL_STEPS.length - 1) {
     document.getElementById('tutorial-text').textContent = "🏙️ Entra por la puerta de cualquier edificio y haz CLIC en el mostrador.";
   } else if ([7, 8, 12, 13, 14].includes(step)) {
     document.getElementById('tutorial-text').textContent = TUTORIAL_STEPS[step];
@@ -1643,7 +1674,8 @@ function renderChestPanel(chest) {
 }
 
 function transferChestResource(chestId, resourceId, direction) {
-  const chest = state.objects.find(obj => obj.id === chestId && obj.type === 'chest');
+  const chest = state.objects.find(obj => obj.id === chestId && obj.type === 'chest') ||
+    state.cabinObjects.find(obj => obj.id === chestId && obj.type === 'chest');
   const resource = CHEST_RESOURCES.find(item => item.id === resourceId);
   if (!chest || !resource) return;
   const amount = Number(document.getElementById(`chest-amount-${resourceId}`).value);
@@ -1787,6 +1819,10 @@ window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   keys[k] = true;
   if (['1','2','3','4','5','6','7','8'].includes(e.key) && !designMode && currentScene === 'land') selectHotbarSlot(parseInt(e.key, 10) - 1);
+  if (k === 'e' && !e.repeat && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
+    if (currentScene === 'cabin_interior') handleCabinInteraction();
+    else if (currentScene === 'land' && isNearCabinDoor()) enterCabinInterior();
+  }
   if (k === 'm') toggleDesignMode();
   if (e.key === 'Escape') {
     state.placingItem = null;
@@ -1823,6 +1859,10 @@ canvas.addEventListener('click', e => {
     handleSunVilleClick(Math.floor((mouse.screenX - camX) / TILE), Math.floor((mouse.screenY - camY) / TILE));
     return;
   }
+  if (currentScene === 'cabin_interior') {
+    handleCabinCanvasClick(mouse.screenX, mouse.screenY);
+    return;
+  }
   updateMouseTile();
   interactAt(mouse.tx, mouse.ty);
 });
@@ -1830,6 +1870,169 @@ canvas.addEventListener('click', e => {
 function isTileInRange(tx, ty) {
   const dist = Math.hypot(state.player.x - (tx * TILE + 24), state.player.y - (ty * TILE + 24));
   return dist <= TILE * 2.2;
+}
+
+function getCabinViewport() {
+  return {
+    x: Math.round((canvas.width - 18 * TILE) / 2),
+    y: Math.round((canvas.height - 11 * TILE) / 2)
+  };
+}
+
+function enterCabinInterior() {
+  if (currentScene !== 'land') return;
+  const cabin = state.objects.find(obj => obj.type === 'cabin');
+  if (!cabin || !isTileInRange(cabin.tx + 1, cabin.ty + cabin.h)) {
+    return showToast('👣 Acércate a la puerta de la cabaña');
+  }
+  state.cabinPlayer = {
+    ...state.cabinPlayer,
+    x: 9 * TILE,
+    y: 8.8 * TILE,
+    dir: 'up',
+    walkCycle: 0,
+    actionAnim: 0
+  };
+  designMode = false;
+  movingObject = null;
+  state.placingItem = null;
+  currentScene = 'cabin_interior';
+  updateHUD();
+  saveGame();
+  showToast('🏠 Entraste a tu Cabaña');
+}
+
+function exitCabinInterior() {
+  if (currentScene !== 'cabin_interior') return;
+  const cabin = state.objects.find(obj => obj.type === 'cabin');
+  if (cabin) {
+    state.player.x = (cabin.tx + cabin.w / 2) * TILE;
+    state.player.y = (cabin.ty + cabin.h) * TILE + TILE / 2;
+  }
+  state.player.dir = 'down';
+  state.player.walkCycle = 0;
+  currentScene = 'land';
+  updateMouseTile();
+  updateHUD();
+  saveGame();
+}
+
+function isNearCabinDoor() {
+  const cabin = state.objects.find(obj => obj.type === 'cabin');
+  return Boolean(cabin && isTileInRange(cabin.tx + 1, cabin.ty + cabin.h));
+}
+
+function isCabinWalkable(tx, ty) {
+  const onFloor = tx >= 1.5 && tx <= 16.5 && ty >= 3.6 && ty <= 9.4;
+  const onEntryHall = tx >= 8 && tx <= 9.5 && ty >= 9.4 && ty <= 10.2;
+  if (!onFloor && !onEntryHall) return false;
+  if (tx >= 1.5 && tx <= 3.5 && ty >= 3.5 && ty <= 4.4) return false;
+  if (tx >= 8 && tx <= 9.8 && ty >= 3.5 && ty <= 4.3) return false;
+  if (tx >= 14.3 && tx <= 16.5 && ty >= 3.5 && ty <= 5.2) return false;
+  const tileX = Math.floor(tx);
+  const tileY = Math.floor(ty);
+  return !state.cabinObjects.some(obj => obj.tx === tileX && obj.ty === tileY);
+}
+
+function cabinPlayerNear(tx, ty, maxDistance = 2.2) {
+  return Math.hypot(state.cabinPlayer.x / TILE - tx, state.cabinPlayer.y / TILE - ty) <= maxDistance;
+}
+
+function cabinPointNearRect(tx, ty, rect, maxDistance = 2.2) {
+  const dx = Math.max(rect.left - tx, 0, tx - rect.right);
+  const dy = Math.max(rect.top - ty, 0, ty - rect.bottom);
+  return Math.hypot(dx, dy) <= maxDistance;
+}
+
+const CABIN_BED_RECT = { left: 14, right: 16.5, top: 3.5, bottom: 5.5 };
+const CABIN_CLOSET_RECT = { left: 1.5, right: 3.8, top: 3.5, bottom: 4.8 };
+
+function sleepInCabin() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (state.lastSleepDate === today) {
+    showToast('🛏️ Ya descansaste hoy. Vuelve mañana.');
+    return;
+  }
+  state.energy = Math.min(state.maxEnergy, state.energy + 50);
+  state.lastSleepDate = today;
+  spawnFloatingText('+50 ⚡ Descansado', 15, 4);
+  updateHUD();
+  saveGame();
+  showToast('😴 ¡Dormiste bien! +50 Energía recuperada');
+}
+
+function selectCabinChestPlacement() {
+  if (currentScene !== 'cabin_interior') return showToast('📦 Entra a la cabaña para colocar cofres dentro');
+  if ((state.crafted.wood_chest || 0) <= 0) return showToast('❌ No tienes cofres de madera');
+  activeItemId = 'wood_chest';
+  updateHUD();
+  showToast('📦 Haz clic en un espacio libre para colocar el cofre');
+}
+
+function placeCabinChest(tx, ty) {
+  if ((state.crafted.wood_chest || 0) <= 0) return showToast('❌ No tienes cofres de madera');
+  if (!isCabinWalkable(tx + 0.5, ty + 0.5)) return showToast('❌ El cofre necesita un espacio libre en el piso');
+  state.crafted.wood_chest--;
+  state.cabinObjects.push({
+    id: `cabin_ch_${Date.now()}`,
+    type: 'chest',
+    name: 'Cofre de Madera',
+    storage: {},
+    tx,
+    ty,
+    w: 1,
+    h: 1
+  });
+  updateHUD();
+  saveGame();
+  showToast('🧰 Cofre de Madera colocado en la cabaña');
+}
+
+function handleCabinInteraction() {
+  const x = state.cabinPlayer.x / TILE;
+  const y = state.cabinPlayer.y / TILE;
+  if (cabinPlayerNear(9, 10, 1.6)) return exitCabinInterior();
+  if (cabinPointNearRect(x, y, CABIN_BED_RECT)) return sleepInCabin();
+  if (cabinPointNearRect(x, y, CABIN_CLOSET_RECT)) return openAvatarModal();
+  const chest = state.cabinObjects.find(obj =>
+    cabinPlayerNear(obj.tx + 0.5, obj.ty + 0.5)
+  );
+  if (chest) return openChestPanel(chest);
+  showToast('👣 Acércate a la cama, al clóset, a un cofre o a la puerta');
+}
+
+function handleCabinCanvasClick(screenX, screenY) {
+  const viewport = getCabinViewport();
+  const x = (screenX - viewport.x) / TILE;
+  const y = (screenY - viewport.y) / TILE;
+  if (x < 0 || x >= 18 || y < 0 || y >= 11) return;
+
+  if (x >= 8 && x < 10 && y >= 9.6 && cabinPlayerNear(9, 10, 2)) {
+    return exitCabinInterior();
+  }
+
+  const tx = Math.floor(x);
+  const ty = Math.floor(y);
+  const clickedChest = state.cabinObjects.find(obj => obj.tx === tx && obj.ty === ty);
+  if (clickedChest) {
+    if (!cabinPlayerNear(tx + 0.5, ty + 0.5)) return showToast('👣 Acércate al cofre');
+    openChestPanel(clickedChest);
+    return;
+  }
+
+  const clickedX = tx + 0.5;
+  const clickedY = ty + 0.5;
+  if (clickedX >= CABIN_BED_RECT.left && clickedX <= CABIN_BED_RECT.right &&
+      clickedY >= CABIN_BED_RECT.top && clickedY <= CABIN_BED_RECT.bottom) {
+    if (cabinPlayerNear(clickedX, clickedY)) return sleepInCabin();
+    return showToast('👣 Acércate a la cama para descansar');
+  }
+  if (clickedX >= CABIN_CLOSET_RECT.left && clickedX <= CABIN_CLOSET_RECT.right &&
+      clickedY >= CABIN_CLOSET_RECT.top && clickedY <= CABIN_CLOSET_RECT.bottom) {
+    if (cabinPlayerNear(clickedX, clickedY)) return openAvatarModal();
+    return showToast('👣 Acércate al clóset para cambiar tu peinado');
+  }
+  if (activeItemId === 'wood_chest') return placeCabinChest(tx, ty);
 }
 
 function getSectorAt(tx, ty) {
@@ -2278,6 +2481,15 @@ function interactAt(tx, ty) {
     return;
   }
 
+  const cabin = state.objects.find(obj => obj.type === 'cabin');
+  if (cabin && (
+    (tx >= cabin.tx && tx < cabin.tx + cabin.w && ty >= cabin.ty && ty < cabin.ty + cabin.h) ||
+    (tx >= cabin.tx && tx < cabin.tx + cabin.w && ty === cabin.ty + cabin.h)
+  )) {
+    if (!isTileInRange(tx, ty)) return showToast('👣 Acércate a la puerta de la cabaña');
+    return enterCabinInterior();
+  }
+
   const nextKey = getNextExpansionKey();
   if (nextKey) {
     const sec = SECTORS[nextKey];
@@ -2680,8 +2892,9 @@ function stealFirstAvailableItem(keysToTry) {
 }
 
 function update(dt) {
-  const p = state.player;
-  collectLandedDropsAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE));
+  const insideCabin = currentScene === 'cabin_interior';
+  const p = insideCabin ? state.cabinPlayer : state.player;
+  if (!insideCabin) collectLandedDropsAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE));
   const speedBonus = state.activeBuff?.type === 'speed' && state.activeBuff.expiresAt > Date.now() ? 1.35 : 1;
   const speed = (designMode ? 240 : 175) * speedBonus * dt;
   let dx = 0, dy = 0;
@@ -2695,11 +2908,20 @@ function update(dt) {
     const len = Math.hypot(dx, dy);
     dx = (dx / len) * speed;
     dy = (dy / len) * speed;
-    if (isWalkable(p.x + dx, p.y)) p.x += dx;
-    if (isWalkable(p.x, p.y + dy)) p.y += dy;
+    if (insideCabin) {
+      if (isCabinWalkable((p.x + dx) / TILE, p.y / TILE)) p.x += dx;
+      if (isCabinWalkable(p.x / TILE, (p.y + dy) / TILE)) p.y += dy;
+    } else {
+      if (isWalkable(p.x + dx, p.y)) p.x += dx;
+      if (isWalkable(p.x, p.y + dy)) p.y += dy;
+    }
     p.walkCycle += dt * 12;
-    updateMouseTile();
-    advanceTutorial(0);
+    if (insideCabin) {
+      if (p.x / TILE >= 8 && p.x / TILE < 10 && p.y / TILE >= 9.6) exitCabinInterior();
+    } else {
+      updateMouseTile();
+      advanceTutorial(0);
+    }
   } else {
     p.walkCycle = 0;
   }
@@ -2712,8 +2934,8 @@ function update(dt) {
     document.getElementById('ui-energy').style.width = `${(state.energy / state.maxEnergy) * 100}%`;
   }
 
-  threatSpawnTimer -= dt;
-  if (threatSpawnTimer <= 0) {
+  threatSpawnTimer -= insideCabin ? 0 : dt;
+  if (!insideCabin && threatSpawnTimer <= 0) {
     spawnRandomThreat();
     threatSpawnTimer = 28;
   }
@@ -2926,6 +3148,25 @@ function drawPlayer(p) {
 function draw() {
   ctx.fillStyle = '#0ea5e9';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  if (currentScene === 'cabin_interior') {
+    if (typeof window.drawCabinInterior === 'function') {
+      window.drawCabinInterior(ctx, {
+        ...state.cabinPlayer,
+        hairStyle: state.avatar.hairStyle,
+        title: state.activeTitle
+      }, state.cabinObjects, TILE);
+    } else {
+      ctx.fillStyle = '#2c1715';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    const viewport = getCabinViewport();
+    ctx.save();
+    ctx.translate(viewport.x, viewport.y);
+    drawFloatingTexts();
+    ctx.restore();
+    return;
+  }
 
   const camX = Math.floor(canvas.width / 2 - state.player.x);
   const camY = Math.floor(canvas.height / 2 - state.player.y);
