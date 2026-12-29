@@ -25,10 +25,8 @@
     box-shadow: 0 4px 12px rgba(0,0,0,0.5);
     pointer-events: auto;
   }
-  .stats { display: flex; flex-wrap: wrap; gap: 10px; font-weight: bold; font-size: 13px; align-items: center; max-width: 540px; }
+  .stats { display: flex; flex-wrap: nowrap; gap: 10px; font-weight: bold; font-size: 13px; align-items: center; width: max-content; white-space: nowrap; }
   .stat-item { display: flex; align-items: center; gap: 4px; }
-  .animal-resources { gap: 2px; font-size: 11px; }
-  .crop-resource-stats { gap: 3px; font-size: 11px; }
   .badge { background: #15803d; padding: 3px 7px; border-radius: 6px; font-size: 11px; border: 1px solid #4ade80; }
   .lvl-badge { background: #1d4ed8; padding: 3px 7px; border-radius: 6px; font-size: 11px; border: 1px solid #93c5fd; }
   .energy-bar { width: 80px; height: 11px; background: #333; border-radius: 6px; overflow: hidden; border: 1px solid #000; }
@@ -127,6 +125,10 @@
   }
   .backpack-stats { display: grid; gap: 8px; font-size: 14px; }
   .backpack-inventory { display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 8px; }
+  .backpack-section-title {
+    grid-column: 1 / -1; color: #fde68a; font-size: 13px; padding: 5px 0;
+    border-bottom: 1px solid #8c5828; margin-top: 5px;
+  }
   .inventory-item {
     min-height: 80px; position: relative; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 4px; text-align: center;
@@ -147,14 +149,14 @@
   }
   @media (max-width: 900px) {
     #tutorial-box { top: 72px; max-width: 230px; }
-    .stats { max-width: calc(100% - 320px); }
+    .stats { max-width: calc(100% - 350px); overflow-x: auto; }
     .hud-action-bar { gap: 3px; }
     .hud-icon-btn { width: 34px; height: 34px; flex-basis: 34px; font-size: 16px; }
   }
   @media (max-width: 600px) {
     #hud-top { left: 5px; right: 5px; top: 5px; }
     #tutorial-box { top: 84px; max-width: min(260px, calc(100vw - 24px)); }
-    .stats { max-width: calc(100% - 145px); gap: 5px; padding: 5px; font-size: 10px; }
+    .stats { max-width: calc(100% - 180px); gap: 5px; padding: 5px; font-size: 10px; overflow-x: auto; }
     .hud-action-bar { padding: 4px; flex-wrap: wrap; max-width: 160px; justify-content: flex-end; }
     .hud-icon-btn { width: 30px; height: 30px; flex-basis: 30px; font-size: 14px; }
     #hotbar-frame { bottom: 6px; gap: 3px; }
@@ -185,18 +187,6 @@
     <span class="lvl-badge" id="ui-lvl">⭐ Nv.1 (0/50 XP)</span>
     <div class="stat-item">☀️ <span id="ui-sol">100</span> SOL</div>
     <div class="stat-item">🪙 <span id="ui-poki">5</span> POKI</div>
-    <div class="stat-item" title="Madera Común (Tier 1)">🪵 <span id="ui-wood">6</span></div>
-    <div class="stat-item" title="Madera de Roble (Tier 2)">🌳 <span id="ui-oak">0</span></div>
-    <div class="stat-item" title="Madera Caoba (Tier 3)">🪵🔴 <span id="ui-mahogany">0</span></div>
-    <div class="stat-item" title="Madera Sagrada (Tier 4)">✨🪵 <span id="ui-sacred-wood">0</span></div>
-    <div class="stat-item" title="Piedra (Tier 1)">🪨 <span id="ui-stone">6</span></div>
-    <div class="stat-item" title="Hierro (Tier 2)">⛓️ <span id="ui-iron">0</span></div>
-    <div class="stat-item" title="Oro Bruto (Tier 3)">🥇 <span id="ui-gold-ore">0</span></div>
-    <div class="stat-item" title="Gema Solar (Tier 4)">💎 <span id="ui-sun-gem">0</span></div>
-    <div class="stat-item" title="Kits de Parcela T2 / T3 / T4">📐Ⅱ <span id="ui-plot-kit-t2">0</span> | Ⅲ <span id="ui-plot-kit-t3">0</span> | Ⅳ <span id="ui-plot-kit-t4">0</span></div>
-    <div class="stat-item crop-resource-stats" title="Cosechas de cultivos">🌾 <span id="ui-crop-wheat">0</span> · 🌽 <span id="ui-crop-corn">0</span> · 🥔 <span id="ui-crop-potato">0</span> · 🍅 <span id="ui-crop-tomato">0</span> · 🍓 <span id="ui-crop-strawberry">0</span> · 🍇 <span id="ui-crop-grape">0</span> · 🫐 <span id="ui-crop-blueberry">0</span></div>
-    <div class="stat-item" title="Miel">🍯 <span id="ui-honey">0</span></div>
-    <div class="stat-item animal-resources" title="Productos de granja: huevo, pollo, leche, estiércol y fertilizante">🥚 <span id="ui-egg">0</span> · 🍗 <span id="ui-chicken-meat">0</span> · 🥛 <span id="ui-milk">0</span> · 💩 <span id="ui-poop">0</span> · 🌱⚡ <span id="ui-fertilizer">0</span></div>
     <div class="stat-item">⚡ <div class="energy-bar"><div id="ui-energy" class="energy-fill"></div></div></div>
   </div>
 
@@ -783,26 +773,6 @@ function getUnlockedCount() { return EXPANSION_ORDER.filter(k => state.unlockedS
 function updateHUD() {
   document.getElementById('ui-sol').textContent = Math.floor(state.sol);
   document.getElementById('ui-poki').textContent = state.poki;
-  document.getElementById('ui-wood').textContent = state.wood;
-  document.getElementById('ui-oak').textContent = state.oak;
-  document.getElementById('ui-mahogany').textContent = state.mahogany;
-  document.getElementById('ui-sacred-wood').textContent = state.sacredWood;
-  document.getElementById('ui-stone').textContent = state.stone;
-  document.getElementById('ui-iron').textContent = state.iron;
-  document.getElementById('ui-gold-ore').textContent = state.goldOre;
-  document.getElementById('ui-sun-gem').textContent = state.sunGem;
-  document.getElementById('ui-plot-kit-t2').textContent = state.plotKitsT2;
-  document.getElementById('ui-plot-kit-t3').textContent = state.plotKitsT3;
-  document.getElementById('ui-plot-kit-t4').textContent = state.plotKitsT4;
-  CROPS_CATALOG.forEach(crop => {
-    document.getElementById(`ui-crop-${crop.id}`).textContent = state.crops[crop.id] || 0;
-  });
-  document.getElementById('ui-honey').textContent = state.honey;
-  document.getElementById('ui-egg').textContent = state.egg;
-  document.getElementById('ui-chicken-meat').textContent = state.chickenMeat;
-  document.getElementById('ui-milk').textContent = state.milk;
-  document.getElementById('ui-poop').textContent = state.poop;
-  document.getElementById('ui-fertilizer').textContent = state.fertilizer;
   document.getElementById('ui-energy').style.width = `${(state.energy / state.maxEnergy) * 100}%`;
   document.getElementById('ui-lvl').textContent = `⭐ Nv.${state.level} (${state.xp}/${state.level * 50} XP)`;
   if (craftingReady) {
@@ -952,40 +922,46 @@ function closeModals() {
 
 function getBackpackItems() {
   const items = [
-    ...CROPS_CATALOG.map(crop => ({ id: crop.id, icon: crop.icon, name: crop.name, count: state.crops[crop.id] || 0 })),
+    ...CROPS_CATALOG.map(crop => ({
+      id: crop.id, icon: crop.icon, name: crop.name,
+      count: state.crops[crop.id] || 0, category: 'crops'
+    })),
     ...CROPS_CATALOG.map(crop => ({
       id: `seed_${crop.id}`, icon: crop.seedIcon, name: `Semillas de ${crop.name}`,
-      count: state.cropSeeds[crop.id] || 0
+      count: state.cropSeeds[crop.id] || 0, category: 'crops'
     })),
-    { id: 'wood', icon: '🪵', name: 'Madera', count: state.wood },
-    { id: 'oak', icon: '🌳', name: 'Roble', count: state.oak },
-    { id: 'mahogany', icon: '🪵🔴', name: 'Caoba T3', count: state.mahogany },
-    { id: 'sacredWood', icon: '✨🪵', name: 'Madera Sagrada T4', count: state.sacredWood },
-    { id: 'stone', icon: '🪨', name: 'Piedra', count: state.stone },
-    { id: 'iron', icon: '⛓️', name: 'Hierro', count: state.iron },
-    { id: 'goldOre', icon: '🥇', name: 'Oro Bruto T3', count: state.goldOre },
-    { id: 'sunGem', icon: '💎', name: 'Gema Solar T4', count: state.sunGem },
-    { id: 'plotKitsT2', icon: '📐', name: 'Kit Parcela T2', count: state.plotKitsT2 },
-    { id: 'plotKitsT3', icon: '📐', name: 'Kit Parcela T3', count: state.plotKitsT3 },
-    { id: 'plotKitsT4', icon: '📐', name: 'Kit Parcela T4', count: state.plotKitsT4 },
-    { id: 'egg', icon: '🥚', name: 'Huevo', count: state.egg },
-    { id: 'chickenMeat', icon: '🍗', name: 'Carne de Pollo', count: state.chickenMeat },
-    { id: 'milk', icon: '🥛', name: 'Leche', count: state.milk },
-    { id: 'poop', icon: '💩', name: 'Popó', count: state.poop },
-    { id: 'fertilizer', icon: '🌱⚡', name: 'Fertilizante Orgánico', count: state.fertilizer },
-    { id: 'honey', icon: '🍯', name: 'Miel', count: state.honey }
+    { id: 'wood', icon: '🪵', name: 'Madera T1', count: state.wood, category: 'materials' },
+    { id: 'oak', icon: '🌳', name: 'Roble T2', count: state.oak, category: 'materials' },
+    { id: 'mahogany', icon: '🪵🔴', name: 'Caoba T3', count: state.mahogany, category: 'materials' },
+    { id: 'sacredWood', icon: '✨🪵', name: 'Madera Sagrada T4', count: state.sacredWood, category: 'materials' },
+    { id: 'stone', icon: '🪨', name: 'Piedra T1', count: state.stone, category: 'materials' },
+    { id: 'iron', icon: '⛓️', name: 'Hierro T2', count: state.iron, category: 'materials' },
+    { id: 'goldOre', icon: '🥇', name: 'Oro Bruto T3', count: state.goldOre, category: 'materials' },
+    { id: 'sunGem', icon: '💎', name: 'Gema Solar T4', count: state.sunGem, category: 'materials' },
+    { id: 'egg', icon: '🥚', name: 'Huevo', count: state.egg, category: 'animals' },
+    { id: 'chickenMeat', icon: '🍗', name: 'Carne de Pollo', count: state.chickenMeat, category: 'animals' },
+    { id: 'milk', icon: '🥛', name: 'Leche', count: state.milk, category: 'animals' },
+    { id: 'poop', icon: '💩', name: 'Popó', count: state.poop, category: 'animals' },
+    { id: 'fertilizer', icon: '🌱⚡', name: 'Fertilizante Orgánico', count: state.fertilizer, category: 'animals' },
+    { id: 'honey', icon: '🍯', name: 'Miel', count: state.honey, category: 'animals' },
+    { id: 'plotKitsT2', icon: '📐', name: 'Kit Parcela T2', count: state.plotKitsT2, category: 'crafted' },
+    { id: 'plotKitsT3', icon: '📐', name: 'Kit Parcela T3', count: state.plotKitsT3, category: 'crafted' },
+    { id: 'plotKitsT4', icon: '📐', name: 'Kit Parcela T4', count: state.plotKitsT4, category: 'crafted' }
   ];
   state.toolInventory.forEach(tool => {
     const definition = TOOL_DEFINITIONS[tool.id];
     items.push({
       id: tool.uid, icon: definition.icon,
-      name: `${definition.name} (${tool.uses}/${tool.maxUses})`, count: 1
+      name: `${definition.name} (${tool.uses}/${tool.maxUses})`, count: 1, category: 'crafted'
     });
   });
   RECIPES_CATALOG.forEach(recipe => {
     items.push({
       id: recipe.id, icon: recipe.icon, name: recipe.name,
-      count: state.crafted[recipe.id] || 0
+      count: state.crafted[recipe.id] || 0,
+      category: ['plank', 'oak_beam', 'mahogany_board', 'iron_ingot', 'gold_ingot'].includes(recipe.id)
+        ? 'materials'
+        : 'crafted'
     });
   });
   return items.filter(item => item.count > 0);
@@ -1008,15 +984,29 @@ function renderBackpack() {
   });
   const inventory = document.getElementById('backpack-inventory');
   inventory.innerHTML = '';
-  getBackpackItems().forEach(item => {
-    const card = document.createElement('div');
-    card.className = 'inventory-item';
-    card.innerHTML = `
-      <span class="inventory-icon">${item.icon}</span>
-      <span class="inventory-name">${item.name}</span>
-      <span class="inventory-count">x${item.count}</span>
-    `;
-    inventory.appendChild(card);
+  const items = getBackpackItems();
+  [
+    { id: 'materials', title: '⛏️ Minerales y Maderas T1-T4' },
+    { id: 'crops', title: '🌾 Cosechas y Semillas' },
+    { id: 'animals', title: '🐓 Productos Animales y Abono' },
+    { id: 'crafted', title: '🍲 Platillos, Bebidas, Kits y Equipo' }
+  ].forEach(section => {
+    const sectionItems = items.filter(item => item.category === section.id);
+    if (!sectionItems.length) return;
+    const heading = document.createElement('h4');
+    heading.className = 'backpack-section-title';
+    heading.textContent = section.title;
+    inventory.appendChild(heading);
+    sectionItems.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'inventory-item';
+      card.innerHTML = `
+        <span class="inventory-icon">${item.icon}</span>
+        <span class="inventory-name">${item.name}</span>
+        <span class="inventory-count">x${item.count}</span>
+      `;
+      inventory.appendChild(card);
+    });
   });
   if (!inventory.childElementCount) inventory.textContent = 'La mochila está vacía.';
 }
