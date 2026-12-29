@@ -92,6 +92,7 @@
   .slot.active { border-color: #facc15; transform: translateY(-6px); background: rgba(75, 52, 33, 0.98); }
   .slot.empty { opacity: 0.35; cursor: default; }
   .slot-icon { font-size: 22px; }
+  .pixel-art-icon { width: 28px; height: 28px; display: block; object-fit: contain; image-rendering: pixelated; }
   .slot-name { font-size: 9px; margin-top: 2px; color: #e5d3b3; text-align: center; }
   .slot-count { position: absolute; top: 3px; right: 5px; font-size: 11px; font-weight: bold; color: #facc15; }
   .slot-key { position: absolute; top: 3px; left: 5px; font-size: 10px; color: #aaa; }
@@ -139,6 +140,7 @@
     background: #56351f; border: 2px solid #a16207; border-radius: 9px; padding: 8px;
   }
   .inventory-icon { font-size: 26px; }
+  .inventory-icon .pixel-art-icon { width: 32px; height: 32px; }
   .inventory-name { font-size: 11px; }
   .inventory-count { color: #fde047; font-size: 12px; font-weight: bold; }
   .chest-row {
@@ -168,6 +170,7 @@
     #hud-bottom { padding: 4px; }
     .slot { width: 48px; height: 50px; }
     .slot-icon { font-size: 19px; }
+    .slot-icon .pixel-art-icon { width: 24px; height: 24px; }
     .slot-name { max-width: 44px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .hotbar-side { width: 34px; height: 42px; font-size: 16px; }
     .backpack-layout { grid-template-columns: 1fr; }
@@ -1025,9 +1028,14 @@ function renderHotbar() {
     }
     const durabilityPercent = item?.type === 'tool' ? (item.uses / item.maxUses) * 100 : null;
     const durabilityColor = durabilityPercent > 50 ? '#22c55e' : durabilityPercent > 25 ? '#facc15' : '#ef4444';
+    const iconHtml = item
+      ? (typeof window.getPixelIconHtml === 'function'
+        ? window.getPixelIconHtml(item.toolId || item.id, item.icon)
+        : item.icon)
+      : '';
     slot.innerHTML = `
       <span class="slot-key">${i + 1}</span>
-      ${item ? `<span class="slot-icon">${item.icon}</span><span class="slot-name">${item.name}</span>${item.count ? `<span class="slot-count">x${item.count}</span>` : ''}${durabilityPercent !== null ? `<div class="slot-durability" title="${item.uses}/${item.maxUses} usos"><div class="slot-durability-fill" style="width:${durabilityPercent}%; background:${durabilityColor};"></div></div>` : ''}` : ''}
+      ${item ? `<span class="slot-icon">${iconHtml}</span><span class="slot-name">${item.name}</span>${item.count ? `<span class="slot-count">x${item.count}</span>` : ''}${durabilityPercent !== null ? `<div class="slot-durability" title="${item.uses}/${item.maxUses} usos"><div class="slot-durability-fill" style="width:${durabilityPercent}%; background:${durabilityColor};"></div></div>` : ''}` : ''}
     `;
     container.appendChild(slot);
   }
@@ -1503,7 +1511,7 @@ function getBackpackItems() {
   state.toolInventory.forEach(tool => {
     const definition = TOOL_DEFINITIONS[tool.id];
     items.push({
-      id: tool.uid, icon: definition.icon,
+      id: tool.uid, toolId: definition.kind, icon: definition.icon,
       name: `${definition.name} (${tool.uses}/${tool.maxUses})`, count: 1, category: 'crafted'
     });
   });
@@ -1552,8 +1560,11 @@ function renderBackpack() {
     sectionItems.forEach(item => {
       const card = document.createElement('div');
       card.className = 'inventory-item';
+      const iconHtml = typeof window.getPixelIconHtml === 'function'
+        ? window.getPixelIconHtml(item.toolId || item.id, item.icon)
+        : item.icon;
       card.innerHTML = `
-        <span class="inventory-icon">${item.icon}</span>
+        <span class="inventory-icon">${iconHtml}</span>
         <span class="inventory-name">${item.name}</span>
         <span class="inventory-count">x${item.count}</span>
       `;
@@ -2820,34 +2831,38 @@ function draw() {
       const hasSunflowerSprite = typeof window.drawSunnysideSunflower === 'function' &&
         window.drawSunnysideSunflower(ctx, obj, ox, oy, TILE);
       if (!hasSunflowerSprite) {
-        ctx.shadowColor = obj.isNft ? '#c084fc' : '#facc15';
-        ctx.shadowBlur = obj.isNft ? 16 : 9;
-        ctx.fillStyle = obj.isNft ? '#3b0764' : '#713f12';
-        ctx.beginPath(); ctx.arc(ox + 24, oy + 25, 19, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = obj.isNft ? '#c084fc' : '#facc15';
-        ctx.lineWidth = obj.isNft ? 3 : 2;
-        ctx.stroke();
-        ctx.font = '23px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(obj.icon, ox + 24, oy + 33);
+        const flowerColor = obj.isNft ? '#a855f7' : '#facc15';
+        ctx.fillStyle = '#438746';
+        ctx.fillRect(ox + 22, oy + 24, 4, 17);
+        ctx.fillRect(ox + 16, oy + 31, 8, 4);
+        ctx.fillRect(ox + 24, oy + 35, 7, 4);
+        ctx.fillStyle = flowerColor;
+        for (const [px, py] of [[20, 7], [13, 14], [27, 14], [20, 21]]) {
+          ctx.fillRect(ox + px, oy + py, 8, 8);
+        }
+        ctx.fillStyle = obj.isNft ? '#f5d0fe' : '#fef08a';
+        ctx.fillRect(ox + 18, oy + 12, 12, 12);
+        ctx.fillStyle = '#9a5c2c';
+        ctx.fillRect(ox + 21, oy + 15, 6, 6);
       }
       const bounce = Math.sin(Date.now() / 250) * 3;
       if (!obj.isNft && obj.storedAmount >= 1) {
-        ctx.font = '15px sans-serif';
-        ctx.fillText('☀️', ox + 24, oy - 2 + bounce);
         ctx.fillStyle = '#fef08a';
         ctx.font = 'bold 10px sans-serif';
-        ctx.fillText(`+${Math.floor(obj.storedAmount)}`, ox + 24, oy - 15 + bounce);
+        ctx.textAlign = 'center';
+        ctx.fillText(`+${Math.floor(obj.storedAmount)} SOL`, ox + 24, oy - 7 + bounce);
       } else if (obj.isNft && obj.storedAmount >= 0.01) {
-        ctx.font = '14px sans-serif';
-        ctx.fillText('🪙', ox + 24, oy - 2 + bounce);
         ctx.fillStyle = '#e9d5ff';
         ctx.font = 'bold 10px sans-serif';
-        ctx.fillText(`+${obj.storedAmount.toFixed(2)}`, ox + 24, oy - 15 + bounce);
+        ctx.textAlign = 'center';
+        ctx.fillText(`+${obj.storedAmount.toFixed(2)} POKI`, ox + 24, oy - 7 + bounce);
       }
       if (obj.isNft && Date.now() >= obj.fedUntil) {
-        ctx.font = '14px sans-serif';
-        ctx.fillText('💩', ox + 39, oy + 5);
+        ctx.fillStyle = '#694323';
+        ctx.fillRect(ox + 36, oy + 3, 5, 5);
+        ctx.fillRect(ox + 33, oy + 7, 8, 4);
+        ctx.fillStyle = '#9a6337';
+        ctx.fillRect(ox + 35, oy + 6, 4, 3);
       }
     } else if (obj.type === 'building') {
       ctx.fillStyle = '#78350f';
@@ -2913,33 +2928,22 @@ function draw() {
       const hasPlotSprite = typeof window.drawSunnysidePlot === 'function' &&
         window.drawSunnysidePlot(ctx, obj, ox, oy, TILE, growthProgress);
       if (!hasPlotSprite) {
-      ctx.fillStyle = obj.watered ? '#5c3a21' : '#855834';
-      ctx.beginPath(); ctx.roundRect(ox + 4, oy + 4, TILE - 8, TILE - 8, 6); ctx.fill();
+        ctx.fillStyle = obj.watered ? '#5c3a21' : '#855834';
+        ctx.beginPath(); ctx.roundRect(ox + 4, oy + 4, TILE - 8, TILE - 8, 6); ctx.fill();
+        if (obj.state === 'planted' || obj.state === 'ready') {
+          ctx.fillStyle = '#3f7d38';
+          ctx.fillRect(ox + 22, oy + 21, 4, 14);
+          ctx.fillRect(ox + 15, oy + 25, 9, 4);
+          ctx.fillRect(ox + 24, oy + 28, 9, 4);
+          ctx.fillStyle = obj.state === 'ready' ? '#d9a83b' : '#68b84e';
+          ctx.fillRect(ox + 16, oy + 15, 9, 7);
+          ctx.fillRect(ox + 24, oy + 12, 9, 8);
+        }
+      }
       if (obj.tier > 1) {
         ctx.strokeStyle = ({ 2: '#facc15', 3: '#38bdf8', 4: '#c084fc' })[obj.tier] || '#facc15';
         ctx.lineWidth = 2;
         ctx.strokeRect(ox + 4, oy + 4, TILE - 8, TILE - 8);
-      }
-      if (obj.state === 'planted') {
-        ctx.fillStyle = '#22c55e';
-        ctx.beginPath(); ctx.arc(ox + 24, oy + 26, 8, 0, Math.PI * 2); ctx.fill();
-        if (!obj.watered) { ctx.font = '13px sans-serif'; ctx.fillText('💧', ox + 34, oy + 16); }
-      } else if (obj.state === 'ready') {
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(ox + 10, oy + 10, TILE - 20, TILE - 20);
-        ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(crop.icon, ox + 24, oy + 32);
-      }
-      } else {
-        if (obj.tier > 1) {
-          ctx.strokeStyle = ({ 2: '#facc15', 3: '#38bdf8', 4: '#c084fc' })[obj.tier] || '#facc15';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(ox + 4, oy + 4, TILE - 8, TILE - 8);
-        }
-        if (obj.state === 'planted' && !obj.watered) {
-          ctx.font = '13px sans-serif';
-          ctx.fillText('💧', ox + 34, oy + 16);
-        }
       }
     } else if (obj.type === 'tree') {
       const hasTreeSprite = typeof window.drawSunnysideTree === 'function' &&

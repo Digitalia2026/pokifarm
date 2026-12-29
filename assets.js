@@ -15,6 +15,32 @@
     'beetroot', 'cabbage', 'carrot', 'cauliflower', 'kale',
     'parsnip', 'potato', 'pumpkin', 'radish', 'sunflower', 'wheat'
   ];
+  const CROP_SPRITE_TYPES = {
+    corn: 'cauliflower',
+    tomato: 'radish',
+    strawberry: 'beetroot',
+    blueberry: 'cabbage',
+    grape: 'pumpkin'
+  };
+  const PIXEL_ICON_SOURCES = {
+    axe: { path: 'assets/AXE/tools_axe_strip10.png', frameCount: 10 },
+    pick: { path: 'assets/MINING/tools_mining_strip10.png', frameCount: 10 },
+    water: { path: 'assets/WATERING/tools_watering_strip5.png', frameCount: 5 },
+    wood: { path: 'assets/Crops/wood.png' },
+    oak: { path: 'assets/Crops/wood.png' },
+    mahogany: { path: 'assets/Crops/wood.png' },
+    sacredWood: { path: 'assets/Crops/wood.png' },
+    plank: { path: 'assets/Crops/wood.png' },
+    oak_beam: { path: 'assets/Crops/wood.png' },
+    mahogany_board: { path: 'assets/Crops/wood.png' },
+    stone: { path: 'assets/Crops/rock.png' },
+    iron: { path: 'assets/Crops/rock.png' },
+    iron_ingot: { path: 'assets/Crops/rock.png' },
+    goldOre: { path: 'assets/Crops/rock.png' },
+    sunGem: { path: 'assets/Crops/rock.png' },
+    egg: { path: 'assets/Crops/egg.png' },
+    milk: { path: 'assets/Crops/milk.png' }
+  };
   const ANIMAL_TYPES = [
     'bird_01', 'chicken_01', 'cow', 'duck_01', 'pig_01', 'sheep_01'
   ];
@@ -26,6 +52,13 @@
   const OPTIONAL_ASSETS = new Set([
     'assets/cabin.png',
     ...SUNVILLE_BUILDING_IDS.map(id => `assets/buildings/${id}.png`)
+  ]);
+  const PIXEL_ICON_PATHS = new Set([
+    ...Object.values(PIXEL_ICON_SOURCES).map(source => source.path),
+    ...CROP_TYPES.flatMap(crop => [
+      `assets/Crops/${crop}_00.png`,
+      `assets/Crops/${crop}_05.png`
+    ])
   ]);
   const paths = [
     'cabin.png',
@@ -53,11 +86,29 @@
   ].map(path => path.startsWith('assets/') ? path : `assets/${path}`);
 
   const images = new Map();
+  const pixelIconCache = new Map();
+  const pendingPixelIconPaths = new Set(PIXEL_ICON_PATHS);
+  let pixelIconRefreshScheduled = false;
+  const refreshPixelIconUi = () => {
+    if (pendingPixelIconPaths.size > 0) return;
+    if (pixelIconRefreshScheduled) return;
+    pixelIconRefreshScheduled = true;
+    setTimeout(() => {
+      pixelIconRefreshScheduled = false;
+      if (typeof window.updateHUD === 'function') window.updateHUD();
+    }, 0);
+  };
+  const settlePixelIconPath = path => {
+    pendingPixelIconPaths.delete(path);
+    refreshPixelIconUi();
+  };
   for (const path of paths) {
     const image = new Image();
     images.set(path, image);
+    if (PIXEL_ICON_PATHS.has(path)) image.onload = () => settlePixelIconPath(path);
     image.onerror = () => {
       if (!OPTIONAL_ASSETS.has(path)) console.warn(`No se pudo cargar el sprite: ${path}`);
+      if (PIXEL_ICON_PATHS.has(path)) settlePixelIconPath(path);
     };
     image.src = path;
   }
@@ -65,6 +116,78 @@
   function getImage(path) {
     const image = images.get(path);
     return image && image.complete && image.naturalWidth > 0 ? image : null;
+  }
+
+  function resolvePixelIconSource(itemKey) {
+    const key = String(itemKey || '');
+    if (/^axe(?:_|$)/.test(key)) return PIXEL_ICON_SOURCES.axe;
+    if (/^pick(?:_|$)/.test(key)) return PIXEL_ICON_SOURCES.pick;
+    if (/^water(?:_|$)/.test(key)) return PIXEL_ICON_SOURCES.water;
+    if (key.startsWith('seed_')) {
+      const cropId = key.slice(5);
+      const cropType = CROP_SPRITE_TYPES[cropId] || cropId;
+      if (CROP_TYPES.includes(cropType)) return { path: `assets/Crops/${cropType}_00.png` };
+    }
+    if (PIXEL_ICON_SOURCES[key]) return PIXEL_ICON_SOURCES[key];
+
+    const cropType = CROP_SPRITE_TYPES[key] || key;
+    if (CROP_TYPES.includes(cropType)) return { path: `assets/Crops/${cropType}_05.png` };
+    return null;
+  }
+
+  function getPixelIconHtml(itemKey, fallbackEmoji) {
+    const source = resolvePixelIconSource(itemKey);
+    if (!source) return fallbackEmoji || '';
+    const frameCount = source.frameCount || 1;
+    const cacheKey = `${source.path}:${frameCount}`;
+    if (pixelIconCache.has(cacheKey)) return pixelIconCache.get(cacheKey);
+
+    const image = getImage(source.path);
+    if (!image || image.naturalWidth % frameCount !== 0) return '';
+
+    const frameWidth = image.naturalWidth / frameCount;
+    const sourceCanvas = document.createElement('canvas');
+    sourceCanvas.width = frameWidth;
+    sourceCanvas.height = image.naturalHeight;
+    const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+    if (!sourceCtx) return '';
+    sourceCtx.imageSmoothingEnabled = false;
+    sourceCtx.drawImage(image, 0, 0, frameWidth, image.naturalHeight, 0, 0, frameWidth, image.naturalHeight);
+
+    const pixels = sourceCtx.getImageData(0, 0, frameWidth, image.naturalHeight).data;
+    let minX = frameWidth, minY = image.naturalHeight, maxX = -1, maxY = -1;
+    for (let y = 0; y < image.naturalHeight; y++) {
+      for (let x = 0; x < frameWidth; x++) {
+        if (pixels[(y * frameWidth + x) * 4 + 3] === 0) continue;
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x);
+        maxY = Math.max(maxY, y);
+      }
+    }
+    if (maxX < minX || maxY < minY) return '';
+
+    const boundsWidth = maxX - minX + 1;
+    const boundsHeight = maxY - minY + 1;
+    const scale = Math.min(28 / boundsWidth, 28 / boundsHeight);
+    const drawWidth = Math.max(1, Math.round(boundsWidth * scale));
+    const drawHeight = Math.max(1, Math.round(boundsHeight * scale));
+    const iconCanvas = document.createElement('canvas');
+    iconCanvas.width = 32;
+    iconCanvas.height = 32;
+    const iconCtx = iconCanvas.getContext('2d');
+    if (!iconCtx) return '';
+    iconCtx.imageSmoothingEnabled = false;
+    iconCtx.drawImage(
+      sourceCanvas,
+      minX, minY, boundsWidth, boundsHeight,
+      Math.round((32 - drawWidth) / 2),
+      Math.round((32 - drawHeight) / 2),
+      drawWidth, drawHeight
+    );
+    const html = `<img class="pixel-art-icon" src="${iconCanvas.toDataURL('image/png')}" alt="" aria-hidden="true">`;
+    pixelIconCache.set(cacheKey, html);
+    return html;
   }
 
   function drawStrip(ctx, path, frameCount, frame, x, y, width, height) {
@@ -260,20 +383,26 @@
     if (!soil) return false;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(soil, x, y + 6, tileSize, tileSize - 12);
+    ctx.drawImage(soil, Math.round(x), Math.round(y + 6), Math.round(tileSize), Math.round(tileSize - 12));
     if (plot.state === 'planted' || plot.state === 'ready') {
-      const crop = plot.cropId || 'wheat';
-      const stage = plot.state === 'ready' ? 5 : Math.min(4, Math.floor(Math.max(0, growthProgress) * 5));
-      const path = `assets/Crops/${crop}_${String(stage).padStart(2, '0')}.png`;
+      const cropId = plot.cropId || 'wheat';
+      const cropType = CROP_SPRITE_TYPES[cropId] || cropId;
+      const validCropType = CROP_TYPES.includes(cropType) ? cropType : 'wheat';
+      const progress = Math.min(1, Math.max(0, Number(growthProgress) || 0));
+      const stage = plot.state === 'ready' ? 5 : Math.min(4, Math.floor(progress * 5));
+      const path = `assets/Crops/${validCropType}_${String(stage).padStart(2, '0')}.png`;
       const image = getImage(path);
       if (image) {
-        const scale = Math.min(3, (tileSize - 8) / image.naturalWidth, (tileSize - 8) / image.naturalHeight);
-        const width = Math.max(1, Math.floor(image.naturalWidth * scale));
-        const height = Math.max(1, Math.floor(image.naturalHeight * scale));
-        ctx.drawImage(image, x + Math.floor((tileSize - width) / 2), y + tileSize - height - 4, width, height);
-      } else {
-        ctx.restore();
-        return false;
+        const scale = Math.min(3, Math.floor((tileSize - 8) / Math.max(image.naturalWidth, image.naturalHeight)));
+        const width = Math.max(1, Math.round(image.naturalWidth * scale));
+        const height = Math.max(1, Math.round(image.naturalHeight * scale));
+        ctx.drawImage(
+          image,
+          Math.round(x + (tileSize - width) / 2),
+          Math.round(y + tileSize - height - 4),
+          width,
+          height
+        );
       }
     }
     ctx.restore();
@@ -289,10 +418,16 @@
     const isNft = Boolean(obj.isNft);
     ctx.shadowColor = isNft ? '#c084fc' : '#facc15';
     ctx.shadowBlur = isNft ? 16 : 9;
-    const scale = Math.min(3, (tileSize - 4) / image.naturalWidth, (tileSize - 4) / image.naturalHeight);
-    const width = Math.floor(image.naturalWidth * scale);
-    const height = Math.floor(image.naturalHeight * scale);
-    ctx.drawImage(image, x + Math.floor((tileSize - width) / 2), y + tileSize - height - 2, width, height);
+    const scale = Math.min(44 / image.naturalWidth, 44 / image.naturalHeight);
+    const width = Math.round(image.naturalWidth * scale);
+    const height = Math.round(image.naturalHeight * scale);
+    ctx.drawImage(
+      image,
+      Math.round(x + (tileSize - width) / 2),
+      Math.round(y + (tileSize - height) / 2),
+      width,
+      height
+    );
     ctx.shadowBlur = 0;
     if (isNft) {
       ctx.strokeStyle = 'rgba(192,132,252,0.9)';
@@ -887,4 +1022,10 @@
   window.drawSunVilleBuilding = drawSunVilleBuilding;
   window.drawSunVilleInterior = drawSunVilleInterior;
   window.drawAvatarPreview = drawAvatarPreview;
+  window.getPixelIconHtml = getPixelIconHtml;
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('load', () => {
+      if (typeof window.updateHUD === 'function') window.updateHUD();
+    }, { once: true });
+  }
 })();
