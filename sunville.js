@@ -557,6 +557,7 @@ function svClaimPass(lvl, isVip) {
   showToast("🎁 ¡Recompensa del Pase de Temporada reclamada!");
 }
 function drawSunVille() {
+  ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#0284c7';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -567,32 +568,32 @@ function drawSunVille() {
   ctx.translate(camX, camY);
 
   if (sunvilleSubMap === 'plaza') {
-    // Suelo de la isla de Sun Ville
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath(); ctx.roundRect(2 * TILE - 8, 2 * TILE - 8, 22 * TILE + 16, 16 * TILE + 16, 18); ctx.fill();
-    ctx.fillStyle = '#86efac';
-    ctx.beginPath(); ctx.roundRect(2 * TILE, 2 * TILE, 22 * TILE, 16 * TILE, 12); ctx.fill();
-
-    // Caminos empedrados de la Plaza Central
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(8 * TILE, 7 * TILE, 10 * TILE, 5 * TILE);
-    ctx.fillRect(11 * TILE, 6 * TILE, 4 * TILE, 12 * TILE);
-
-    // Fuente Dorada en el centro de la Plaza
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath(); ctx.arc(13 * TILE, 10 * TILE, 36, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.font = '24px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('⛲', 13 * TILE, 10 * TILE + 8);
-
-    // Muelle de regreso a la Land (Sur)
-    ctx.fillStyle = '#92400e';
-    ctx.fillRect(11 * TILE, 17 * TILE, 3 * TILE, 1.5 * TILE);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
-    ctx.fillText('⛵ Volver a tu Land', 12.5 * TILE, 18 * TILE);
+    const hasTerrainRenderer = typeof window.drawSunVilleTerrain === 'function' &&
+      window.drawSunVilleTerrain(ctx, TILE);
+    if (!hasTerrainRenderer) {
+      // Fallback while the Sunnyside atlas is unavailable.
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.roundRect(2 * TILE - 8, 2 * TILE - 8, 22 * TILE + 16, 16 * TILE + 16, 18); ctx.fill();
+      ctx.fillStyle = '#86efac';
+      ctx.beginPath(); ctx.roundRect(2 * TILE, 2 * TILE, 22 * TILE, 16 * TILE, 12); ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(8 * TILE, 7 * TILE, 10 * TILE, 5 * TILE);
+      ctx.fillRect(11 * TILE, 6 * TILE, 4 * TILE, 12 * TILE);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(13 * TILE, 10 * TILE, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.font = '24px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('⛲', 13 * TILE, 10 * TILE + 8);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(11 * TILE, 17 * TILE, 3 * TILE, 1.5 * TILE);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('⛵ Volver a tu Land', 12.5 * TILE, 18 * TILE);
+    }
 
     // Los 6 Edificios con puertas
     for (const b of SUNVILLE_BUILDINGS) {
+      if (typeof window.drawSunVilleBuilding === 'function' &&
+          window.drawSunVilleBuilding(ctx, b, TILE)) continue;
       const bx = b.x * TILE, by = b.y * TILE, bw = b.w * TILE, bh = b.h * TILE;
       ctx.fillStyle = b.color;
       ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 10); ctx.fill();
@@ -615,8 +616,8 @@ function drawSunVille() {
     for (const op of OTHER_PLAYERS) {
       ctx.save();
       const spritePlayer = {
-        x: op.x,
-        y: op.y - 5,
+        x: Math.round(op.x),
+        y: Math.round(op.y - 5),
         dir: op.dir || 'right',
         walkCycle: op.walkCycle || 0,
         actionAnim: 0
@@ -640,36 +641,33 @@ function drawSunVille() {
   } else {
     // INTERIOR DEL EDIFICIO SELECCIONADO
     const b = SUNVILLE_BUILDINGS.find(item => item.id === sunvilleSubMap);
-    ctx.fillStyle = '#451a03';
-    ctx.fillRect(8 * TILE - 12, 5 * TILE - 12, 10 * TILE + 24, 8 * TILE + 24);
-    ctx.fillStyle = '#92400e';
-    ctx.fillRect(8 * TILE, 5 * TILE, 10 * TILE, 8 * TILE);
+    const hasInteriorRenderer = typeof window.drawSunVilleInterior === 'function' &&
+      window.drawSunVilleInterior(ctx, b, TILE);
+    if (!hasInteriorRenderer) {
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(8 * TILE - 12, 5 * TILE - 12, 10 * TILE + 24, 8 * TILE + 24);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(8 * TILE, 5 * TILE, 10 * TILE, 8 * TILE);
 
-    // Título del interior
-    ctx.fillStyle = '#fef08a'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(`${b.icon} Interior: ${b.name}`, 13 * TILE, 5 * TILE - 20);
-
-    // NPC detrás del mostrador
-    ctx.fillStyle = '#ec4899';
-    ctx.beginPath(); ctx.roundRect(12 * TILE + 14, 6 * TILE + 10, 20, 22, 5); ctx.fill();
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath(); ctx.arc(12 * TILE + 24, 6 * TILE + 2, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
-    ctx.fillText(`${b.npc} (${b.role})`, 12.5 * TILE, 6 * TILE - 14);
-
-    // Mostrador de madera interactivo
-    ctx.fillStyle = '#d97706';
-    ctx.fillRect(10 * TILE, 7 * TILE + 6, 6 * TILE, 34);
-    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
-    ctx.strokeRect(10 * TILE, 7 * TILE + 6, 6 * TILE, 34);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
-    ctx.fillText('💬 Haz CLIC en el Mostrador para comerciar', 13 * TILE, 7 * TILE + 27);
-
-    // Alfombra roja de salida
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(12 * TILE, 12 * TILE, 2 * TILE, TILE);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
-    ctx.fillText('SALIR', 13 * TILE, 12 * TILE + 28);
+      ctx.fillStyle = '#fef08a'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`${b.icon} Interior: ${b.name}`, 13 * TILE, 5 * TILE - 20);
+      ctx.fillStyle = '#ec4899';
+      ctx.beginPath(); ctx.roundRect(12 * TILE + 14, 6 * TILE + 10, 20, 22, 5); ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath(); ctx.arc(12 * TILE + 24, 6 * TILE + 2, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(`${b.npc} (${b.role})`, 12.5 * TILE, 6 * TILE - 14);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(10 * TILE, 7 * TILE + 6, 6 * TILE, 34);
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
+      ctx.strokeRect(10 * TILE, 7 * TILE + 6, 6 * TILE, 34);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('💬 Haz CLIC en el Mostrador para comerciar', 13 * TILE, 7 * TILE + 27);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(12 * TILE, 12 * TILE, 2 * TILE, TILE);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('SALIR', 13 * TILE, 12 * TILE + 28);
+    }
   }
 
   // Dibujar mascota siguiéndote si tienes una adoptada
@@ -679,7 +677,16 @@ function drawSunVille() {
   }
 
   // Dibujar jugador en Sun Ville
-  drawPlayer(svPlayer);
+  const hasPlayerSprite = typeof window.drawSunnysidePlayer === 'function' &&
+    window.drawSunnysidePlayer(ctx, {
+      ...svPlayer,
+      x: Math.round(svPlayer.x),
+      y: Math.round(svPlayer.y)
+    }, {
+      hairStyle: state.avatar?.hairStyle,
+      title: state.activeTitle
+    });
+  if (!hasPlayerSprite) drawPlayer(svPlayer);
   ctx.restore();
 }
 

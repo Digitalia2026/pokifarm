@@ -22,10 +22,16 @@
     'mushroom_blue_01', 'mushroom_blue_02', 'mushroom_blue_03',
     'mushroom_red_01', 'tree_01', 'tree_02'
   ];
+  const SUNVILLE_BUILDING_IDS = ['store', 'bank', 'pets', 'nft', 'tavern', 'guild'];
+  const OPTIONAL_ASSETS = new Set([
+    'assets/cabin.png',
+    ...SUNVILLE_BUILDING_IDS.map(id => `assets/buildings/${id}.png`)
+  ]);
   const paths = [
     'cabin.png',
     'spr_tileset_sunnysideworld_16px.png',
     'spr_tileset_sunnysideworld_forest_32px.png',
+    ...SUNVILLE_BUILDING_IDS.map(id => `assets/buildings/${id}.png`),
     ...ACTIONS.flatMap(action => [
       `assets/${action.folder}/base_${action.id}_strip${action.frames}.png`,
       `assets/${action.folder}/tools_${action.id}_strip${action.frames}.png`,
@@ -50,7 +56,9 @@
   for (const path of paths) {
     const image = new Image();
     images.set(path, image);
-    image.onerror = () => console.warn(`No se pudo cargar el sprite: ${path}`);
+    image.onerror = () => {
+      if (!OPTIONAL_ASSETS.has(path)) console.warn(`No se pudo cargar el sprite: ${path}`);
+    };
     image.src = path;
   }
 
@@ -387,6 +395,324 @@
     return true;
   }
 
+  function drawSunVilleTerrain(ctx, tileSize = 48) {
+    const atlas = getImage('assets/spr_tileset_sunnysideworld_16px.png');
+    if (!atlas) return false;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    const drawTexture = (sx, sy, x, y, width, height, radius) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, radius);
+      ctx.clip();
+      const startX = Math.floor(x / tileSize) * tileSize;
+      const startY = Math.floor(y / tileSize) * tileSize;
+      for (let ty = startY; ty < y + height; ty += tileSize) {
+        for (let tx = startX; tx < x + width; tx += tileSize) {
+          ctx.drawImage(atlas, sx, sy, 16, 16, tx, ty, tileSize, tileSize);
+        }
+      }
+      ctx.restore();
+    };
+
+    const islandX = 2 * tileSize;
+    const islandY = 2 * tileSize;
+    const islandWidth = 22 * tileSize;
+    const islandHeight = 16 * tileSize;
+    drawTexture(112, 16, islandX - 8, islandY - 8, islandWidth + 16, islandHeight + 16, 18);
+    drawTexture(16, 16, islandX, islandY, islandWidth, islandHeight, 12);
+
+    const paths = new Set();
+    const addPath = (tx, ty) => paths.add(`${tx},${ty}`);
+    for (let ty = 7; ty <= 11; ty++) {
+      for (let tx = 8; tx <= 17; tx++) addPath(tx, ty);
+    }
+    for (let tx = 5; tx <= 19; tx++) {
+      addPath(tx, 6);
+      addPath(tx, 15);
+    }
+    for (const tx of [9, 16]) {
+      for (let ty = 11; ty <= 15; ty++) addPath(tx, ty);
+    }
+    for (let ty = 16; ty <= 17; ty++) addPath(12, ty);
+
+    for (const key of paths) {
+      const [tx, ty] = key.split(',').map(Number);
+      const x = tx * tileSize;
+      const y = ty * tileSize;
+      ctx.drawImage(atlas, 64, 16, 16, 16, x, y, tileSize, tileSize);
+      ctx.fillStyle = 'rgba(86, 73, 58, 0.24)';
+      ctx.fillRect(x + 7, y + 15, 17, 2);
+      ctx.fillRect(x + 29, y + 31, 12, 2);
+      ctx.fillStyle = 'rgba(242, 222, 189, 0.45)';
+      ctx.fillRect(x + 9, y + 12, 13, 1);
+      ctx.fillRect(x + 31, y + 28, 8, 1);
+    }
+
+    for (const [tx, ty] of [[5, 8], [21, 8], [5, 11], [21, 11]]) {
+      const tree = { hp: 1, tier: 1 };
+      if (!drawSunnysideTree(ctx, tree, tx * tileSize, ty * tileSize, tileSize)) {
+        const x = tx * tileSize;
+        const y = ty * tileSize;
+        ctx.fillStyle = '#70462f';
+        ctx.fillRect(x + 19, y + 22, 10, 25);
+        ctx.fillStyle = '#3b8753';
+        ctx.fillRect(x + 5, y + 5, 38, 22);
+        ctx.fillRect(x + 10, y, 28, 29);
+        ctx.fillStyle = '#58a760';
+        ctx.fillRect(x + 14, y + 5, 10, 6);
+      }
+    }
+
+    const centerX = 13 * tileSize;
+    const centerY = 10 * tileSize;
+    ctx.fillStyle = 'rgba(25, 37, 45, 0.3)';
+    ctx.fillRect(centerX - 32, centerY + 22, 64, 7);
+    ctx.fillStyle = '#6f6556';
+    ctx.fillRect(centerX - 31, centerY - 17, 62, 38);
+    ctx.fillStyle = '#b7aa90';
+    ctx.fillRect(centerX - 27, centerY - 21, 54, 7);
+    ctx.fillRect(centerX - 27, centerY + 15, 54, 7);
+    ctx.fillStyle = '#8b806d';
+    ctx.fillRect(centerX - 23, centerY - 14, 46, 28);
+    ctx.fillStyle = '#4d8c99';
+    ctx.fillRect(centerX - 19, centerY - 10, 38, 20);
+    ctx.fillStyle = '#84d6d3';
+    ctx.fillRect(centerX - 14, centerY - 6, 12, 2);
+    ctx.fillRect(centerX + 4, centerY + 2, 10, 2);
+    const rippleOffset = Math.floor(Date.now() / 220) % 12;
+    ctx.fillStyle = '#d7faf0';
+    ctx.fillRect(centerX - 2 + rippleOffset, centerY - 3, 5, 2);
+    ctx.fillRect(centerX - 17 + ((rippleOffset + 6) % 12), centerY + 5, 4, 2);
+    ctx.fillStyle = '#d6c6a4';
+    ctx.fillRect(centerX - 4, centerY - 29, 8, 9);
+    ctx.fillStyle = '#5c5143';
+    ctx.fillRect(centerX - 8, centerY - 22, 16, 4);
+
+    const dockX = 11 * tileSize;
+    const dockY = 17 * tileSize;
+    ctx.fillStyle = '#533b2a';
+    ctx.fillRect(dockX, dockY, 3 * tileSize, Math.round(tileSize * 1.5));
+    ctx.fillStyle = '#a36e43';
+    ctx.fillRect(dockX + 4, dockY + 4, 3 * tileSize - 8, Math.round(tileSize * 1.5) - 8);
+    for (let plankY = dockY + 10; plankY < dockY + tileSize * 1.5 - 4; plankY += 12) {
+      ctx.fillStyle = '#70492f';
+      ctx.fillRect(dockX + 5, plankY, 3 * tileSize - 10, 2);
+    }
+    ctx.fillStyle = '#fff7df';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('⛵ Volver a tu Land', 12.5 * tileSize, 18 * tileSize);
+    ctx.restore();
+    return true;
+  }
+
+  function drawSunVilleBuilding(ctx, building, tileSize = 48) {
+    const atlas = getImage('assets/spr_tileset_sunnysideworld_16px.png');
+    const image = getImage(`assets/buildings/${building.id}.png`);
+    const x = building.x * tileSize;
+    const y = building.y * tileSize;
+    const width = building.w * tileSize;
+    const height = building.h * tileSize;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = 'rgba(28, 30, 30, 0.3)';
+    ctx.fillRect(x + 10, y + height - 4, width - 20, 8);
+    if (image) {
+      const fitScale = Math.min(width / image.naturalWidth, (height + 24) / image.naturalHeight);
+      const scale = fitScale >= 1 ? Math.floor(fitScale) : fitScale;
+      const drawWidth = image.naturalWidth * scale;
+      const drawHeight = image.naturalHeight * scale;
+      ctx.drawImage(image, Math.round(x + (width - drawWidth) / 2), Math.round(y + height - drawHeight), drawWidth, drawHeight);
+    } else {
+      const wallX = x + 12;
+      const wallY = y + 35;
+      const wallWidth = width - 24;
+      const wallHeight = height - 35;
+      ctx.fillStyle = '#573722';
+      ctx.fillRect(wallX - 3, wallY - 3, wallWidth + 6, wallHeight + 3);
+      ctx.fillStyle = building.id === 'bank' || building.id === 'guild' ? '#b9aa89' : '#b97943';
+      ctx.fillRect(wallX, wallY, wallWidth, wallHeight);
+
+      if (atlas) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(wallX, wallY, wallWidth, wallHeight);
+        ctx.clip();
+        for (let ty = wallY; ty < wallY + wallHeight; ty += 48) {
+          for (let tx = wallX; tx < wallX + wallWidth; tx += 48) {
+            ctx.drawImage(atlas, 0, 176, 16, 16, tx, ty, 48, 48);
+          }
+        }
+        ctx.restore();
+      }
+      for (let plankY = wallY + 8; plankY < y + height - 4; plankY += 12) {
+        ctx.fillStyle = 'rgba(73, 45, 30, 0.45)';
+        ctx.fillRect(wallX + 2, plankY, wallWidth - 4, 2);
+        ctx.fillStyle = 'rgba(245, 204, 139, 0.45)';
+        ctx.fillRect(wallX + 4, plankY + 3, wallWidth - 8, 1);
+      }
+
+      const roofBase = y + 38;
+      const roofCenter = x + width / 2;
+      const roofHalfWidth = width / 2 - 7;
+      const roofRows = 10;
+      for (let row = 0; row < roofRows; row++) {
+        const halfWidth = Math.max(12, Math.round(roofHalfWidth * row / (roofRows - 1)));
+        const rowY = y - 2 + row * 4;
+        ctx.fillStyle = row % 2 === 0 ? building.color : '#75402f';
+        ctx.fillRect(roofCenter - halfWidth, rowY, halfWidth * 2, 4);
+        ctx.fillStyle = 'rgba(255, 223, 154, 0.55)';
+        ctx.fillRect(roofCenter - halfWidth + 4, rowY + 1, Math.max(1, halfWidth * 2 - 8), 1);
+      }
+      ctx.fillStyle = '#513024';
+      ctx.fillRect(x + 5, roofBase - 3, width - 10, 6);
+      ctx.fillStyle = '#e5c783';
+      ctx.fillRect(roofCenter - 3, roofBase - 7, 6, 7);
+
+      const windowY = wallY + 34;
+      for (const windowX of [wallX + 14, wallX + wallWidth - 38]) {
+        ctx.fillStyle = '#513724';
+        ctx.fillRect(windowX - 3, windowY - 3, 28, 29);
+        ctx.fillStyle = '#7cc5d1';
+        ctx.fillRect(windowX, windowY, 22, 23);
+        ctx.fillStyle = '#f4d89b';
+        ctx.fillRect(windowX + 10, windowY, 3, 23);
+        ctx.fillRect(windowX, windowY + 10, 22, 3);
+        ctx.fillStyle = 'rgba(255, 247, 185, 0.75)';
+        ctx.fillRect(windowX + 3, windowY + 3, 4, 4);
+      }
+    }
+
+    const doorX = building.doorX * tileSize + 8;
+    const doorY = (building.doorY - 1) * tileSize + 12;
+    ctx.fillStyle = '#33251e';
+    ctx.fillRect(doorX - 4, doorY - 4, 40, 42);
+    ctx.fillStyle = '#86522f';
+    ctx.fillRect(doorX, doorY, 32, 38);
+    ctx.fillStyle = '#342720';
+    ctx.fillRect(doorX + 5, doorY + 5, 22, 33);
+    ctx.fillStyle = '#d5a35f';
+    ctx.fillRect(doorX + 22, doorY + 21, 3, 3);
+
+    const signX = x + 14;
+    const signY = y + 42;
+    ctx.fillStyle = '#4b3021';
+    ctx.fillRect(signX, signY, width - 28, 24);
+    ctx.fillStyle = '#a87340';
+    ctx.fillRect(signX + 3, signY + 3, width - 34, 18);
+    ctx.fillStyle = '#fff4d6';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${building.icon} ${building.name}`, x + width / 2, signY + 16);
+    ctx.restore();
+    return true;
+  }
+
+  function drawSunVilleInterior(ctx, building, tileSize = 48) {
+    const atlas = getImage('assets/spr_tileset_sunnysideworld_16px.png');
+    if (!atlas) return false;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    const roomX = 8 * tileSize;
+    const roomY = 5 * tileSize;
+    const roomWidth = 10 * tileSize;
+    const roomHeight = 8 * tileSize;
+    ctx.fillStyle = '#3e281e';
+    ctx.fillRect(roomX - 12, roomY - 12, roomWidth + 24, roomHeight + 24);
+    ctx.fillStyle = '#c28a54';
+    ctx.fillRect(roomX, roomY, roomWidth, roomHeight);
+    ctx.fillStyle = '#85583b';
+    ctx.fillRect(roomX, roomY, roomWidth, tileSize + 12);
+
+    for (let plankY = roomY + tileSize + 12; plankY < roomY + roomHeight; plankY += 12) {
+      ctx.fillStyle = plankY % 24 === 0 ? '#986541' : '#ad7749';
+      ctx.fillRect(roomX + 2, plankY, roomWidth - 4, 10);
+      ctx.fillStyle = 'rgba(63, 41, 28, 0.55)';
+      ctx.fillRect(roomX + 2, plankY + 10, roomWidth - 4, 2);
+      for (let seamX = roomX + (Math.floor(plankY / 12) % 2) * 24 + 24; seamX < roomX + roomWidth; seamX += 96) {
+        ctx.fillStyle = 'rgba(76, 48, 31, 0.35)';
+        ctx.fillRect(seamX, plankY, 2, 10);
+      }
+    }
+
+    for (let wallX = roomX + 12; wallX < roomX + roomWidth - 12; wallX += 48) {
+      ctx.fillStyle = '#d3a56e';
+      ctx.fillRect(wallX, roomY + 5, 2, tileSize + 2);
+      ctx.fillStyle = '#774a32';
+      ctx.fillRect(wallX + 4, roomY + 16, 8, 3);
+    }
+
+    ctx.fillStyle = '#f2d89d';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${building.icon} Interior: ${building.name}`, 13 * tileSize, roomY + 25);
+
+    const npcHair = {
+      store: 'longhair',
+      bank: 'mophair',
+      pets: 'curlyhair',
+      nft: 'spikeyhair',
+      tavern: 'shorthair',
+      guild: 'bowlhair'
+    }[building.id] || 'bowlhair';
+    const npc = {
+      x: 13 * tileSize,
+      y: 7 * tileSize + 9,
+      dir: 'down',
+      walkCycle: 0,
+      actionAnim: 0
+    };
+    const hasNpcSprite = drawSunnysidePlayer(ctx, npc, { hairStyle: npcHair, moving: false });
+    if (!hasNpcSprite) {
+      ctx.fillStyle = '#9b5b39';
+      ctx.fillRect(npc.x - 10, npc.y - 7, 20, 20);
+      ctx.fillStyle = '#f2d39b';
+      ctx.fillRect(npc.x - 8, npc.y - 25, 16, 16);
+    }
+    ctx.fillStyle = '#fff5da';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(`${building.npc} (${building.role})`, 13 * tileSize, 6 * tileSize + 8);
+
+    const counterX = 10 * tileSize;
+    const counterY = 7 * tileSize + 6;
+    const counterWidth = 6 * tileSize;
+    ctx.fillStyle = '#4d3222';
+    ctx.fillRect(counterX - 3, counterY + 5, counterWidth + 6, 34);
+    ctx.fillStyle = '#88532f';
+    ctx.fillRect(counterX, counterY + 7, counterWidth, 29);
+    for (let seamX = counterX + 48; seamX < counterX + counterWidth; seamX += 48) {
+      ctx.fillStyle = '#5c3927';
+      ctx.fillRect(seamX, counterY + 8, 2, 27);
+    }
+    ctx.fillStyle = '#c08a4d';
+    ctx.fillRect(counterX - 4, counterY, counterWidth + 8, 9);
+    ctx.fillStyle = '#f0d19a';
+    ctx.fillRect(counterX - 4, counterY, counterWidth + 8, 3);
+    ctx.fillStyle = '#fff2d6';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('💬 Haz CLIC en el Mostrador para comerciar', 13 * tileSize, counterY + 26);
+
+    const rugX = 12 * tileSize;
+    const rugY = 12 * tileSize;
+    ctx.fillStyle = '#642323';
+    ctx.fillRect(rugX - 2, rugY - 2, 2 * tileSize + 4, tileSize + 4);
+    ctx.fillStyle = '#b93631';
+    ctx.fillRect(rugX, rugY, 2 * tileSize, tileSize);
+    ctx.fillStyle = '#e5b15e';
+    ctx.fillRect(rugX + 6, rugY + 6, 2 * tileSize - 12, tileSize - 12);
+    ctx.fillStyle = '#a52f2d';
+    ctx.fillRect(rugX + 10, rugY + 10, 2 * tileSize - 20, tileSize - 20);
+    ctx.fillStyle = '#fff3dc';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('SALIR', 13 * tileSize, rugY + 28);
+    ctx.restore();
+    return true;
+  }
+
   function drawAvatarPreview(canvas, hairStyle) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -425,5 +751,8 @@
   window.drawSunnysideRock = drawSunnysideRock;
   window.drawSunnysideCabin = drawSunnysideCabin;
   window.drawSunnysideAnimal = drawSunnysideAnimal;
+  window.drawSunVilleTerrain = drawSunVilleTerrain;
+  window.drawSunVilleBuilding = drawSunVilleBuilding;
+  window.drawSunVilleInterior = drawSunVilleInterior;
   window.drawAvatarPreview = drawAvatarPreview;
 })();
