@@ -121,6 +121,8 @@
     <button class="btn btn-town" id="btn-travel" onclick="toggleTravel()">⛵ Ir a Sun Ville</button>
     <button class="btn btn-build" onclick="openBuildModal()">🔨 Edificios SOL</button>
     <button class="btn btn-defense" onclick="openDefenseModal()">🛡️ Defensas y NFTs</button>
+    <button class="btn btn-build" onclick="openStationsShop()">🍳 Estaciones Craft</button>
+    <button class="btn btn-town" onclick="openDeliveryBoard()">📦 Entregas</button>
     <button class="btn btn-design" id="btn-design" onclick="toggleDesignMode()">📐 Modo Diseño (M)</button>
     <button class="btn btn-evolve" id="btn-evolve" onclick="evolveIsland()">✨ Evolucionar Isla</button>
     <button class="btn btn-danger" onclick="resetGame()">Reiniciar</button>
@@ -162,6 +164,39 @@
   </div>
 </div>
 
+<div id="stations-modal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>🍳 Estaciones Craft</h2>
+      <button class="btn btn-danger" onclick="closeModals()">Cerrar ✖</button>
+    </div>
+    <div class="grid-list" id="stations-list"></div>
+  </div>
+</div>
+
+<div id="delivery-modal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>📦 Tablero de Entregas (NEW DELIVERY)</h2>
+      <button class="btn btn-danger" onclick="closeModals()">Cerrar ✖</button>
+    </div>
+    <div class="grid-list" id="delivery-list"></div>
+  </div>
+</div>
+
+<div id="sfl-craft-modal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="sfl-station-title"></h2>
+      <button class="btn btn-danger" onclick="closeModals()">Cerrar ✖</button>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+      <div id="sfl-recipes-grid" style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px;"></div>
+      <div id="sfl-recipe-detail"></div>
+    </div>
+  </div>
+</div>
+
 <div id="hud-bottom">
   <div class="slot active" onclick="selectSlot(0)" id="slot-0">
     <span class="slot-key">1</span><span class="slot-icon">🪓</span><span class="slot-name">Hacha</span>
@@ -182,6 +217,7 @@
   <div class="slot" onclick="selectSlot(5)" id="slot-5">
     <span class="slot-key">6</span><span class="slot-icon">⬆️</span><span class="slot-name">Mejorar T2</span>
   </div>
+  <div class="slot" onclick="selectFoodSlot()" id="slot-6"><span class="slot-key">7</span><span class="slot-icon" id="ui-food-icon">🍽️</span><span class="slot-name" id="ui-food-name">Comida</span><span class="slot-count" id="ui-food-count">0</span></div>
 </div>
 
 <canvas id="gameCanvas"></canvas>
@@ -272,6 +308,9 @@ const DEFAULT_STATE = {
   maxEnergy: 100,
   tutorialStep: 0,
   placingItem: null,
+  crafted: {},
+  deliveries: [],
+  selectedFoodId: null,
   activePet: null,
   vipPass: false,
   claimedFreePass: [],
@@ -376,6 +415,12 @@ function selectSlot(idx) {
   document.querySelectorAll('.slot').forEach((el, i) => el.classList.toggle('active', i === idx));
 }
 
+function selectFoodSlot() {
+  selectSlot(6);
+  cycleSelectedFood();
+  updateHUD();
+}
+
 function advanceTutorial(stepCompleted) {
   if (state.tutorialStep === stepCompleted && state.tutorialStep < TUTORIAL_STEPS.length - 1) {
     state.tutorialStep++;
@@ -398,6 +443,12 @@ function updateHUD() {
   document.getElementById('ui-seeds').textContent = state.seeds;
   document.getElementById('ui-energy').style.width = `${(state.energy / state.maxEnergy) * 100}%`;
   document.getElementById('ui-lvl').textContent = `⭐ Nv.${state.level} (${state.xp}/${state.level * 50} XP)`;
+  if (typeof getAvailableFoods === 'function') {
+    const food = getAvailableFoods().find(item => item.id === state.selectedFoodId);
+    document.getElementById('ui-food-icon').textContent = food ? food.icon : '🍽️';
+    document.getElementById('ui-food-name').textContent = food ? food.name : 'Comida';
+    document.getElementById('ui-food-count').textContent = food ? (state.crafted[food.id] || 0) : 0;
+  }
 
   const travelBtn = document.getElementById('btn-travel');
   const unlocked = getUnlockedCount();
@@ -500,6 +551,9 @@ function openDefenseModal() {
 function closeModals() {
   document.getElementById('build-modal').style.display = 'none';
   document.getElementById('defense-modal').style.display = 'none';
+  document.getElementById('stations-modal').style.display = 'none';
+  document.getElementById('delivery-modal').style.display = 'none';
+  document.getElementById('sfl-craft-modal').style.display = 'none';
 }
 
 function buyBuilding(id) {
@@ -583,6 +637,7 @@ window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   keys[k] = true;
   if (['1','2','3','4','5','6'].includes(e.key) && !designMode && currentScene === 'land') selectSlot(parseInt(e.key) - 1);
+  if (e.key === '7' && !designMode && currentScene === 'land') selectFoodSlot();
   if (k === 'm') toggleDesignMode();
   if (e.key === 'Escape') {
     state.placingItem = null;
@@ -663,7 +718,7 @@ function isWalkable(px, py) {
 
   for (const obj of state.objects) {
     if (!state.unlockedSectors[obj.sector]) continue;
-    if (['cabin', 'building', 'defense', 'beehive'].includes(obj.type)) {
+    if (['cabin', 'building', 'defense', 'beehive', 'station'].includes(obj.type)) {
       const w = obj.w || 1, h = obj.h || 1;
       if (tx >= obj.tx && tx < obj.tx + w && ty >= obj.ty && ty < obj.ty + h) return false;
     }
@@ -707,6 +762,11 @@ function interactAt(tx, ty) {
     return;
   }
 
+  if (selectedSlot === 6 && tx === Math.floor(state.player.x / TILE) && ty === Math.floor(state.player.y / TILE)) {
+    eatSelectedFoodOnPlayer();
+    return;
+  }
+
   const threatIdx = state.threats.findIndex(th => th.tx === tx && th.ty === ty);
   if (threatIdx !== -1) {
     const th = state.threats[threatIdx];
@@ -740,6 +800,13 @@ function interactAt(tx, ty) {
       });
       addXp(30);
       showToast(`🛡️ ¡${item.data.name} desplegado en tu isla!`);
+    } else if (item.kind === 'station') {
+      state.objects.push({
+        id: 'st_' + Date.now(), type: 'station', stationId: item.data.id,
+        name: item.data.name, cooking: null, tx, ty, w: 1, h: 1, sector: secKey
+      });
+      addXp(25);
+      showToast(`🍳 ¡${item.data.name} construida! (+25 XP)`);
     }
     state.placingItem = null;
     updateHUD();
@@ -772,7 +839,9 @@ function interactAt(tx, ty) {
   if (!obj) return;
   if (!isTileInRange(tx, ty)) return showToast("👣 Acércate un poco más");
 
-  if (obj.type === 'building') {
+  if (obj.type === 'station') {
+    openStationPanel(obj);
+  } else if (obj.type === 'building') {
     if (obj.storedSol >= 1) {
       const gained = Math.floor(obj.storedSol);
       state.sol += gained;
@@ -1154,6 +1223,8 @@ function draw() {
       ctx.beginPath(); ctx.roundRect(ox + 6, oy + 6, TILE - 12, TILE - 12, 8); ctx.fill();
       ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(obj.icon, ox + 24, oy + 31);
+    } else if (obj.type === 'station') {
+      drawCraftingStation(obj);
     } else if (obj.type === 'beehive') {
       ctx.fillStyle = '#d97706';
       ctx.beginPath(); ctx.roundRect(ox + 8, oy + 8, TILE - 16, TILE - 16, 8); ctx.fill();
@@ -1258,6 +1329,11 @@ function loop(now) {
 
 updateHUD();
 requestAnimationFrame(loop);
+</script>
+<script src="crafting.js"></script>
+<script>
+ensureCraftState();
+updateHUD();
 </script>
 <script src="sunville.js"></script>
 </body>
