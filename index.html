@@ -712,6 +712,7 @@ function advanceTutorial(stepCompleted) {
   if (stepCompleted === TUTORIAL_STEPS.length - 1) {
     if (!state.tutorialCompleted) {
       state.tutorialCompleted = true;
+      updateHUD();
       saveGame();
       showToast("🎓 ¡Guía completada! Ya conoces toda la economía y mecánicas de PokiFarm.");
     }
@@ -769,6 +770,7 @@ function updateHUD() {
   }
 
   const step = Math.min(state.tutorialStep, TUTORIAL_STEPS.length - 1);
+  document.getElementById('tutorial-box').style.display = state.tutorialCompleted ? 'none' : '';
   document.getElementById('tutorial-title').textContent = `📖 Guía de PokiFarm (Paso ${step + 1}/15)`;
   document.getElementById('tutorial-skip').style.display = step === 1 ? 'inline-block' : 'none';
   if (currentScene === 'sunville' && step !== TUTORIAL_STEPS.length - 1) {
