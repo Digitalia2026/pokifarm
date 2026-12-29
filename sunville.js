@@ -3,12 +3,12 @@
 // =========================================================
 
 const SUNVILLE_BUILDINGS = [
-  { id: 'store',   name: 'Almacén General',   icon: '🏪', x: 4,  y: 3,  w: 4, h: 3, doorX: 5,  doorY: 6,  color: '#b45309', npc: 'Clara',       role: 'Tendera' },
-  { id: 'bank',    name: 'Banco Sun Ville',   icon: '🏦', x: 11, y: 3,  w: 4, h: 3, doorX: 12, doorY: 6,  color: '#ca8a04', npc: 'Don Aurelio', role: 'Banquero' },
-  { id: 'pets',    name: 'Tienda Mascotas',   icon: '🐾', x: 18, y: 3,  w: 4, h: 3, doorX: 19, doorY: 6,  color: '#be185d', npc: 'Luna',        role: 'Cuidadora' },
-  { id: 'nft',     name: 'Galería NFT',       icon: '🖼️', x: 4,  y: 12, w: 4, h: 3, doorX: 5,  doorY: 15, color: '#6b21a8', npc: 'Orion',       role: 'Coleccionista' },
-  { id: 'tavern',  name: 'Taberna del Sol',   icon: '🍺', x: 18, y: 12, w: 4, h: 3, doorX: 19, doorY: 15, color: '#9a3412', npc: 'Beto',        role: 'Tabernero' },
-  { id: 'guild',   name: 'Gremio y Pase',     icon: '👑', x: 11, y: 12, w: 4, h: 3, doorX: 12, doorY: 15, color: '#1d4ed8', npc: 'Alcalde Mateo',role: 'Líder' }
+  { id: 'store',   name: 'Almacén General',   icon: '🏪', x: 8,  y: 6,  w: 5, h: 4, doorX: 10, doorY: 10, color: '#b45309', npc: 'Clara',       role: 'Tendera' },
+  { id: 'bank',    name: 'Banco Sun Ville',   icon: '🏦', x: 27, y: 6,  w: 5, h: 4, doorX: 29, doorY: 10, color: '#ca8a04', npc: 'Don Aurelio', role: 'Banquero' },
+  { id: 'pets',    name: 'Tienda Mascotas',   icon: '🐾', x: 46, y: 6,  w: 5, h: 4, doorX: 48, doorY: 10, color: '#be185d', npc: 'Luna',        role: 'Cuidadora' },
+  { id: 'nft',     name: 'Galería NFT',       icon: '🖼️', x: 8,  y: 31, w: 5, h: 4, doorX: 10, doorY: 35, color: '#6b21a8', npc: 'Orion',       role: 'Coleccionista' },
+  { id: 'guild',   name: 'Gremio y Pase',     icon: '👑', x: 27, y: 31, w: 5, h: 4, doorX: 29, doorY: 35, color: '#1d4ed8', npc: 'Alcalde Mateo',role: 'Líder' },
+  { id: 'tavern',  name: 'Taberna del Sol',   icon: '🍺', x: 46, y: 31, w: 5, h: 4, doorX: 48, doorY: 35, color: '#9a3412', npc: 'Beto',        role: 'Tabernero' }
 ];
 const CROP_SKILL_REQUIREMENTS = {
   potato: 5,
@@ -33,19 +33,29 @@ const SEASON_PASS_TIERS = [
 
 // Jugadores simulados caminando por la plaza (en Fase Cloudflare serán jugadores reales)
 const OTHER_PLAYERS = [
-  { name: 'Valeria_ETH', hairStyle: 'curlyhair', x: 11 * 48, y: 9 * 48,  color: '#ec4899', hat: '#fef08a', tx: 14 * 48, ty: 9 * 48,  msg: '¡Vendo trigo fresco!', timer: 0, walkCycle: 0 },
-  { name: 'CryptoJuan', hairStyle: 'spikeyhair', x: 14 * 48, y: 10 * 48, color: '#10b981', hat: '#38bdf8', tx: 10 * 48, ty: 10 * 48, msg: 'Ya tengo 3 Girasoles', timer: 2, walkCycle: 0 },
-  { name: 'SofiFarmer', hairStyle: 'longhair', x: 12 * 48, y: 8 * 48,  color: '#f59e0b', hat: '#f43f5e', tx: 13 * 48, ty: 11 * 48, msg: '¿Vamos al Gremio?', timer: 4, walkCycle: 0 }
+  { name: 'Valeria_ETH', hairStyle: 'curlyhair', x: 23 * 48 + 24, y: 20 * 48 + 24, color: '#ec4899', hat: '#fef08a', tx: 35 * 48 + 24, ty: 22 * 48 + 24, msg: '¡Vendo trigo fresco!', timer: 0, walkCycle: 0 },
+  { name: 'CryptoJuan', hairStyle: 'spikeyhair', x: 35 * 48 + 24, y: 22 * 48 + 24, color: '#10b981', hat: '#38bdf8', tx: 22 * 48 + 24, ty: 24 * 48 + 24, msg: 'Ya tengo 3 Girasoles', timer: 2, walkCycle: 0 },
+  { name: 'SofiFarmer', hairStyle: 'longhair', x: 25 * 48 + 24, y: 24 * 48 + 24, color: '#f59e0b', hat: '#f43f5e', tx: 29 * 48 + 24, ty: 16 * 48 + 24, msg: '¿Vamos al Gremio?', timer: 4, walkCycle: 0 },
+  { name: 'LunaHash', hairStyle: 'mophair', x: 17 * 48 + 24, y: 14 * 48 + 24, color: '#a855f7', hat: '#fde047', tx: 29 * 48 + 24, ty: 19 * 48 + 24, msg: 'Paseando por la avenida', timer: 1, walkCycle: 0 },
+  { name: 'MateoSOL', hairStyle: 'bowlhair', x: 41 * 48 + 24, y: 14 * 48 + 24, color: '#0ea5e9', hat: '#f97316', tx: 37 * 48 + 24, ty: 23 * 48 + 24, msg: '¡Qué gran plaza!', timer: 3, walkCycle: 0 },
+  { name: 'AlbaPixel', hairStyle: 'shorthair', x: 14 * 48 + 24, y: 28 * 48 + 24, color: '#eab308', hat: '#c4b5fd', tx: 22 * 48 + 24, ty: 25 * 48 + 24, msg: 'Visitando el mercado', timer: 0, walkCycle: 0 },
+  { name: 'PatoNFT', hairStyle: 'longhair', x: 43 * 48 + 24, y: 28 * 48 + 24, color: '#22c55e', hat: '#f472b6', tx: 36 * 48 + 24, ty: 25 * 48 + 24, msg: 'Nos vemos en la galería', timer: 2, walkCycle: 0 },
+  { name: 'NubeAzul', hairStyle: 'curlyhair', x: 21 * 48 + 24, y: 18 * 48 + 24, color: '#38bdf8', hat: '#facc15', tx: 39 * 48 + 24, ty: 20 * 48 + 24, msg: 'Explorando Sun Ville', timer: 4, walkCycle: 0 },
+  { name: 'DonPixel', hairStyle: 'spikeyhair', x: 37 * 48 + 24, y: 25 * 48 + 24, color: '#f97316', hat: '#86efac', tx: 29 * 48 + 24, ty: 29 * 48 + 24, msg: 'Camino al muelle', timer: 1, walkCycle: 0 }
 ];
+const SUNVILLE_PLAYER_WAYPOINTS = [
+  [22, 20], [25, 24], [35, 24], [37, 20], [10, 14], [29, 14], [48, 14],
+  [10, 28], [29, 28], [48, 28], [18, 20], [41, 22], [29, 17], [29, 29]
+].map(([x, y]) => ({ x: x * 48 + 24, y: y * 48 + 24 }));
 
 let sunvilleSubMap = 'plaza'; // 'plaza' o el id de un edificio ('store', 'bank', 'pets', 'nft', 'tavern', 'guild')
-let svPlayer = { x: 12 * 48 + 24, y: 16 * 48 + 24, dir: 'up', walkCycle: 0 };
+let svPlayer = { x: 29 * 48 + 24, y: 40 * 48 + 24, dir: 'up', walkCycle: 0 };
 function enterSunVille() {
   if (typeof designMode !== 'undefined' && designMode) toggleDesignMode();
   currentScene = 'sunville';
   sunvilleSubMap = 'plaza';
-  svPlayer.x = 12 * TILE + 24;
-  svPlayer.y = 16 * TILE + 24;
+  svPlayer.x = 29 * TILE + 24;
+  svPlayer.y = 40 * TILE + 24;
   svPlayer.dir = 'up';
   updateHUD();
   showToast("⛵ ¡Bienvenido a Sun Ville! Entra a los edificios y haz clic en los mostradores");
@@ -65,14 +75,14 @@ function isSunVilleWalkable(px, py) {
   const ty = Math.floor(py / TILE);
 
   if (sunvilleSubMap === 'plaza') {
-    if (tx < 2 || tx > 23 || ty < 2 || ty > 17) return false;
+    if (tx < 2 || tx > 57 || ty < 2 || ty > 43) return false;
     // Colisión con edificios exteriores (excepto su puerta)
     for (const b of SUNVILLE_BUILDINGS) {
       if (tx === b.doorX && ty === b.doorY - 1) return true;
       if (tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h) return false;
     }
-    // Fuente central (12,9)
-    if (tx >= 12 && tx <= 13 && ty >= 9 && ty <= 10) return false;
+    // Fuente central (28..29, 20..21)
+    if (tx >= 28 && tx <= 29 && ty >= 20 && ty <= 21) return false;
     return true;
   } else {
     // Interior del edificio (salón de 10x8 cuadros: x de 8 a 17, y de 5 a 12)
@@ -120,7 +130,7 @@ function updateSunVille(dt) {
       }
     }
     // Muelle sur para volver a la Land
-    if (ptx >= 11 && ptx <= 13 && pty >= 17) {
+    if (ptx >= 27 && ptx <= 31 && pty >= 42) {
       returnToLand();
       return;
     }
@@ -129,8 +139,9 @@ function updateSunVille(dt) {
     for (const op of OTHER_PLAYERS) {
       const dist = Math.hypot(op.tx - op.x, op.ty - op.y);
       if (dist < 6) {
-        op.tx = (9 + Math.floor(Math.random() * 7)) * TILE;
-        op.ty = (8 + Math.floor(Math.random() * 4)) * TILE;
+        const waypoint = SUNVILLE_PLAYER_WAYPOINTS[Math.floor(Math.random() * SUNVILLE_PLAYER_WAYPOINTS.length)];
+        op.tx = waypoint.x;
+        op.ty = waypoint.y;
       } else {
         const dx = op.tx - op.x;
         op.dir = dx < 0 ? 'left' : 'right';
@@ -169,7 +180,7 @@ function handleSunVilleClick(tx, ty) {
         return;
       }
     }
-    if (tx >= 11 && tx <= 13 && ty >= 16) {
+    if (tx >= 27 && tx <= 31 && ty >= 41) {
       returnToLand();
     }
   } else {
@@ -569,25 +580,33 @@ function drawSunVille() {
 
   if (sunvilleSubMap === 'plaza') {
     const hasTerrainRenderer = typeof window.drawSunVilleTerrain === 'function' &&
-      window.drawSunVilleTerrain(ctx, TILE);
+      window.drawSunVilleTerrain(ctx, TILE, camX, camY, canvas.width, canvas.height);
     if (!hasTerrainRenderer) {
       // Fallback while the Sunnyside atlas is unavailable.
       ctx.fillStyle = '#fde047';
-      ctx.beginPath(); ctx.roundRect(2 * TILE - 8, 2 * TILE - 8, 22 * TILE + 16, 16 * TILE + 16, 18); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(2 * TILE - 8, 2 * TILE - 8, 56 * TILE + 16, 42 * TILE + 16, 18); ctx.fill();
       ctx.fillStyle = '#86efac';
-      ctx.beginPath(); ctx.roundRect(2 * TILE, 2 * TILE, 22 * TILE, 16 * TILE, 12); ctx.fill();
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(8 * TILE, 7 * TILE, 10 * TILE, 5 * TILE);
-      ctx.fillRect(11 * TILE, 6 * TILE, 4 * TILE, 12 * TILE);
+      ctx.beginPath(); ctx.roundRect(2 * TILE, 2 * TILE, 56 * TILE, 42 * TILE, 12); ctx.fill();
+      ctx.fillStyle = '#d6a86c';
+      ctx.fillRect(20 * TILE, 17 * TILE, 20 * TILE, 10 * TILE);
+      ctx.fillRect(8 * TILE, 14 * TILE, 44 * TILE, 3 * TILE);
+      ctx.fillRect(8 * TILE, 28 * TILE, 44 * TILE, 3 * TILE);
+      for (const tx of [10, 29, 48]) {
+        ctx.fillRect(tx * TILE, 10 * TILE, TILE, 7 * TILE);
+        ctx.fillRect(tx * TILE, 30 * TILE, TILE, 7 * TILE);
+      }
+      ctx.fillRect(18 * TILE, 16 * TILE, 2 * TILE, 13 * TILE);
+      ctx.fillRect(40 * TILE, 16 * TILE, 2 * TILE, 13 * TILE);
+      ctx.fillRect(28 * TILE, 35 * TILE, 3 * TILE, 7 * TILE);
       ctx.fillStyle = '#38bdf8';
-      ctx.beginPath(); ctx.arc(13 * TILE, 10 * TILE, 36, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(29 * TILE, 21 * TILE, 48, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4; ctx.stroke();
       ctx.font = '24px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('⛲', 13 * TILE, 10 * TILE + 8);
+      ctx.fillText('⛲', 29 * TILE, 21 * TILE + 8);
       ctx.fillStyle = '#92400e';
-      ctx.fillRect(11 * TILE, 17 * TILE, 3 * TILE, 1.5 * TILE);
+      ctx.fillRect(27 * TILE, 42 * TILE, 5 * TILE, 3 * TILE);
       ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
-      ctx.fillText('⛵ Volver a tu Land', 12.5 * TILE, 18 * TILE);
+      ctx.fillText('⛵ Volver a La Land', 29.5 * TILE, 43 * TILE);
     }
 
     // Los 6 Edificios con puertas

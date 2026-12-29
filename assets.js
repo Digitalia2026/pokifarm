@@ -187,6 +187,130 @@
     return true;
   }
 
+  function drawIslandTerrain(ctx, isTileLandFn, camX, camY, viewW, viewH, biomeColors = {}) {
+    const atlas = getImage('assets/spr_tileset_sunnysideworld_16px.png');
+    if (!atlas) return false;
+
+    const tileSize = 48;
+    const startX = Math.floor(-camX / tileSize) - 1;
+    const endX = Math.ceil((viewW - camX) / tileSize) + 1;
+    const startY = Math.floor(-camY / tileSize) - 1;
+    const endY = Math.ceil((viewH - camY) / tileSize) + 1;
+    const cache = new Map();
+    const isLand = (tx, ty) => {
+      const key = `${tx},${ty}`;
+      if (!cache.has(key)) cache.set(key, Boolean(isTileLandFn(tx, ty)));
+      return cache.get(key);
+    };
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = biomeColors.water || '#1689b5';
+    ctx.fillRect(-camX, -camY, viewW, viewH);
+
+    for (let ty = startY; ty <= endY; ty++) {
+      for (let tx = startX; tx <= endX; tx++) {
+        if (!isLand(tx, ty)) {
+          ctx.drawImage(atlas, 64, 16, 16, 16, tx * tileSize, ty * tileSize, tileSize, tileSize);
+        }
+      }
+    }
+
+    const drawBeachCorner = (x, y, corner) => {
+      const unit = tileSize / 3;
+      ctx.save();
+      ctx.beginPath();
+      if (corner === 'nw') {
+        ctx.moveTo(x, y); ctx.lineTo(x + unit * 2, y); ctx.lineTo(x, y + unit * 2);
+      } else if (corner === 'ne') {
+        ctx.moveTo(x + tileSize, y); ctx.lineTo(x + tileSize - unit * 2, y); ctx.lineTo(x + tileSize, y + unit * 2);
+      } else if (corner === 'sw') {
+        ctx.moveTo(x, y + tileSize); ctx.lineTo(x + unit * 2, y + tileSize); ctx.lineTo(x, y + tileSize - unit * 2);
+      } else {
+        ctx.moveTo(x + tileSize, y + tileSize); ctx.lineTo(x + tileSize - unit * 2, y + tileSize); ctx.lineTo(x + tileSize, y + tileSize - unit * 2);
+      }
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(atlas, 112, 16, 16, 16, x, y, tileSize, tileSize);
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = biomeColors.sand || '#e4d572';
+      ctx.fillRect(x, y, tileSize, tileSize);
+      ctx.restore();
+    };
+    const drawOceanCorner = (x, y, corner) => {
+      const unit = tileSize / 3;
+      ctx.save();
+      ctx.beginPath();
+      if (corner === 'nw') {
+        ctx.moveTo(x, y); ctx.lineTo(x + unit * 2, y); ctx.lineTo(x, y + unit * 2);
+      } else if (corner === 'ne') {
+        ctx.moveTo(x + tileSize, y); ctx.lineTo(x + tileSize - unit * 2, y); ctx.lineTo(x + tileSize, y + unit * 2);
+      } else if (corner === 'sw') {
+        ctx.moveTo(x, y + tileSize); ctx.lineTo(x + unit * 2, y + tileSize); ctx.lineTo(x, y + tileSize - unit * 2);
+      } else {
+        ctx.moveTo(x + tileSize, y + tileSize); ctx.lineTo(x + tileSize - unit * 2, y + tileSize); ctx.lineTo(x + tileSize, y + tileSize - unit * 2);
+      }
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(atlas, 64, 16, 16, 16, x, y, tileSize, tileSize);
+      ctx.restore();
+    };
+
+    for (let ty = startY; ty <= endY; ty++) {
+      for (let tx = startX; tx <= endX; tx++) {
+        if (!isLand(tx, ty)) continue;
+        const x = tx * tileSize;
+        const y = ty * tileSize;
+        const north = isLand(tx, ty - 1);
+        const south = isLand(tx, ty + 1);
+        const east = isLand(tx + 1, ty);
+        const west = isLand(tx - 1, ty);
+        const northwest = isLand(tx - 1, ty - 1);
+        const northeast = isLand(tx + 1, ty - 1);
+        const southwest = isLand(tx - 1, ty + 1);
+        const southeast = isLand(tx + 1, ty + 1);
+        const coastal = !north || !south || !east || !west;
+        ctx.drawImage(atlas, coastal ? 112 : 16, 16, 16, 16, x, y, tileSize, tileSize);
+        ctx.globalAlpha = 0.14;
+        ctx.fillStyle = coastal ? (biomeColors.sand || '#e4d572') : (biomeColors.grass || '#67b85a');
+        ctx.fillRect(x, y, tileSize, tileSize);
+        ctx.globalAlpha = 1;
+        if (!north && !west && !northwest) drawOceanCorner(x, y, 'nw');
+        else if (!coastal && !northwest) drawBeachCorner(x, y, 'nw');
+        if (!north && !east && !northeast) drawOceanCorner(x, y, 'ne');
+        else if (!coastal && !northeast) drawBeachCorner(x, y, 'ne');
+        if (!south && !west && !southwest) drawOceanCorner(x, y, 'sw');
+        else if (!coastal && !southwest) drawBeachCorner(x, y, 'sw');
+        if (!south && !east && !southeast) drawOceanCorner(x, y, 'se');
+        else if (!coastal && !southeast) drawBeachCorner(x, y, 'se');
+      }
+    }
+
+    for (let ty = startY; ty <= endY; ty++) {
+      for (let tx = startX; tx <= endX; tx++) {
+        if (isLand(tx, ty)) continue;
+        let rotation = null;
+        if (isLand(tx, ty - 1)) rotation = Math.PI;
+        else if (isLand(tx + 1, ty)) rotation = -Math.PI / 2;
+        else if (isLand(tx, ty + 1)) rotation = 0;
+        else if (isLand(tx - 1, ty)) rotation = Math.PI / 2;
+        if (rotation === null) continue;
+        const waveFrame = Math.floor((Math.sin(Date.now() / 600 + (tx + ty) * 0.45) + 1) * 2) % 4;
+
+        ctx.save();
+        ctx.translate(tx * tileSize + tileSize / 2, ty * tileSize + tileSize / 2);
+        ctx.rotate(rotation);
+        ctx.drawImage(
+          atlas, 480 + waveFrame * 16, 96, 16, 16,
+          -tileSize / 2, -tileSize / 2, tileSize, tileSize
+        );
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+    return true;
+  }
+
   function drawSunnysidePlot(ctx, plot, x, y, tileSize, growthProgress = 0) {
     const soilPath = plot.watered ? 'assets/Crops/soil_01.png' : 'assets/Crops/soil_00.png';
     const soil = getImage(soilPath);
@@ -395,7 +519,10 @@
     return true;
   }
 
-  function drawSunVilleTerrain(ctx, tileSize = 48) {
+  function drawSunVilleTerrain(
+    ctx, tileSize = 48, camX = 0, camY = 0,
+    viewW = window.innerWidth || 1280, viewH = window.innerHeight || 720
+  ) {
     const atlas = getImage('assets/spr_tileset_sunnysideworld_16px.png');
     if (!atlas) return false;
 
@@ -416,41 +543,56 @@
       ctx.restore();
     };
 
-    const islandX = 2 * tileSize;
-    const islandY = 2 * tileSize;
-    const islandWidth = 22 * tileSize;
-    const islandHeight = 16 * tileSize;
-    drawTexture(112, 16, islandX - 8, islandY - 8, islandWidth + 16, islandHeight + 16, 18);
-    drawTexture(16, 16, islandX, islandY, islandWidth, islandHeight, 12);
+    const hasCoastRenderer = drawIslandTerrain(
+      ctx,
+      (tx, ty) => tx >= 2 && tx <= 57 && ty >= 2 && ty <= 43,
+      camX,
+      camY,
+      viewW,
+      viewH,
+      { grass: '#67b85a', sand: '#e4d572', water: '#1689b5' }
+    );
+    if (!hasCoastRenderer) {
+      const islandX = 2 * tileSize;
+      const islandY = 2 * tileSize;
+      const islandWidth = 56 * tileSize;
+      const islandHeight = 42 * tileSize;
+      drawTexture(112, 16, islandX - 8, islandY - 8, islandWidth + 16, islandHeight + 16, 18);
+      drawTexture(16, 16, islandX, islandY, islandWidth, islandHeight, 12);
+    }
 
     const paths = new Set();
     const addPath = (tx, ty) => paths.add(`${tx},${ty}`);
-    for (let ty = 7; ty <= 11; ty++) {
-      for (let tx = 8; tx <= 17; tx++) addPath(tx, ty);
+    const addPathRect = (left, top, right, bottom) => {
+      for (let ty = top; ty <= bottom; ty++) {
+        for (let tx = left; tx <= right; tx++) addPath(tx, ty);
+      }
+    };
+    addPathRect(20, 17, 39, 26);
+    addPathRect(8, 14, 51, 16);
+    addPathRect(8, 28, 51, 30);
+    for (const tx of [10, 29, 48]) {
+      addPathRect(tx, 10, tx, 14);
+      addPathRect(tx, 30, tx, 36);
     }
-    for (let tx = 5; tx <= 19; tx++) {
-      addPath(tx, 6);
-      addPath(tx, 15);
-    }
-    for (const tx of [9, 16]) {
-      for (let ty = 11; ty <= 15; ty++) addPath(tx, ty);
-    }
-    for (let ty = 16; ty <= 17; ty++) addPath(12, ty);
+    addPathRect(18, 16, 19, 28);
+    addPathRect(40, 16, 41, 28);
+    addPathRect(28, 35, 30, 41);
 
     for (const key of paths) {
       const [tx, ty] = key.split(',').map(Number);
       const x = tx * tileSize;
       const y = ty * tileSize;
-      ctx.drawImage(atlas, 64, 16, 16, 16, x, y, tileSize, tileSize);
-      ctx.fillStyle = 'rgba(86, 73, 58, 0.24)';
+      ctx.drawImage(atlas, 48, 16, 16, 16, x, y, tileSize, tileSize);
+      ctx.fillStyle = 'rgba(94, 68, 46, 0.22)';
       ctx.fillRect(x + 7, y + 15, 17, 2);
       ctx.fillRect(x + 29, y + 31, 12, 2);
-      ctx.fillStyle = 'rgba(242, 222, 189, 0.45)';
+      ctx.fillStyle = 'rgba(255, 222, 165, 0.4)';
       ctx.fillRect(x + 9, y + 12, 13, 1);
       ctx.fillRect(x + 31, y + 28, 8, 1);
     }
 
-    for (const [tx, ty] of [[5, 8], [21, 8], [5, 11], [21, 11]]) {
+    for (const [tx, ty] of [[4, 21], [7, 24], [52, 24], [55, 21]]) {
       const tree = { hp: 1, tier: 1 };
       if (!drawSunnysideTree(ctx, tree, tx * tileSize, ty * tileSize, tileSize)) {
         const x = tx * tileSize;
@@ -464,9 +606,44 @@
         ctx.fillRect(x + 14, y + 5, 10, 6);
       }
     }
+    for (const [tx, ty] of [[5, 19], [6, 26], [53, 19], [54, 26]]) {
+      const x = tx * tileSize + 12;
+      const y = ty * tileSize + 14;
+      ctx.fillStyle = '#f2d578';
+      ctx.fillRect(x, y, 5, 5);
+      ctx.fillStyle = '#e5858a';
+      ctx.fillRect(x + 6, y + 8, 5, 5);
+      ctx.fillStyle = '#4f9a52';
+      ctx.fillRect(x + 2, y + 5, 2, 5);
+      ctx.fillRect(x + 8, y + 12, 2, 5);
+    }
 
-    const centerX = 13 * tileSize;
-    const centerY = 10 * tileSize;
+    for (const [tx, ty] of [[21, 18], [38, 18], [21, 25], [38, 25], [16, 14], [43, 14], [16, 30], [43, 30]]) {
+      const x = tx * tileSize + 22;
+      const y = ty * tileSize + 8;
+      ctx.fillStyle = '#4c3b2b';
+      ctx.fillRect(x - 3, y + 27, 6, 4);
+      ctx.fillRect(x - 1, y + 6, 3, 22);
+      ctx.fillStyle = '#f6d982';
+      ctx.fillRect(x - 5, y, 11, 9);
+      ctx.fillStyle = '#fff2bd';
+      ctx.fillRect(x - 2, y + 2, 5, 4);
+    }
+
+    for (const [tx, ty] of [[23, 18], [36, 25]]) {
+      const x = tx * tileSize + 7;
+      const y = ty * tileSize + 20;
+      ctx.fillStyle = '#513a2b';
+      ctx.fillRect(x, y + 12, 36, 4);
+      ctx.fillRect(x + 3, y, 30, 7);
+      ctx.fillRect(x + 3, y + 16, 4, 8);
+      ctx.fillRect(x + 29, y + 16, 4, 8);
+      ctx.fillStyle = '#bb8050';
+      ctx.fillRect(x + 5, y + 2, 26, 4);
+    }
+
+    const centerX = 29 * tileSize;
+    const centerY = 21 * tileSize;
     ctx.fillStyle = 'rgba(25, 37, 45, 0.3)';
     ctx.fillRect(centerX - 32, centerY + 22, 64, 7);
     ctx.fillStyle = '#6f6556';
@@ -490,20 +667,24 @@
     ctx.fillStyle = '#5c5143';
     ctx.fillRect(centerX - 8, centerY - 22, 16, 4);
 
-    const dockX = 11 * tileSize;
-    const dockY = 17 * tileSize;
+    const dockX = 27 * tileSize;
+    const dockY = 42 * tileSize;
     ctx.fillStyle = '#533b2a';
-    ctx.fillRect(dockX, dockY, 3 * tileSize, Math.round(tileSize * 1.5));
+    ctx.fillRect(dockX, dockY, 5 * tileSize, 3 * tileSize);
     ctx.fillStyle = '#a36e43';
-    ctx.fillRect(dockX + 4, dockY + 4, 3 * tileSize - 8, Math.round(tileSize * 1.5) - 8);
-    for (let plankY = dockY + 10; plankY < dockY + tileSize * 1.5 - 4; plankY += 12) {
+    ctx.fillRect(dockX + 4, dockY + 4, 5 * tileSize - 8, 3 * tileSize - 8);
+    for (let plankY = dockY + 10; plankY < dockY + 3 * tileSize - 4; plankY += 12) {
       ctx.fillStyle = '#70492f';
-      ctx.fillRect(dockX + 5, plankY, 3 * tileSize - 10, 2);
+      ctx.fillRect(dockX + 5, plankY, 5 * tileSize - 10, 2);
+    }
+    ctx.fillStyle = '#513b2b';
+    for (const tx of [27, 31]) {
+      ctx.fillRect(tx * tileSize + 4, dockY + 8, 6, 3 * tileSize - 12);
     }
     ctx.fillStyle = '#fff7df';
     ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('⛵ Volver a tu Land', 12.5 * tileSize, 18 * tileSize);
+    ctx.fillText('⛵ Volver a La Land', 29.5 * tileSize, dockY + tileSize);
     ctx.restore();
     return true;
   }
@@ -745,6 +926,7 @@
   window.SUNNYSIDE_ASSET_COUNT = paths.length;
   window.drawSunnysidePlayer = drawSunnysidePlayer;
   window.drawSunnysideTerrain = drawSunnysideTerrain;
+  window.drawIslandTerrain = drawIslandTerrain;
   window.drawSunnysidePlot = drawSunnysidePlot;
   window.drawSunnysideSunflower = drawSunnysideSunflower;
   window.drawSunnysideTree = drawSunnysideTree;

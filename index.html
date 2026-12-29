@@ -2723,8 +2723,19 @@ function draw() {
   ctx.translate(camX, camY);
 
   // 1. Arena exterior unificada
-  const hasTerrainSprites = typeof window.drawSunnysideTerrain === 'function' &&
-    window.drawSunnysideTerrain(ctx, SECTORS, state.unlockedSectors, TILE, isl.grass, isl.sand);
+  const hasTerrainSprites =
+    (typeof window.drawIslandTerrain === 'function' &&
+      window.drawIslandTerrain(
+        ctx,
+        (tx, ty) => Boolean(getSectorAt(tx, ty)),
+        camX,
+        camY,
+        canvas.width,
+        canvas.height,
+        { grass: isl.grass, sand: isl.sand, water: '#1689b5' }
+      )) ||
+    (typeof window.drawSunnysideTerrain === 'function' &&
+      window.drawSunnysideTerrain(ctx, SECTORS, state.unlockedSectors, TILE, isl.grass, isl.sand));
   if (!hasTerrainSprites) {
   ctx.fillStyle = isl.sand;
   for (const [key, sec] of Object.entries(SECTORS)) {
