@@ -666,6 +666,7 @@ const DEFAULT_STATE = {
     foraging: { lvl: 1, xp: 0 },
     cooking: { lvl: 1, xp: 0 }
   },
+  droppedItems: [],
   statsCounter: {
     harvested: 0,
     animalProducts: 0,
@@ -745,6 +746,9 @@ if (!(window.SUNNYSIDE_HAIR_STYLES || ['bowlhair', 'curlyhair', 'longhair', 'mop
     state.avatar.hairStyle !== 'none') state.avatar.hairStyle = 'bowlhair';
 state.crops = { ...DEFAULT_STATE.crops, ...(state.crops || {}) };
 state.cropSeeds = { ...DEFAULT_STATE.cropSeeds, ...(state.cropSeeds || {}) };
+const savedDrops = Array.isArray(state.droppedItems) ? state.droppedItems : [];
+state.droppedItems = savedDrops.filter(d => d && typeof d.key === 'string' &&
+  [d.tx, d.ty, d.fromTx, d.fromTy, d.droppedAt].every(Number.isFinite));
 if (savedState && !Number.isFinite(savedState.crops?.wheat) && Number.isFinite(savedState.wheat)) state.crops.wheat = savedState.wheat;
 if (savedState && !Number.isFinite(savedState.cropSeeds?.wheat) && Number.isFinite(savedState.seeds)) state.cropSeeds.wheat = savedState.seeds;
 CROPS_CATALOG.forEach(crop => {
@@ -1842,6 +1846,7 @@ function canPlaceAt(tx, ty, w = 1, h = 1, ignoreObjId = null) {
     for (let dy = 0; dy < h; dy++) {
       const cx = tx + dx, cy = ty + dy;
       if (!getSectorAt(cx, cy)) return false;
+      if (state.droppedItems.some(d => d.tx === cx && d.ty === cy)) return false;
       for (const obj of state.objects) {
         if (!state.unlockedSectors[obj.sector]) continue;
         if (obj.id === ignoreObjId) continue;
@@ -1949,6 +1954,157 @@ function isWalkable(px, py) {
   return true;
 }
 
+// ===== Troncos y objetos caídos al talar =====
+const DROP_FLIGHT_MS = 420;
+const DROP_STAGGER_MS = 90;
+const DROP_LABELS = { wood: 'Madera', oak: 'Roble', mahogany: 'Caoba', sacredWood: 'Madera Sagrada', sap: 'Savia Dorada' };
+const DROP_TIER_COLORS = { 2: '#facc15', 3: '#38bdf8', 4: '#c084fc' };
+const dropLogImage = new Image();
+dropLogImage.src = 'assets/Crops/wood.png';
+const pickupFx = [];      // Vuelo al recoger (solo en memoria, no se guarda)
+const floatingTexts = []; // Textos flotantes (solo en memoria, no se guarda)
+
+function isDropLanded(d) { return Date.now() >= d.droppedAt + DROP_FLIGHT_MS; }
+function getDropAt(tx, ty) { return state.droppedItems.find(d => d.tx === tx && d.ty === ty) || null; }
+function isDropSpotFree(tx, ty) {
+  return isWalkable(tx * TILE + TILE / 2, ty * TILE + TILE / 2) && isTileFree(tx, ty);
+}
+function shuffleInPlace(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function spawnFloatingText(text, tx, ty, color = '#fef08a') {
+  floatingTexts.push({ text, x: tx * TILE + TILE / 2, y: ty * TILE + 6, color, t0: performance.now() });
+}
+function grantDropToInventory(key) {
+  state[key] = (Number(state[key]) || 0) + 1;
+  if (key !== 'sap') advanceTutorial(2);
+}
+// Reparte los ítems en los 8 tiles alrededor del árbol; si no hay sitio, prueba un radio 2 y,
+// como último recurso, los suma directo al inventario para que nunca se pierdan.
+function scatterDroppedItems(tree, items) {
+  const ring1 = [];
+  const ring2 = [];
+  for (let dx = -2; dx <= 2; dx++) {
+    for (let dy = -2; dy <= 2; dy++) {
+      if (dx === 0 && dy === 0) continue;
+      (Math.max(Math.abs(dx), Math.abs(dy)) === 1 ? ring1 : ring2).push([dx, dy]);
+    }
+  }
+  const candidates = [...shuffleInPlace(ring1), ...shuffleInPlace(ring2)];
+  let delay = 0;
+  for (const item of items) {
+    const spot = candidates.find(([dx, dy]) => isDropSpotFree(tree.tx + dx, tree.ty + dy));
+    if (!spot) {
+      grantDropToInventory(item.key);
+      continue;
+    }
+    state.droppedItems.push({
+      uid: `drop_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      key: item.key, tier: tree.tier,
+      tx: tree.tx + spot[0], ty: tree.ty + spot[1],
+      fromTx: tree.tx, fromTy: tree.ty,
+      droppedAt: Date.now() + delay
+    });
+    delay += DROP_STAGGER_MS;
+  }
+  updateHUD();
+  saveGame();
+}
+function collectDroppedItem(d) {
+  const idx = state.droppedItems.indexOf(d);
+  if (idx === -1) return;
+  state.droppedItems.splice(idx, 1);
+  pickupFx.push({ key: d.key, tier: d.tier, x: d.tx * TILE + TILE / 2, y: d.ty * TILE + TILE / 2, t0: performance.now() });
+  grantDropToInventory(d.key);
+  const color = d.key === 'sap' ? '#fbbf24' : (DROP_TIER_COLORS[d.tier] || '#fef08a');
+  spawnFloatingText(`+1 ${DROP_LABELS[d.key] || d.key}${d.key === 'sap' ? ' 🧪' : ''}`, d.tx, d.ty, color);
+  updateHUD();
+  saveGame();
+}
+function collectLandedDropsAt(tx, ty) {
+  const d = getDropAt(tx, ty);
+  if (d && isDropLanded(d)) collectDroppedItem(d);
+}
+function drawDropSprite(key, tier, x, y) {
+  ctx.save();
+  if (key === 'sap') {
+    ctx.shadowColor = '#fbbf24';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#fbbf24';
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 10);
+    ctx.lineTo(x + 6, y + 2);
+    ctx.arc(x, y + 2, 6, 0, Math.PI);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.stroke();
+  } else if (dropLogImage.complete && dropLogImage.naturalWidth) {
+    ctx.imageSmoothingEnabled = false;
+    const color = DROP_TIER_COLORS[tier];
+    if (color) { ctx.shadowColor = color; ctx.shadowBlur = 6; }
+    ctx.drawImage(dropLogImage, Math.round(x - 16), Math.round(y - 16), 33, 33);
+  }
+  ctx.restore();
+}
+function drawDroppedItems() {
+  const now = Date.now();
+  for (const d of state.droppedItems) {
+    if (now < d.droppedAt) continue;
+    const t = Math.min(1, (now - d.droppedAt) / DROP_FLIGHT_MS);
+    const sx = d.fromTx * TILE + TILE / 2, sy = d.fromTy * TILE + TILE / 2;
+    const gx = d.tx * TILE + TILE / 2, gy = d.ty * TILE + TILE / 2;
+    const arc = Math.sin(Math.PI * t) * 26;
+    const x = sx + (gx - sx) * t;
+    const groundY = sy + (gy - sy) * t;
+    const bob = t >= 1 ? Math.sin(now / 450 + d.droppedAt) * 1.5 : 0;
+    ctx.save();
+    ctx.fillStyle = 'rgba(15,23,42,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(x, groundY + 10, 9 - arc * 0.15, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    drawDropSprite(d.key, d.tier, x, groundY - arc + bob);
+  }
+}
+function drawPickupFx() {
+  const now = performance.now();
+  for (let i = pickupFx.length - 1; i >= 0; i--) {
+    const f = pickupFx[i];
+    const p = (now - f.t0) / 320;
+    if (p >= 1) { pickupFx.splice(i, 1); continue; }
+    const e = p * p;
+    const x = f.x + (state.player.x - f.x) * e;
+    const y = f.y + (state.player.y - 8 - f.y) * e - Math.sin(Math.PI * p) * 10;
+    drawDropSprite(f.key, f.tier, x, y);
+  }
+}
+function drawFloatingTexts() {
+  const now = performance.now();
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#0f172a';
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const f = floatingTexts[i];
+    const p = (now - f.t0) / 900;
+    if (p >= 1) { floatingTexts.splice(i, 1); continue; }
+    ctx.globalAlpha = 1 - p;
+    ctx.fillStyle = f.color;
+    const y = f.y - p * 26;
+    ctx.strokeText(f.text, f.x, y);
+    ctx.fillText(f.text, f.x, y);
+  }
+  ctx.restore();
+}
+
 function interactAt(tx, ty) {
   state.player.actionAnim = 10;
   state.player.actionType = null;
@@ -2012,6 +2168,13 @@ function interactAt(tx, ty) {
     updateHUD();
     saveGame();
     return;
+  }
+
+  const dropHere = getDropAt(tx, ty);
+  if (dropHere) {
+    if (!isDropLanded(dropHere)) return;
+    if (!isTileInRange(tx, ty)) return showToast("👣 Acércate un poco más");
+    return collectDroppedItem(dropHere);
   }
 
   if (interactWithAnimalAt(tx, ty)) return;
@@ -2135,14 +2298,14 @@ function interactAt(tx, ty) {
         4: { key: 'sacredWood', amount: 2, label: 'Madera Sagrada' }
       };
       const drop = dropByTier[obj.tier] || dropByTier[1];
-      state[drop.key] += drop.amount;
       addXp(10 * obj.tier);
       addSkillXp('foraging', 14 * obj.tier);
       const sapFound = state.skills.foraging.lvl >= 10 &&
         Math.random() < Math.min(0.30, 0.10 + state.skills.foraging.lvl * 0.003);
-      if (sapFound) state.sap++;
-      showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}🪵 +${drop.amount} ${drop.label} (Tier ${obj.tier})${sapFound ? ' · 🧪 ¡Encontraste +1 Savia Dorada en el árbol!' : ''}`);
-      advanceTutorial(2);
+      const fallen = Array.from({ length: drop.amount }, () => ({ key: drop.key }));
+      if (sapFound) fallen.push({ key: 'sap' });
+      scatterDroppedItems(obj, fallen);
+      showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}🪵 ¡Árbol talado! Recoge ${drop.amount} ${drop.label} (Tier ${obj.tier}) del suelo${sapFound ? ' · 🧪 ¡También cayó Savia Dorada!' : ''}`);
     }
   } else if (obj.type === 'rock' && obj.hp > 0) {
     if (!equippedToolDefinition || equippedToolDefinition.kind !== 'pick') return showToast("⛏️ Equipa un Pico");
@@ -2478,6 +2641,7 @@ function stealFirstAvailableItem(keysToTry) {
 
 function update(dt) {
   const p = state.player;
+  collectLandedDropsAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE));
   const speedBonus = state.activeBuff?.type === 'speed' && state.activeBuff.expiresAt > Date.now() ? 1.35 : 1;
   const speed = (designMode ? 240 : 175) * speedBonus * dt;
   let dx = 0, dy = 0;
@@ -3080,6 +3244,8 @@ function draw() {
     }
   }
 
+  drawDroppedItems();
+
   // Mascota siguiéndote en tu Land
   if (state.activePet) {
     ctx.font = '20px sans-serif'; ctx.textAlign = 'center';
@@ -3087,6 +3253,8 @@ function draw() {
   }
 
   drawPlayer(state.player);
+  drawPickupFx();
+  drawFloatingTexts();
   ctx.restore();
 }
 
