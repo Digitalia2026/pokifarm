@@ -2978,6 +2978,34 @@ function draw() {
       ctx.fillText(obj.icon || '❔', ox + TILE / 2, oy + TILE / 2 + 9);
     }
 
+    if (
+      (obj.type === 'tree' || obj.type === 'rock') &&
+      obj.hp === 0 &&
+      obj.regenAt > Date.now() &&
+      mouse.tx === obj.tx &&
+      mouse.ty === obj.ty
+    ) {
+      const secondsLeft = Math.ceil((obj.regenAt - Date.now()) / 1000);
+      const label = `⏳ ${Math.floor(secondsLeft / 60)}m ${secondsLeft % 60}s`;
+      ctx.save();
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const labelWidth = Math.max(76, ctx.measureText(label).width + 16);
+      const labelX = ox + TILE / 2 - labelWidth / 2;
+      const labelY = oy - 23;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.85)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(labelX, labelY, labelWidth, 18, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(label, ox + TILE / 2, labelY + 9);
+      ctx.restore();
+    }
+
     if (isMovingThis) {
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 3;

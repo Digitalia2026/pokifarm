@@ -362,8 +362,84 @@
     return true;
   }
 
+  function drawSunnysideStump(ctx, tier, x, y, tileSize) {
+    const palettes = {
+      1: {
+        outline: '#452d1d', bark: '#765034', barkLight: '#a4774d', barkDark: '#553a27',
+        face: '#c69a68', ring: '#8f6845', ringLight: '#e1c08e'
+      },
+      2: {
+        outline: '#43291b', bark: '#704326', barkLight: '#ac7040', barkDark: '#50301e',
+        face: '#d3a16b', ring: '#986139', ringLight: '#efd09a'
+      },
+      3: {
+        outline: '#3e211f', bark: '#63312b', barkLight: '#a34c3b', barkDark: '#482321',
+        face: '#bb7458', ring: '#824334', ringLight: '#e2a584'
+      },
+      4: {
+        outline: '#302445', bark: '#51406f', barkLight: '#8268a5', barkDark: '#392b53',
+        face: '#a792c9', ring: '#6f5a92', ringLight: '#ded0f4'
+      }
+    };
+    const tierLevel = Math.max(1, Math.min(4, Math.floor(Number(tier) || 1)));
+    const colors = palettes[tierLevel];
+    const width = 34;
+    const height = 26;
+    const centerX = Math.round(x + tileSize / 2);
+    const baseY = Math.round(y + tileSize - 4);
+    const left = centerX - width / 2;
+    const top = baseY - height;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = colors.outline;
+    ctx.fillRect(left + 3, top + 8, 28, 16);
+    ctx.fillRect(left, top + 12, 34, 8);
+    ctx.fillRect(left + 2, top + 20, 30, 4);
+    ctx.fillRect(left + 4, top + 24, 7, 2);
+    ctx.fillRect(left + 23, top + 24, 7, 2);
+
+    ctx.fillStyle = colors.bark;
+    ctx.fillRect(left + 4, top + 9, 26, 14);
+    ctx.fillRect(left + 1, top + 12, 32, 7);
+    ctx.fillRect(left + 6, top + 22, 22, 2);
+    ctx.fillRect(left + 1, top + 20, 6, 4);
+    ctx.fillRect(left + 27, top + 20, 6, 4);
+    ctx.fillStyle = colors.barkLight;
+    ctx.fillRect(left + 5, top + 11, 4, 9);
+    ctx.fillRect(left + 12, top + 12, 2, 8);
+    ctx.fillRect(left + 25, top + 11, 3, 10);
+    ctx.fillStyle = colors.barkDark;
+    ctx.fillRect(left + 10, top + 11, 2, 10);
+    ctx.fillRect(left + 20, top + 12, 2, 8);
+    ctx.fillRect(left + 4, top + 21, 5, 3);
+    ctx.fillRect(left + 26, top + 21, 5, 3);
+
+    ctx.fillStyle = colors.outline;
+    ctx.fillRect(left + 7, top, 20, 2);
+    ctx.fillRect(left + 4, top + 2, 26, 2);
+    ctx.fillRect(left + 2, top + 4, 30, 3);
+    ctx.fillStyle = colors.face;
+    ctx.fillRect(left + 7, top + 1, 20, 2);
+    ctx.fillRect(left + 4, top + 3, 26, 2);
+    ctx.fillRect(left + 3, top + 5, 28, 2);
+    ctx.fillStyle = colors.ring;
+    ctx.fillRect(left + 7, top + 2, 20, 1);
+    ctx.fillRect(left + 5, top + 4, 24, 1);
+    ctx.fillRect(left + 7, top + 6, 20, 1);
+    ctx.fillRect(left + 10, top + 3, 14, 3);
+    ctx.fillRect(left + 12, top + 4, 10, 2);
+    ctx.fillStyle = colors.ringLight;
+    ctx.fillRect(left + 9, top + 3, 16, 1);
+    ctx.fillRect(left + 11, top + 4, 12, 1);
+    ctx.fillRect(left + 13, top + 5, 8, 1);
+    ctx.fillRect(left + 6, top + 3, 2, 1);
+    ctx.restore();
+    return true;
+  }
+
   function drawSunnysideTree(ctx, obj, x, y, tileSize) {
-    if (obj.hp <= 0) return false;
+    if (obj.hp <= 0) return drawSunnysideStump(ctx, obj.tier, x, y, tileSize);
     const width = Math.round(tileSize * 1.67);
     const height = Math.round(tileSize * 1.92);
     const drawX = Math.round(x + (tileSize - width) / 2);
@@ -399,16 +475,20 @@
   }
 
   function drawSunnysideRock(ctx, obj, x, y, tileSize) {
-    if (obj.hp <= 0) return false;
+    if (obj.hp < 0) return false;
     const image = getImage('assets/Crops/rock.png');
     if (!image) return false;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    if (obj.tier >= 3) {
+    const depleted = obj.hp === 0;
+    if (depleted) {
+      ctx.globalAlpha = 0.42;
+      ctx.filter = 'grayscale(85%) brightness(0.75)';
+    } else if (obj.tier >= 3) {
       ctx.shadowColor = obj.tier === 4 ? '#c084fc' : '#38bdf8';
       ctx.shadowBlur = obj.tier === 4 ? 12 : 5;
     }
-    const size = Math.min(42, tileSize);
+    const size = Math.min(38, tileSize);
     ctx.drawImage(image, x + Math.floor((tileSize - size) / 2), y + Math.floor((tileSize - size) / 2), size, size);
     ctx.restore();
     return true;
