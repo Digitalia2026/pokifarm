@@ -3365,6 +3365,10 @@ function draw() {
   }
   }
 
+  if (typeof window.drawLockedClouds === 'function') {
+    window.drawLockedClouds(ctx, SECTORS, state.unlockedSectors, getNextExpansionKey(), EXPANSION_ORDER, TILE);
+  }
+
   // 3. Cuadrícula de edición, oculta durante la exploración normal.
   if (designMode) {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
@@ -3380,38 +3384,7 @@ function draw() {
     }
   }
 
-  // 4. Próxima expansión disponible
-  const nextKey = getNextExpansionKey();
-  for (const [index, key] of EXPANSION_ORDER.entries()) {
-    if (state.unlockedSectors[key]) continue;
-    const sec = SECTORS[key];
-    if (key === nextKey) {
-      const rx = sec.x * TILE, ry = sec.y * TILE, rw = sec.w * TILE, rh = sec.h * TILE;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.3)';
-      ctx.beginPath(); ctx.roundRect(rx + 2, ry + 2, rw - 4, rh - 4, 10); ctx.fill();
-      ctx.setLineDash([6, 4]);
-      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(rx + 2, ry + 2, rw - 4, rh - 4);
-      ctx.setLineDash([]);
-
-    }
-
-    const sx = Math.round((sec.x + sec.w / 2) * TILE);
-    const sy = Math.round((sec.y + sec.h / 2) * TILE);
-    ctx.fillStyle = 'rgba(69, 39, 10, 0.92)';
-    ctx.beginPath(); ctx.roundRect(sx - 54, sy - 20, 108, 40, 6); ctx.fill();
-    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.5;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#fef3c7';
-    ctx.font = 'bold 11px sans-serif';
-    ctx.fillText(`🔒 Exp ${index + 1}`, sx, sy - 3);
-    ctx.fillStyle = '#fde047';
-    ctx.font = 'bold 10px sans-serif';
-    ctx.fillText(`☀️ ${sec.cost.sol} SOL`, sx, sy + 12);
-    ctx.strokeRect(sx - 54, sy - 20, 108, 40);
-  }
-  // 5. Objetos del mapa
+  // 4. Objetos del mapa
   for (const obj of state.objects) {
     if (!state.unlockedSectors[obj.sector]) continue;
     const ox = obj.tx * TILE, oy = obj.ty * TILE;

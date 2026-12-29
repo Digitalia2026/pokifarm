@@ -121,8 +121,8 @@ const DEFAULT_STATE = {
 ### D. Cabaña
 * La cabaña tiene dos escenas interiores conectadas por escaleras: `cabin_interior` y `cabin_second_floor`. Sus imágenes JPEG se dibujan a `18×11` tiles, con sprites del jugador y cofres encima.
 * Los cofres de cada piso se guardan por separado en `state.cabinObjects` y `state.cabinFloor2Objects`; ambos usan el mismo inventario y transferencia de recursos.
-* La cabaña exterior carga `assets/cabin.png?v=2`, recorta márgenes transparentes usando el alpha del PNG y se dibuja a escala `136×128` con humo animado en la chimenea.
+* La cabaña exterior carga `assets/cabin.png?v=2`, recorta márgenes transparentes usando el alpha del PNG y se dibuja a escala `104×104` con humo animado en la chimenea.
 
 ### E. Mapa de La Land
-* `drawIslandTerrain` revela `assets/land_full.jpeg` con un recorte continuo limitado por la máscara de sectores desbloqueados; el tamaño del mapa se deriva de `SECTORS`.
-* El océano usa el color muestreado del mapa, las biomas aplican filtros sutiles y las expansiones bloqueadas conservan sus carteles. El muelle sur ofrece viaje rápido a Sun Ville.
+* `drawIslandTerrain` dibuja `assets/land_full.jpeg` completa en una posición fija, alineada con el rectángulo de sectores definido en `SECTORS`; el océano usa el azul `#0088d1`.
+* `drawLockedClouds` cubre cada expansión bloqueada con nubes animadas y muestra un único cartel de compra en la siguiente expansión. Al desbloquear un sector, su nube se disipa; los biomas aplican filtros sutiles y el muelle sur ofrece viaje rápido a Sun Ville.

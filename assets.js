@@ -53,6 +53,7 @@
   ]);
   const CABIN_IMAGE_PATH = 'assets/cabin.png?v=2';
   const LAND_FULL_IMAGE_PATH = 'assets/land_full.jpeg';
+  const LAND_SEA_COLOR = '#0088d1';
   const PIXEL_ICON_PATHS = new Set([
     ...Object.values(PIXEL_ICON_SOURCES).map(source => source.path),
     ...CROP_TYPES.flatMap(crop => [
@@ -93,7 +94,8 @@
 
   const images = new Map();
   let cabinCropBounds = null;
-  let landSeaColor = '#0088d1';
+  const lockedCloudStates = new Map();
+  const lockedCloudFadeStarts = new Map();
   const pixelIconCache = new Map();
   const pendingPixelIconPaths = new Set(PIXEL_ICON_PATHS);
   let pixelIconRefreshScheduled = false;
@@ -151,23 +153,6 @@
           width: maxX - minX + 1,
           height: maxY - minY + 1
         };
-      };
-    }
-    if (path === LAND_FULL_IMAGE_PATH) {
-      image.onload = () => {
-        const sampleCanvas = document.createElement('canvas');
-        sampleCanvas.width = 1;
-        sampleCanvas.height = 1;
-        const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
-        if (!sampleCtx) {
-          console.error(`No se pudo crear el canvas para muestrear el mar de ${path}`);
-          return;
-        }
-        sampleCtx.drawImage(image, 0, 0, 1, 1, 0, 0, 1, 1);
-        const [red, green, blue] = sampleCtx.getImageData(0, 0, 1, 1).data;
-        landSeaColor = `rgb(${red}, ${green}, ${blue})`;
-        sampleCanvas.width = 0;
-        sampleCanvas.height = 0;
       };
     }
     image.onerror = () => {
@@ -560,109 +545,123 @@
   function drawIslandTerrain(ctx, isTileLandFn, camX, camY, viewW, viewH, biomeColors = {}) {
     const tileSize = 48;
     const mapBounds = biomeColors.mapBounds || { left: 5, top: 3, width: 16, height: 14 };
-    const right = mapBounds.left + mapBounds.width;
-    const bottom = mapBounds.top + mapBounds.height;
     const image = getImage(LAND_FULL_IMAGE_PATH);
-    const landTiles = [];
-    let isComplete = true;
-
-    for (let ty = mapBounds.top; ty < bottom; ty++) {
-      for (let tx = mapBounds.left; tx < right; tx++) {
-        if (isTileLandFn(tx, ty)) landTiles.push({ tx, ty });
-        else isComplete = false;
-      }
-    }
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = landSeaColor;
+    ctx.fillStyle = LAND_SEA_COLOR;
     ctx.fillRect(-camX, -camY, viewW, viewH);
-    if (!image || landTiles.length === 0) {
-      ctx.restore();
-      return true;
+    if (image) {
+      const islandLevel = Math.max(0, Math.min(3, Math.floor(Number(biomeColors.islandLevel) || 0)));
+      const biomeFilters = [
+        'none',
+        'hue-rotate(7deg) saturate(1.06)',
+        'hue-rotate(-6deg) saturate(0.94)',
+        'hue-rotate(18deg) saturate(1.08)'
+      ];
+      ctx.filter = biomeFilters[islandLevel];
+      ctx.drawImage(
+        image,
+        mapBounds.left * tileSize,
+        mapBounds.top * tileSize,
+        mapBounds.width * tileSize,
+        mapBounds.height * tileSize
+      );
     }
-
-    const mapX = mapBounds.left * tileSize;
-    const mapY = mapBounds.top * tileSize;
-    const mapWidth = mapBounds.width * tileSize;
-    const mapHeight = mapBounds.height * tileSize;
-    ctx.save();
-    ctx.beginPath();
-    for (const { tx, ty } of landTiles) {
-      ctx.rect(tx * tileSize, ty * tileSize, tileSize, tileSize);
-    }
-    ctx.clip();
-
-    const islandLevel = Math.max(0, Math.min(3, Math.floor(Number(biomeColors.islandLevel) || 0)));
-    const biomeFilters = [
-      'none',
-      'hue-rotate(7deg) saturate(1.06)',
-      'hue-rotate(-6deg) saturate(0.94)',
-      'hue-rotate(18deg) saturate(1.08)'
-    ];
-    ctx.filter = biomeFilters[islandLevel];
-    ctx.drawImage(image, mapX, mapY, mapWidth, mapHeight);
     ctx.restore();
+    return true;
+  }
 
-    if (!isComplete) {
-      const drawFoamHorizontal = (x, y, direction) => {
-        for (let offset = 0; offset < tileSize; offset += 12) {
-          const jitter = ((offset + x + y) % 5) - 2;
-          ctx.fillStyle = '#e8ffff';
-          ctx.fillRect(x + offset, y + jitter, 8, 2);
-          ctx.fillStyle = '#71d9ef';
-          ctx.fillRect(x + offset + 3, y + jitter + direction, 6, 1);
-        }
-      };
-      const drawFoamVertical = (x, y, direction) => {
-        for (let offset = 0; offset < tileSize; offset += 12) {
-          const jitter = ((offset + x + y) % 5) - 2;
-          ctx.fillStyle = '#e8ffff';
-          ctx.fillRect(x + jitter, y + offset, 2, 8);
-          ctx.fillStyle = '#71d9ef';
-          ctx.fillRect(x + jitter + direction, y + offset + 3, 1, 6);
-        }
-      };
-      for (const { tx, ty } of landTiles) {
-        const x = tx * tileSize;
-        const y = ty * tileSize;
-        const edges = [
-          { side: 'top', dx: 0, dy: -1, inside: ty > mapBounds.top },
-          { side: 'right', dx: 1, dy: 0, inside: tx + 1 < right },
-          { side: 'bottom', dx: 0, dy: 1, inside: ty + 1 < bottom },
-          { side: 'left', dx: -1, dy: 0, inside: tx > mapBounds.left }
-        ];
-        for (const edge of edges) {
-          if (!edge.inside || isTileLandFn(tx + edge.dx, ty + edge.dy)) continue;
-          ctx.save();
-          ctx.globalAlpha = 0.92;
-          ctx.fillStyle = '#593a2b';
-          if (edge.side === 'bottom') {
-            const cliffY = y + tileSize - 24;
-            ctx.fillRect(x, cliffY, tileSize, 24);
-            for (let offset = 0; offset < tileSize; offset += 8) {
-              const textureY = cliffY + 4 + ((tx + ty + offset) % 11);
-              ctx.fillStyle = offset % 16 ? '#805438' : '#6a4430';
-              ctx.fillRect(x + offset, textureY, 8, 5);
-            }
-            drawFoamHorizontal(x, y + tileSize, 1);
-          } else if (edge.side === 'top') {
-            ctx.fillRect(x, y, tileSize, 10);
-            drawFoamHorizontal(x, y - 2, -1);
-          } else if (edge.side === 'right') {
-            ctx.fillRect(x + tileSize - 10, y, 10, tileSize);
-            drawFoamVertical(x + tileSize, y, 1);
-          } else {
-            ctx.fillRect(x, y, 10, tileSize);
-            drawFoamVertical(x - 2, y, -1);
-          }
-          ctx.restore();
+  function drawLockedClouds(ctx, sectors, unlockedSectors, nextExpKey, expansionOrder, tileSize = 48) {
+    const now = Date.now();
+    const wave = now / 900;
+    const fadeDuration = 1100;
+    const cloudEntries = Object.entries(sectors);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+
+    const drawCloud = (key, sector, alpha, revealProgress = 0) => {
+      const phase = wave + cloudEntries.findIndex(([sectorKey]) => sectorKey === key) * 0.8;
+      const x = Math.round(sector.x * tileSize);
+      const y = Math.round(sector.y * tileSize);
+      const width = Math.round(sector.w * tileSize);
+      const height = Math.round(sector.h * tileSize);
+      const drift = Math.round(Math.sin(phase) * 5);
+      const rise = Math.round(Math.cos(phase * 0.8) * 3);
+      const overshoot = Math.round(12 + revealProgress * 8);
+
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(
+        x - overshoot + drift,
+        y - overshoot + rise,
+        width + overshoot * 2,
+        height + overshoot * 2,
+        18
+      );
+      ctx.rect(x, y, width, height);
+      for (let puff = 0; puff < 5; puff++) {
+        const puffX = x - overshoot + Math.round((width + overshoot * 2) * puff / 4) + drift;
+        const puffY = y - overshoot + Math.round(Math.sin(phase + puff) * 5) + rise;
+        ctx.roundRect(puffX - 18, puffY - 5, 44, 20, 10);
+      }
+      ctx.fill();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.globalAlpha *= 0.46;
+      for (let patch = 0; patch < 8; patch++) {
+        const patchX = x + 12 + ((patch * 47 + key.length * 13) % Math.max(1, width - 18));
+        const patchY = y + 10 + ((patch * 31 + Math.floor(phase * 3)) % Math.max(1, height - 14));
+        ctx.fillRect(Math.round(patchX), Math.round(patchY), 16, 5);
+      }
+      ctx.restore();
+    };
+
+    for (const [key, sector] of cloudEntries) {
+      const locked = !unlockedSectors[key];
+      const wasLocked = lockedCloudStates.get(key);
+      if (wasLocked === true && !locked) lockedCloudFadeStarts.set(key, now);
+      if (locked) lockedCloudFadeStarts.delete(key);
+      lockedCloudStates.set(key, locked);
+
+      if (locked) {
+        drawCloud(key, sector, 0.92);
+      } else if (lockedCloudFadeStarts.has(key)) {
+        const elapsed = now - lockedCloudFadeStarts.get(key);
+        const progress = Math.min(1, elapsed / fadeDuration);
+        if (progress >= 1) {
+          lockedCloudFadeStarts.delete(key);
+        } else {
+          drawCloud(key, sector, 0.92 * (1 - progress), progress);
         }
       }
     }
 
+    const nextIndex = expansionOrder.indexOf(nextExpKey);
+    const nextSector = nextExpKey ? sectors[nextExpKey] : null;
+    if (nextSector && nextIndex >= 0) {
+      const centerX = Math.round((nextSector.x + nextSector.w / 2) * tileSize);
+      const centerY = Math.round((nextSector.y + nextSector.h / 2) * tileSize);
+      const text = `☁️ Exp ${nextIndex + 1} — ☀️ ${nextSector.cost.sol} SOL`;
+      ctx.globalAlpha = 1;
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const cardWidth = Math.max(170, Math.ceil(ctx.measureText(text).width + 24));
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.beginPath();
+      ctx.roundRect(centerX - cardWidth / 2, centerY - 18, cardWidth, 36, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(text, centerX, centerY);
+    }
+
     ctx.restore();
-    return true;
   }
 
   function drawSunnysidePlot(ctx, plot, x, y, tileSize, growthProgress = 0) {
@@ -835,11 +834,10 @@
 
     const cabin = getImage(CABIN_IMAGE_PATH);
     if (cabin && cabinCropBounds) {
-      const scale = Math.min(136 / cabinCropBounds.width, 128 / cabinCropBounds.height);
-      const drawWidth = Math.round(cabinCropBounds.width * scale);
-      const drawHeight = Math.round(cabinCropBounds.height * scale);
-      const drawX = Math.round(ox + w / 2 - drawWidth / 2);
-      const drawY = Math.round(oy + h - drawHeight);
+      const drawX = Math.round(ox - 4);
+      const drawY = Math.round(oy - 12);
+      const drawWidth = 104;
+      const drawHeight = 104;
       ctx.drawImage(
         cabin,
         cabinCropBounds.x, cabinCropBounds.y, cabinCropBounds.width, cabinCropBounds.height,
@@ -1503,6 +1501,7 @@
   window.drawSunnysidePlayer = drawSunnysidePlayer;
   window.drawSunnysideTerrain = drawSunnysideTerrain;
   window.drawIslandTerrain = drawIslandTerrain;
+  window.drawLockedClouds = drawLockedClouds;
   window.drawSunnysidePlot = drawSunnysidePlot;
   window.drawSunnysideSunflower = drawSunnysideSunflower;
   window.drawSunnysideTree = drawSunnysideTree;
