@@ -833,53 +833,175 @@
     }
 
     for (const [tx, ty] of [[21, 18], [38, 18], [21, 25], [38, 25], [16, 14], [43, 14], [16, 30], [43, 30]]) {
-      const x = tx * tileSize + 22;
-      const y = ty * tileSize + 8;
-      ctx.fillStyle = '#4c3b2b';
-      ctx.fillRect(x - 3, y + 27, 6, 4);
-      ctx.fillRect(x - 1, y + 6, 3, 22);
-      ctx.fillStyle = '#f6d982';
-      ctx.fillRect(x - 5, y, 11, 9);
-      ctx.fillStyle = '#fff2bd';
-      ctx.fillRect(x - 2, y + 2, 5, 4);
+      const centerX = Math.round(tx * tileSize + tileSize / 2);
+      const baseY = Math.round(ty * tileSize + tileSize - 2);
+      const x = centerX - 13;
+      const y = baseY - 74;
+
+      ctx.save();
+      const halo = ctx.createRadialGradient(centerX, y + 18, 2, centerX, y + 18, 34);
+      halo.addColorStop(0, 'rgba(255, 213, 112, 0.38)');
+      halo.addColorStop(1, 'rgba(255, 213, 112, 0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(centerX - 34, y - 16, 68, 68);
+
+      ctx.fillStyle = 'rgba(25, 32, 35, 0.28)';
+      ctx.fillRect(centerX - 12, baseY - 1, 24, 4);
+      ctx.fillStyle = '#202b30';
+      ctx.fillRect(centerX - 9, baseY - 7, 18, 5);
+      ctx.fillRect(centerX - 5, baseY - 67, 10, 61);
+      ctx.fillStyle = '#39474a';
+      ctx.fillRect(centerX - 2, baseY - 64, 2, 54);
+      ctx.fillRect(centerX - 12, baseY - 72, 24, 4);
+      ctx.fillRect(centerX - 13, baseY - 69, 26, 3);
+
+      ctx.fillStyle = '#4a3b2c';
+      ctx.fillRect(centerX - 12, y + 5, 24, 26);
+      ctx.fillStyle = '#c28a36';
+      ctx.fillRect(centerX - 9, y + 2, 18, 4);
+      ctx.fillRect(centerX - 13, y + 5, 26, 3);
+      ctx.fillRect(centerX - 13, y + 29, 26, 4);
+      ctx.fillStyle = '#f1c15e';
+      ctx.fillRect(centerX - 7, y + 8, 14, 18);
+      ctx.fillStyle = '#ffe8a0';
+      ctx.fillRect(centerX - 5, y + 10, 5, 12);
+      ctx.fillStyle = '#9b6a2e';
+      ctx.fillRect(centerX - 1, y + 9, 2, 16);
+      ctx.fillRect(centerX - 10, y + 14, 20, 2);
+      ctx.fillStyle = '#2c3538';
+      ctx.fillRect(centerX - 13, y + 2, 26, 3);
+      ctx.fillRect(centerX - 5, y - 1, 10, 3);
+      ctx.fillRect(centerX - 2, y - 4, 4, 3);
+      ctx.fillStyle = '#efc86c';
+      ctx.fillRect(centerX - 3, y + 33, 6, 4);
+      ctx.restore();
     }
 
     for (const [tx, ty] of [[23, 18], [36, 25]]) {
-      const x = tx * tileSize + 7;
-      const y = ty * tileSize + 20;
-      ctx.fillStyle = '#513a2b';
-      ctx.fillRect(x, y + 12, 36, 4);
-      ctx.fillRect(x + 3, y, 30, 7);
-      ctx.fillRect(x + 3, y + 16, 4, 8);
-      ctx.fillRect(x + 29, y + 16, 4, 8);
-      ctx.fillStyle = '#bb8050';
-      ctx.fillRect(x + 5, y + 2, 26, 4);
+      const x = Math.round(tx * tileSize + tileSize / 2 - 48);
+      const y = Math.round(ty * tileSize + 4);
+      ctx.save();
+      ctx.fillStyle = 'rgba(25, 32, 35, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(x + 48, y + 42, 48, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#322d28';
+      ctx.fillRect(x + 8, y + 5, 80, 18);
+      ctx.fillRect(x, y + 10, 8, 16);
+      ctx.fillRect(x + 88, y + 10, 8, 16);
+      ctx.fillStyle = '#8c5828';
+      ctx.fillRect(x + 8, y + 8, 80, 12);
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(x + 14, y + 9, 68, 3);
+      ctx.fillStyle = '#633c25';
+      ctx.fillRect(x + 2, y + 25, 92, 5);
+      ctx.fillStyle = '#8c5828';
+      ctx.fillRect(x + 2, y + 26, 92, 7);
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(x + 11, y + 27, 74, 2);
+      ctx.fillStyle = '#372f29';
+      ctx.fillRect(x + 14, y + 33, 7, 10);
+      ctx.fillRect(x + 75, y + 33, 7, 10);
+      ctx.fillStyle = '#62503d';
+      ctx.fillRect(x + 15, y + 34, 3, 7);
+      ctx.fillRect(x + 76, y + 34, 3, 7);
+      ctx.fillStyle = '#d08a45';
+      ctx.fillRect(x + 22, y + 28, 1, 3);
+      ctx.fillRect(x + 48, y + 28, 1, 3);
+      ctx.fillRect(x + 74, y + 28, 1, 3);
+      ctx.restore();
     }
 
-    const centerX = 29 * tileSize;
-    const centerY = 21 * tileSize;
-    ctx.fillStyle = 'rgba(25, 37, 45, 0.3)';
-    ctx.fillRect(centerX - 32, centerY + 22, 64, 7);
-    ctx.fillStyle = '#6f6556';
-    ctx.fillRect(centerX - 31, centerY - 17, 62, 38);
-    ctx.fillStyle = '#b7aa90';
-    ctx.fillRect(centerX - 27, centerY - 21, 54, 7);
-    ctx.fillRect(centerX - 27, centerY + 15, 54, 7);
-    ctx.fillStyle = '#8b806d';
-    ctx.fillRect(centerX - 23, centerY - 14, 46, 28);
-    ctx.fillStyle = '#4d8c99';
-    ctx.fillRect(centerX - 19, centerY - 10, 38, 20);
-    ctx.fillStyle = '#84d6d3';
-    ctx.fillRect(centerX - 14, centerY - 6, 12, 2);
-    ctx.fillRect(centerX + 4, centerY + 2, 10, 2);
-    const rippleOffset = Math.floor(Date.now() / 220) % 12;
-    ctx.fillStyle = '#d7faf0';
-    ctx.fillRect(centerX - 2 + rippleOffset, centerY - 3, 5, 2);
-    ctx.fillRect(centerX - 17 + ((rippleOffset + 6) % 12), centerY + 5, 4, 2);
-    ctx.fillStyle = '#d6c6a4';
-    ctx.fillRect(centerX - 4, centerY - 29, 8, 9);
-    ctx.fillStyle = '#5c5143';
-    ctx.fillRect(centerX - 8, centerY - 22, 16, 4);
+    const centerX = Math.round(29.5 * tileSize);
+    const centerY = Math.round(21.5 * tileSize);
+    const drawOctagon = (x, y, width, height, cut, fill, stroke) => {
+      const left = Math.round(x);
+      const top = Math.round(y);
+      const right = left + Math.round(width);
+      const bottom = top + Math.round(height);
+      const corner = Math.round(cut);
+      ctx.beginPath();
+      ctx.moveTo(left + corner, top);
+      ctx.lineTo(right - corner, top);
+      ctx.lineTo(right, top + corner);
+      ctx.lineTo(right, bottom - corner);
+      ctx.lineTo(right - corner, bottom);
+      ctx.lineTo(left + corner, bottom);
+      ctx.lineTo(left, bottom - corner);
+      ctx.lineTo(left, top + corner);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    };
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(19, 30, 36, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(centerX, centerY + 63, 76, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawOctagon(centerX - 72, centerY - 26, 144, 104, 13, '#454a4b', '#252b2d');
+    drawOctagon(centerX - 67, centerY - 28, 134, 92, 12, '#a69a82', '#ded1b2');
+    drawOctagon(centerX - 59, centerY - 20, 118, 76, 11, '#6d6659', '#514a40');
+    drawOctagon(centerX - 51, centerY - 14, 102, 62, 10, '#347b96', '#244f64');
+    drawOctagon(centerX - 45, centerY - 9, 90, 51, 9, '#46abc0', null);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(centerX - 45, centerY);
+    ctx.lineTo(centerX - 36, centerY - 9);
+    ctx.lineTo(centerX + 36, centerY - 9);
+    ctx.lineTo(centerX + 45, centerY);
+    ctx.lineTo(centerX + 45, centerY + 33);
+    ctx.lineTo(centerX + 36, centerY + 42);
+    ctx.lineTo(centerX - 36, centerY + 42);
+    ctx.lineTo(centerX - 45, centerY + 33);
+    ctx.closePath();
+    ctx.clip();
+    const wave = Math.round(Math.sin(Date.now() / 400) * 3);
+    ctx.fillStyle = '#47b8d0';
+    ctx.fillRect(centerX - 46, centerY - 3 + wave, 92, 52);
+    ctx.fillStyle = '#8be5e8';
+    ctx.fillRect(centerX - 36, centerY + 3 + wave, 19, 3);
+    ctx.fillRect(centerX + 14, centerY + 18 + wave, 21, 3);
+    ctx.fillStyle = '#d9ffff';
+    ctx.fillRect(centerX - 7, centerY + 11 + wave, 14, 2);
+    ctx.fillRect(centerX - 27, centerY + 31 - wave, 12, 2);
+    ctx.restore();
+
+    ctx.fillStyle = '#766b5a';
+    ctx.fillRect(centerX - 21, centerY - 47, 42, 5);
+    ctx.fillStyle = '#c8b99a';
+    ctx.fillRect(centerX - 27, centerY - 53, 54, 7);
+    ctx.fillStyle = '#716757';
+    ctx.fillRect(centerX - 19, centerY - 48, 38, 36);
+    ctx.fillStyle = '#d0c2a2';
+    ctx.fillRect(centerX - 16, centerY - 46, 5, 31);
+    ctx.fillRect(centerX + 11, centerY - 46, 5, 31);
+    ctx.fillStyle = '#877c68';
+    ctx.fillRect(centerX - 24, centerY - 17, 48, 6);
+    ctx.fillStyle = '#e0d1b0';
+    ctx.fillRect(centerX - 29, centerY - 12, 58, 8);
+    ctx.fillStyle = '#3a8ba6';
+    ctx.fillRect(centerX - 3, centerY - 61, 6, 46);
+    ctx.fillStyle = '#a4f3f4';
+    ctx.fillRect(centerX - 1, centerY - 57, 2, 38);
+    ctx.fillStyle = '#e6d8b8';
+    ctx.fillRect(centerX - 9, centerY - 62, 18, 5);
+    ctx.fillRect(centerX - 15, centerY - 66, 30, 5);
+    ctx.fillStyle = '#4d8ea5';
+    ctx.fillRect(centerX - 20, centerY - 2, 40, 3);
+    ctx.fillStyle = '#d4c5a5';
+    ctx.fillRect(centerX - 25, centerY + 1, 50, 5);
+    ctx.fillStyle = '#49443d';
+    ctx.fillRect(centerX - 52, centerY + 51, 104, 4);
+    ctx.restore();
 
     const dockX = 27 * tileSize;
     const dockY = 42 * tileSize;

@@ -73,8 +73,8 @@ function isSunVilleWalkable(px, py) {
       if (tx === b.doorX && ty === b.doorY - 1) return true;
       if (tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h) return false;
     }
-    // Fuente central (28..29, 20..21)
-    if (tx >= 28 && tx <= 29 && ty >= 20 && ty <= 21) return false;
+    // Fuente monumental central (28..30, 20..22)
+    if (tx >= 28 && tx <= 30 && ty >= 20 && ty <= 22) return false;
     return true;
   } else {
     // Interior del edificio (salón de 10x8 cuadros: x de 8 a 17, y de 5 a 12)
@@ -590,11 +590,46 @@ function drawSunVille() {
       ctx.fillRect(18 * TILE, 16 * TILE, 2 * TILE, 13 * TILE);
       ctx.fillRect(40 * TILE, 16 * TILE, 2 * TILE, 13 * TILE);
       ctx.fillRect(28 * TILE, 35 * TILE, 3 * TILE, 7 * TILE);
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath(); ctx.arc(29 * TILE, 21 * TILE, 48, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4; ctx.stroke();
-      ctx.font = '24px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('⛲', 29 * TILE, 21 * TILE + 8);
+      const fountainX = Math.round(29.5 * TILE);
+      const fountainY = Math.round(21.5 * TILE);
+      ctx.fillStyle = 'rgba(19, 30, 36, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(fountainX, fountainY + 63, 76, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#454a4b';
+      ctx.beginPath();
+      ctx.moveTo(fountainX - 59, fountainY - 26);
+      ctx.lineTo(fountainX + 59, fountainY - 26);
+      ctx.lineTo(fountainX + 72, fountainY - 13);
+      ctx.lineTo(fountainX + 72, fountainY + 65);
+      ctx.lineTo(fountainX + 59, fountainY + 78);
+      ctx.lineTo(fountainX - 59, fountainY + 78);
+      ctx.lineTo(fountainX - 72, fountainY + 65);
+      ctx.lineTo(fountainX - 72, fountainY - 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#b7aa90';
+      ctx.fillRect(fountainX - 66, fountainY - 24, 132, 9);
+      ctx.fillStyle = '#347b96';
+      ctx.fillRect(fountainX - 52, fountainY - 13, 104, 60);
+      ctx.fillStyle = '#47b8d0';
+      const waveOffset = Math.round(Math.sin(Date.now() / 400) * 3);
+      ctx.fillRect(fountainX - 49, fountainY - 7 + waveOffset, 98, 50);
+      ctx.fillStyle = '#d9ffff';
+      ctx.fillRect(fountainX - 38, fountainY + 3 + waveOffset, 20, 3);
+      ctx.fillRect(fountainX + 13, fountainY + 17 + waveOffset, 22, 3);
+      ctx.fillStyle = '#c8b99a';
+      ctx.fillRect(fountainX - 27, fountainY - 53, 54, 7);
+      ctx.fillStyle = '#716757';
+      ctx.fillRect(fountainX - 19, fountainY - 46, 38, 34);
+      ctx.fillStyle = '#d0c2a2';
+      ctx.fillRect(fountainX - 15, fountainY - 44, 5, 28);
+      ctx.fillRect(fountainX + 10, fountainY - 44, 5, 28);
+      ctx.fillStyle = '#3a8ba6';
+      ctx.fillRect(fountainX - 3, fountainY - 61, 6, 46);
+      ctx.fillStyle = '#e0d1b0';
+      ctx.fillRect(fountainX - 15, fountainY - 66, 30, 5);
+      ctx.fillRect(fountainX - 9, fountainY - 61, 18, 5);
       ctx.fillStyle = '#92400e';
       ctx.fillRect(27 * TILE, 42 * TILE, 5 * TILE, 3 * TILE);
       ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
