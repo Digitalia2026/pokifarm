@@ -338,7 +338,14 @@ function collectCooked() {
 
   updateHUD();
   saveGame();
-  openStationPanel(activeStationObj);
+  const isTutorialFood = state.tutorialStep === 9 &&
+    RECIPES_CATALOG.some(recipe => recipe.id === c.recipeId && recipe.isFood);
+  if (isTutorialFood) {
+    closeModals();
+    if (!hotbarExpanded) toggleHotbarSize();
+  } else {
+    openStationPanel(activeStationObj);
+  }
   showToast(`🎉 ¡Recogiste ${c.qty}x ${c.name} (+${c.xp} XP)!`);
   advanceTutorial(9);
 }
@@ -367,7 +374,9 @@ function eatSelectedFoodOnPlayer() {
   state.selectedFoodId = food.id;
 
   if (state.energy >= state.maxEnergy) {
-    return showToast("⚡ Ya tienes la energía al máximo");
+    showToast("⚡ Ya tienes la energía al máximo. No se consumió el platillo; puedes continuar.");
+    advanceTutorial(10);
+    return;
   }
 
   consumeItem(food.id, 1);
