@@ -198,7 +198,7 @@
 
   <div class="panel hud-action-bar">
     <button class="btn btn-town hud-icon-btn" id="btn-travel" onclick="toggleTravel()" title="Viajar a Sun Ville / Land">⛵</button>
-    <button class="btn btn-build hud-icon-btn" onclick="openBuildModal()" title="Edificios SOL">🔨</button>
+    <button class="btn btn-build hud-icon-btn" onclick="openBuildModal()" title="Girasoles Productores">🌻</button>
     <button class="btn btn-defense hud-icon-btn" onclick="openDefenseModal()" title="Defensas y NFTs">🛡️</button>
     <button class="btn btn-build hud-icon-btn" onclick="openStationsShop()" title="Estaciones de Crafteo">🍳</button>
     <button class="btn btn-town hud-icon-btn" onclick="openDeliveryBoard()" title="Tablero de Entregas">📦</button>
@@ -213,7 +213,7 @@
 <div id="build-modal" class="modal-overlay">
   <div class="modal-card">
     <div class="modal-header">
-      <h2>🔨 Edificios Generadores de SOL</h2>
+      <h2>🌻 Girasoles Productores de SOL y POKI</h2>
       <button class="btn btn-danger" onclick="closeModals()">Cerrar ✖</button>
     </div>
     <div class="grid-list" id="build-list"></div>
@@ -327,16 +327,15 @@ resize();
 
 const TILE = 48;
 
-const BUILDINGS_CATALOG = [
-  { id: 'sunflower', name: 'Girasol Gigante', icon: '🌻', solPerHour: 12, reqSector: 'main', reqLvl: 1, cost: { sol: 40, wood: 3, oak: 0, stone: 0, iron: 0 } },
-  { id: 'sawmill',   name: 'Aserradero',      icon: '🪚', solPerHour: 24, reqSector: 'exp1', reqLvl: 1, cost: { sol: 70, wood: 6, oak: 0, stone: 3, iron: 0 } },
-  { id: 'market',    name: 'Puesto Mercado',  icon: '🏪', solPerHour: 36, reqSector: 'exp2', reqLvl: 2, cost: { sol: 90, wood: 6, oak: 0, stone: 4, iron: 2 } },
-  { id: 'quarry',    name: 'Mina de Cuarzo',  icon: '💎', solPerHour: 50, reqSector: 'exp3', reqLvl: 2, cost: { sol: 120, wood: 8, oak: 0, stone: 8, iron: 4 } },
-  { id: 'windmill',  name: 'Molino Viento',   icon: '🌬️', solPerHour: 75, reqSector: 'exp4', reqLvl: 3, cost: { sol: 160, wood: 10, oak: 3, stone: 8, iron: 4 } },
-  { id: 'bakery',    name: 'Panadería',       icon: '🥖', solPerHour: 105,reqSector: 'exp5', reqLvl: 3, cost: { sol: 220, wood: 10, oak: 5, stone: 10, iron: 6 } },
-  { id: 'greenhouse',name: 'Invernadero',     icon: '🏡', solPerHour: 140,reqSector: 'exp6', reqLvl: 4, cost: { sol: 300, wood: 12, oak: 8, stone: 12, iron: 8 } },
-  { id: 'forge',     name: 'Herrería',        icon: '⚒️', solPerHour: 185,reqSector: 'exp7', reqLvl: 4, cost: { sol: 400, wood: 15, oak: 10, stone: 15, iron: 12 } },
-  { id: 'port',      name: 'Puerto Mercante', icon: '⛵', solPerHour: 250,reqSector: 'exp8', reqLvl: 5, cost: { sol: 550, wood: 20, oak: 15, stone: 20, iron: 15 } }
+const SUNFLOWERS_CATALOG = [
+  { id: 'sf_sprout', name: 'Brote de Girasol (T1)', icon: '🌱', isNft: false, solPerHour: 8, reqSector: 'main', reqIsland: 0, cost: { sol: 40, wood: 5, stone: 2 } },
+  { id: 'sf_giant', name: 'Girasol Gigante (T2)', icon: '🌻', isNft: false, solPerHour: 22, reqSector: 'exp2', reqIsland: 0, cost: { sol: 120, plank: 4, stone: 8 } },
+  { id: 'sf_golden', name: 'Girasol Dorado (T3)', icon: '☀️', isNft: false, solPerHour: 55, reqSector: 'exp4', reqIsland: 1, cost: { sol: 320, oak_beam: 4, iron_ingot: 3 } },
+  { id: 'sf_royal', name: 'Girasol Real (T4)', icon: '👑', isNft: false, solPerHour: 130, reqSector: 'exp6', reqIsland: 2, cost: { sol: 750, mahogany_board: 4, gold_ingot: 3 } },
+  { id: 'nft_sf_bronze', name: 'Girasol Bronce NFT', icon: '🥉🌻', isNft: true, pokiPerHour: 0.03, maxRoiPoki: 6.5, costPoki: 5 },
+  { id: 'nft_sf_silver', name: 'Girasol Plata NFT', icon: '🥈🌻', isNft: true, pokiPerHour: 0.09, maxRoiPoki: 21, costPoki: 15 },
+  { id: 'nft_sf_gold', name: 'Girasol Oro NFT', icon: '🥇🌻', isNft: true, pokiPerHour: 0.26, maxRoiPoki: 60, costPoki: 40 },
+  { id: 'nft_sf_mythic', name: 'Girasol Solar Mítico NFT', icon: '💎🌻', isNft: true, pokiPerHour: 0.72, maxRoiPoki: 160, costPoki: 100 }
 ];
 
 const LIVESTOCK_BUILDINGS = [
@@ -377,14 +376,14 @@ const EXPANSION_ORDER = ['exp1', 'exp2', 'exp3', 'exp4', 'exp5', 'exp6', 'exp7',
 
 const SECTORS = {
   main: { x: 10, y: 7,  w: 6, h: 6, name: 'Speck Inicial' },
-  exp1: { x: 10, y: 3,  w: 6, h: 4, name: 'Exp 1: Claro del Bosque',   unlocks: 'Aserradero',      reqLvl: 1, cost: { sol: 60, wood: 10, stone: 0 }, signX: 12, signY: 6 },
-  exp2: { x: 16, y: 7,  w: 5, h: 6, name: 'Exp 2: Cantera de Hierro',  unlocks: 'Puesto Mercado + Hierro T2', reqLvl: 2, cost: { sol: 120, wood: 15, stone: 10 }, signX: 15, signY: 9 },
-  exp3: { x: 16, y: 3,  w: 5, h: 4, name: 'Exp 3: Colina de Cuarzo',   unlocks: 'Mina de Cuarzo',  reqLvl: 3, cost: { sol: 220, plank: 5, stone: 15 }, signX: 15, signY: 7 },
-  exp4: { x: 5,  y: 7,  w: 5, h: 6, name: 'Exp 4: Valle Fértil',       unlocks: 'Molino Viento',   reqLvl: 4, cost: { sol: 350, plank: 8, stone: 20 }, signX: 10, signY: 9 },
-  exp5: { x: 5,  y: 3,  w: 5, h: 4, name: 'Exp 5: Pradera del Horno',  unlocks: 'Panadería',       reqLvl: 5, cost: { sol: 550, plank: 12, crate: 5 }, signX: 10, signY: 7 },
-  exp6: { x: 5,  y: 13, w: 5, h: 4, name: 'Exp 6: Jardín Botánico',    unlocks: 'Invernadero',     reqLvl: 6, cost: { sol: 800, plank: 15, crate: 8 }, signX: 10, signY: 12 },
-  exp7: { x: 10, y: 13, w: 6, h: 4, name: 'Exp 7: Risco de Forja',     unlocks: 'Herrería',        reqLvl: 7, cost: { sol: 1150, plank: 20, crate: 12 }, signX: 12, signY: 12 },
-  exp8: { x: 16, y: 13, w: 5, h: 4, name: 'Exp 8: Bahía Mercante',     unlocks: 'Puerto Mercante', reqLvl: 8, cost: { sol: 1600, plank: 25, crate: 15, iron_ingot: 2 }, signX: 15, signY: 12 }
+  exp1: { x: 10, y: 3,  w: 6, h: 4, name: 'Exp 1: Claro del Bosque',   unlocks: 'Recursos del bosque', reqLvl: 1, cost: { sol: 60, wood: 10, stone: 0 }, signX: 12, signY: 6 },
+  exp2: { x: 16, y: 7,  w: 5, h: 6, name: 'Exp 2: Cantera de Hierro',  unlocks: 'Hierro T2 y Girasol Gigante', reqLvl: 2, cost: { sol: 120, wood: 15, stone: 10 }, signX: 15, signY: 9 },
+  exp3: { x: 16, y: 3,  w: 5, h: 4, name: 'Exp 3: Colina de Cuarzo',   unlocks: 'Recursos de cuarzo T3', reqLvl: 3, cost: { sol: 220, plank: 5, stone: 15 }, signX: 15, signY: 7 },
+  exp4: { x: 5,  y: 7,  w: 5, h: 6, name: 'Exp 4: Valle Fértil',       unlocks: 'Parcelas y Girasol Dorado', reqLvl: 4, cost: { sol: 350, plank: 8, stone: 20 }, signX: 10, signY: 9 },
+  exp5: { x: 5,  y: 3,  w: 5, h: 4, name: 'Exp 5: Pradera del Horno',  unlocks: 'Zona de cultivo avanzada', reqLvl: 5, cost: { sol: 550, plank: 12, crate: 5 }, signX: 10, signY: 7 },
+  exp6: { x: 5,  y: 13, w: 5, h: 4, name: 'Exp 6: Jardín Botánico',    unlocks: 'Girasol Real', reqLvl: 6, cost: { sol: 800, plank: 15, crate: 8 }, signX: 10, signY: 12 },
+  exp7: { x: 10, y: 13, w: 6, h: 4, name: 'Exp 7: Risco de Forja',     unlocks: 'Materiales de forja T4', reqLvl: 7, cost: { sol: 1150, plank: 20, crate: 12 }, signX: 12, signY: 12 },
+  exp8: { x: 16, y: 13, w: 5, h: 4, name: 'Exp 8: Bahía Mercante',     unlocks: 'Expansión final de la isla', reqLvl: 8, cost: { sol: 1600, plank: 25, crate: 15, iron_ingot: 2 }, signX: 15, signY: 12 }
 };
 
 const ISLAND_LEVELS = [
@@ -505,6 +504,33 @@ if (!state.activeBuff || !['speed', 'xp'].includes(state.activeBuff.type) ||
     !Number.isFinite(state.activeBuff.expiresAt)) state.activeBuff = null;
 state.objects.forEach(obj => {
   if (obj.type === 'plot' && ['planted', 'ready'].includes(obj.state) && !obj.cropId) obj.cropId = 'wheat';
+  if (obj.type === 'building' && obj.buildingId === 'sunflower') {
+    obj.type = 'sunflower';
+    obj.sunflowerId = 'sf_giant';
+    obj.name = 'Girasol Gigante (T2)';
+    obj.icon = '🌻';
+    obj.isNft = false;
+    obj.solPerHour = 22;
+    obj.pokiPerHour = 0;
+    obj.maxRoiPoki = 0;
+    obj.totalEarnedPoki = 0;
+    obj.storedAmount = Number(obj.storedSol) || 0;
+    obj.fedUntil = Date.now() + 24 * 3600 * 1000;
+    delete obj.storedSol;
+  }
+  if (obj.type === 'sunflower') {
+    const definition = SUNFLOWERS_CATALOG.find(item => item.id === obj.sunflowerId);
+    if (!Number.isFinite(obj.storedAmount)) obj.storedAmount = 0;
+    if (!Number.isFinite(obj.lastTick)) obj.lastTick = Date.now();
+    if (!Number.isFinite(obj.fedUntil)) obj.fedUntil = Date.now() + 24 * 3600 * 1000;
+    if (!Number.isFinite(obj.totalEarnedPoki)) obj.totalEarnedPoki = 0;
+    if (definition) {
+      obj.isNft = definition.isNft;
+      obj.solPerHour = definition.solPerHour || 0;
+      obj.pokiPerHour = definition.pokiPerHour || 0;
+      obj.maxRoiPoki = definition.maxRoiPoki || 0;
+    }
+  }
   if (obj.type === 'beehive' && !Number.isFinite(obj.honeyReadyAt)) {
     obj.honeyReadyAt = Date.now() + getBeeCycleMs(obj);
   }
@@ -545,7 +571,7 @@ const TUTORIAL_STEPS = [
   "5. Siembra Dinámica: Selecciona las Semillas 🌱 en tu hotbar y haz CLIC en una parcela marrón. (Los ítems consumibles solo aparecen en el hotbar cuando tienes unidades).",
   "6. Riego Obligatorio: Selecciona la Regadera 💧 y haz CLIC en el brote verde. ¡Recuerda que sin agua los cultivos nunca crecerán!",
   "7. Cosecha y Nivel: Cuando el trigo brille dorado, usa la Mano ✋ para cosechar, ganar ☀️ SOL y subir tu Nivel (XP).",
-  "8. Girasoles y Edificios SOL: Abre 🔨 (Edificios SOL) arriba a la derecha, construye un Girasol Gigante 🌻 en tu pasto y haz CLIC sobre los ☀️ Soles que suelte cada hora.",
+  "8. Girasoles Productores: Abre 🌻 arriba a la derecha, construye un Girasol en tu pasto y haz CLIC sobre la producción acumulada.",
   "9. Estaciones de Crafteo: Abre 🍳 arriba a la derecha, construye la Fogata Rústica 🔥 y colócala en tu isla para desbloquear recetas.",
   "10. Cocina y Recetas: Haz CLIC en tu Fogata Rústica, elige Pan Rústico 🍞, pulsa 'Cocinar' y luego 'Recoger' al terminar el tiempo.",
   "11. Recuperar Energía: Selecciona el Pan Rústico 🍞 en tu hotbar y haz CLIC encima de tu propio personaje para comértelo y recuperar Energía ⚡.",
@@ -774,6 +800,30 @@ function advanceTutorial(stepCompleted) {
 
 function getNextExpansionKey() { return EXPANSION_ORDER.find(k => !state.unlockedSectors[k]) || null; }
 function getUnlockedCount() { return EXPANSION_ORDER.filter(k => state.unlockedSectors[k]).length; }
+function getSunflowerLimits() {
+  return {
+    maxCommon: 2 + getUnlockedCount() + state.islandLevel * 4,
+    maxNft: [2, 4, 6, 10][state.islandLevel] || 2
+  };
+}
+function getCurrentSunflowerCounts() {
+  const sunflowers = state.objects.filter(obj => obj.type === 'sunflower');
+  return {
+    common: sunflowers.filter(obj => !obj.isNft).length,
+    nft: sunflowers.filter(obj => obj.isNft).length
+  };
+}
+function hasSunflowerCapacity(isNft) {
+  const counts = getCurrentSunflowerCounts();
+  const limits = getSunflowerLimits();
+  return isNft ? counts.nft < limits.maxNft : counts.common < limits.maxCommon;
+}
+function hasPendingSunflowerPlacement() {
+  return state.placingItem?.kind === 'sunflower';
+}
+function showSunflowerLimitMessage() {
+  showToast('🌻 Límite de Girasoles alcanzado. Desbloquea más expansiones o evoluciona tu isla');
+}
 function updateHUD() {
   document.getElementById('ui-sol').textContent = Math.floor(state.sol);
   document.getElementById('ui-poki').textContent = state.poki;
@@ -828,29 +878,62 @@ function openBuildModal() {
   if (currentScene !== 'land') return showToast("🏝️ Vuelve a tu Land para construir edificios");
   const list = document.getElementById('build-list');
   list.innerHTML = '';
+  const limits = getSunflowerLimits();
+  const counts = getCurrentSunflowerCounts();
+  const capacityBanner = document.createElement('div');
+  capacityBanner.style.cssText = 'grid-column:1/-1; padding:10px; text-align:center; background:#422006; border:1px solid #facc15; border-radius:8px; color:#fef08a;';
+  capacityBanner.textContent = `🌻 Girasoles SOL: ${counts.common}/${limits.maxCommon} | 🪙 Girasoles NFT: ${counts.nft}/${limits.maxNft}`;
+  list.appendChild(capacityBanner);
 
-  BUILDINGS_CATALOG.forEach(b => {
-    const secOk = state.unlockedSectors[b.reqSector];
-    const lvlOk = state.level >= b.reqLvl;
-    const isUnlocked = secOk && lvlOk;
-    const secName = SECTORS[b.reqSector].name;
-    const oakTxt = b.cost.oak > 0 ? `, ${b.cost.oak} 🌳` : '';
-    const ironTxt = b.cost.iron > 0 ? `, ${b.cost.iron} ⛓️` : '';
+  const commonHeading = document.createElement('h3');
+  commonHeading.style.cssText = 'grid-column:1/-1; color:#fde047; margin-top:8px;';
+  commonHeading.textContent = '🌻 Girasoles Comunes · Producción de SOL';
+  list.appendChild(commonHeading);
 
+  const costLabels = {
+    sol: 'SOL', wood: '🪵 Madera', stone: '🪨 Piedra', plank: '🪵 Tablón',
+    oak_beam: '🪵 Viga de Roble', iron_ingot: '🧱 Lingote de Hierro',
+    mahogany_board: '🪵 Tabla de Caoba', gold_ingot: '🪙 Lingote de Oro'
+  };
+  SUNFLOWERS_CATALOG.forEach(sunflower => {
+    if (sunflower.isNft) return;
+    const unlocked = state.islandLevel >= sunflower.reqIsland &&
+      state.unlockedSectors[sunflower.reqSector];
+    const costText = Object.entries(sunflower.cost)
+      .filter(([, amount]) => amount > 0)
+      .map(([key, amount]) => `${amount} ${costLabels[key] || key}`).join(', ');
     const card = document.createElement('div');
-    card.className = `card-item ${isUnlocked ? '' : 'locked'}`;
+    card.className = `card-item ${unlocked ? '' : 'locked'}`;
     card.innerHTML = `
       <div>
-        <div style="font-size:18px;">${b.icon} <b>${b.name}</b></div>
-        <div style="font-size:12px; color:#86efac; margin-top:3px;">+${b.solPerHour} SOL/hora</div>
-        <div style="font-size:11px; color:#fde047; margin-top:3px;">
-          Costo: ${b.cost.sol} SOL, ${b.cost.wood} 🪵${oakTxt}, ${b.cost.stone} 🪨${ironTxt}
-        </div>
+        <div style="font-size:18px;">${sunflower.icon} <b>${sunflower.name}</b></div>
+        <div style="font-size:12px; color:#86efac; margin-top:3px;">+${sunflower.solPerHour} SOL/hora · almacena hasta 8 horas</div>
+        <div style="font-size:11px; color:#fde047; margin-top:3px;">Costo: ${costText}</div>
+        <div style="font-size:11px; color:#cbd5e1;">Requiere ${ISLAND_LEVELS[sunflower.reqIsland].name} y ${SECTORS[sunflower.reqSector].name}</div>
       </div>
-      ${isUnlocked
-        ? `<button class="btn btn-build" onclick="buyBuilding('${b.id}')">Comprar y Colocar</button>`
-        : `<div style="font-size:11px; color:#fca5a5;">🔒 Req: ${secName} + Nv.${b.reqLvl}</div>`
+      ${unlocked
+        ? `<button class="btn btn-build" onclick="buySunflower('${sunflower.id}')">Comprar y Colocar</button>`
+        : '<div style="font-size:11px; color:#fca5a5;">🔒 Gana la isla y expansión requerida</div>'
       }
+    `;
+    list.appendChild(card);
+  });
+
+  const nftHeading = document.createElement('h3');
+  nftHeading.style.cssText = 'grid-column:1/-1; color:#d8b4fe; margin-top:12px;';
+  nftHeading.textContent = '🪙 Girasoles NFT de Inversión · ROI limitado y mantenimiento diario';
+  list.appendChild(nftHeading);
+  SUNFLOWERS_CATALOG.filter(sunflower => sunflower.isNft).forEach(sunflower => {
+    const roiPercent = Math.round(sunflower.maxRoiPoki / sunflower.costPoki * 100);
+    const card = document.createElement('div');
+    card.className = 'card-item nft';
+    card.innerHTML = `
+      <div>
+        <div style="font-size:18px;">${sunflower.icon} <b>${sunflower.name}</b></div>
+        <div style="font-size:12px; color:#86efac; margin-top:3px;">+${sunflower.pokiPerHour} POKI/hora · ROI máximo ${sunflower.maxRoiPoki} POKI (${roiPercent}%)</div>
+        <div style="font-size:11px; color:#fde047; margin-top:3px;">Costo: ${sunflower.costPoki} POKI · Nutrición cada 24 horas con Fertilizante</div>
+      </div>
+      <button class="btn btn-evolve" onclick="buySunflower('${sunflower.id}')">Adquirir y Colocar</button>
     `;
     list.appendChild(card);
   });
@@ -1095,22 +1178,42 @@ function transferChestResource(chestId, resourceId, direction) {
   renderChestPanel(chest);
 }
 
-function buyBuilding(id) {
-  const b = BUILDINGS_CATALOG.find(item => item.id === id);
-  if (!b) return;
-  if (state.sol < b.cost.sol || state.wood < b.cost.wood || state.oak < b.cost.oak || state.stone < b.cost.stone || state.iron < b.cost.iron) {
-    return showToast("❌ Faltan SOL o materiales (revisa Madera T2 / Hierro T2)");
+function buySunflower(id) {
+  const sunflower = SUNFLOWERS_CATALOG.find(item => item.id === id);
+  if (!sunflower) return;
+  if (hasPendingSunflowerPlacement()) return showToast('🌻 Primero coloca el Girasol que ya compraste');
+  if (!hasSunflowerCapacity(sunflower.isNft)) return showSunflowerLimitMessage();
+
+  if (sunflower.isNft) {
+    if (state.poki < sunflower.costPoki) {
+      return showToast(`❌ Necesitas ${sunflower.costPoki} POKI para adquirirlo`);
+    }
+    state.poki -= sunflower.costPoki;
+  } else {
+    if (state.islandLevel < sunflower.reqIsland || !state.unlockedSectors[sunflower.reqSector]) {
+      return showToast(`🔒 Requiere ${ISLAND_LEVELS[sunflower.reqIsland].name} y ${SECTORS[sunflower.reqSector].name}`);
+    }
+    const costs = Object.entries(sunflower.cost);
+    const missing = costs.filter(([key, amount]) => getItemCount(key) < amount);
+    if (missing.length) {
+      const missingText = missing.map(([key, amount]) =>
+        `${amount - getItemCount(key)} ${RESOURCE_LABELS[key] || key}`
+      ).join(', ');
+      return showToast(`❌ Te faltan materiales: ${missingText}`);
+    }
+    costs.forEach(([key, amount]) => consumeItem(key, amount));
   }
-  state.sol -= b.cost.sol;
-  state.wood -= b.cost.wood;
-  state.oak -= b.cost.oak;
-  state.stone -= b.cost.stone;
-  state.iron -= b.cost.iron;
+  startSunflowerPlacement(sunflower);
+}
+
+function startSunflowerPlacement(sunflower) {
+  if (!hasSunflowerCapacity(sunflower.isNft)) return showSunflowerLimitMessage();
   if (designMode) toggleDesignMode();
-  state.placingItem = { kind: 'building', data: b };
+  state.placingItem = { kind: 'sunflower', data: sunflower };
   closeModals();
   updateHUD();
-  showToast(`🏗️ Haz clic en tu pasto libre para colocar: ${b.name}`);
+  saveGame();
+  showToast(`🌻 Haz clic en tu pasto libre para colocar: ${sunflower.name}`);
 }
 
 function buyLivestockBuilding(id) {
@@ -1439,14 +1542,19 @@ function interactAt(tx, ty) {
     if (!isTileFree(tx, ty)) return showToast("❌ Ese cuadro está ocupado o fuera de tu terreno");
     const secKey = getSectorAt(tx, ty);
     const item = state.placingItem;
-    if (item.kind === 'building') {
+    if (item.kind === 'sunflower') {
+      if (!hasSunflowerCapacity(item.data.isNft)) return showSunflowerLimitMessage();
+      const now = Date.now();
       state.objects.push({
-        id: 'b_' + Date.now(), type: 'building', buildingId: item.data.id,
-        name: item.data.name, icon: item.data.icon, solPerHour: item.data.solPerHour,
-        storedSol: 0, lastTick: Date.now(), tx, ty, w: 1, h: 1, sector: secKey
+        id: 'sf_' + now, type: 'sunflower', sunflowerId: item.data.id,
+        name: item.data.name, icon: item.data.icon, isNft: item.data.isNft,
+        solPerHour: item.data.solPerHour || 0, pokiPerHour: item.data.pokiPerHour || 0,
+        maxRoiPoki: item.data.maxRoiPoki || 0, totalEarnedPoki: 0,
+        storedAmount: 0, lastTick: now, fedUntil: now + 24 * 3600 * 1000,
+        tx, ty, w: 1, h: 1, sector: secKey
       });
       addXp(25);
-      showToast(`🎉 ¡${item.data.name} construido! (+25 XP)`);
+      showToast(`🌻 ¡${item.data.name} colocado! (+25 XP)`);
       advanceTutorial(7);
     } else if (item.kind === 'defense') {
       state.objects.push({
@@ -1658,16 +1766,49 @@ function interactAt(tx, ty) {
     openChestPanel(obj);
   } else if (obj.type === 'station') {
     openStationPanel(obj);
+  } else if (obj.type === 'sunflower') {
+    const now = Date.now();
+    const roiCompleteWhenCollected = obj.isNft &&
+      obj.totalEarnedPoki + obj.storedAmount >= obj.maxRoiPoki - 0.00000001;
+    if (obj.isNft && now >= obj.fedUntil && state.fertilizer > 0 && !roiCompleteWhenCollected) {
+      state.fertilizer--;
+      obj.fedUntil = now + 24 * 3600 * 1000;
+      obj.lastTick = now;
+      showToast('💩✨ ¡Girasol NFT nutrido por 24 horas!');
+    } else if (obj.isNft && obj.storedAmount >= 0.01) {
+      const payout = Number(obj.storedAmount.toFixed(8));
+      state.poki = Number((state.poki + payout).toFixed(8));
+      obj.totalEarnedPoki = Number((obj.totalEarnedPoki + payout).toFixed(8));
+      obj.storedAmount = 0;
+      if (obj.totalEarnedPoki >= obj.maxRoiPoki - 0.00000001) {
+        state.objects.splice(state.objects.indexOf(obj), 1);
+        state.cropSeeds.grape = (state.cropSeeds.grape || 0) + 1;
+        showToast('👑 ¡Tu Girasol NFT completó su ciclo de ROI máximo y dejó +1 Semilla de Uva Real!');
+      } else {
+        const maintenanceMsg = now >= obj.fedUntil ? ' · ⏸️ Necesita Fertilizante para reanudar' : '';
+        showToast(`🪙 +${payout.toFixed(2)} POKI recogidos${maintenanceMsg}`);
+      }
+    } else if (obj.isNft && now >= obj.fedUntil) {
+      showToast('💩✨ Girasol NFT pausado. Necesitas Fertilizante para nutrirlo 24 horas');
+    } else if (!obj.isNft && obj.storedAmount >= 1) {
+      const payout = obj.storedAmount;
+      state.sol += payout;
+      obj.storedAmount = 0;
+      showToast(`☀️ +${payout.toFixed(2)} SOL recogidos de ${obj.name}`);
+    } else {
+      showToast(obj.isNft
+        ? `⏳ ${obj.name}: Produciendo ${obj.pokiPerHour} POKI/hora`
+        : `⏳ ${obj.name}: Produciendo ${obj.solPerHour} SOL/hora`);
+    }
   } else if (obj.type === 'building') {
     if (obj.storedSol >= 1) {
       const gained = Math.floor(obj.storedSol);
       state.sol += gained;
       obj.storedSol -= gained;
       addXp(5);
-      showToast(`☀️ +${gained} SOL recogidos de ${obj.name}`);
-      advanceTutorial(7);
+      showToast(`☀️ +${gained} SOL recogidos de producción anterior de ${obj.name}`);
     } else {
-      showToast(`⏳ ${obj.name}: Produciendo (${obj.solPerHour} SOL/h)...`);
+      showToast(`🌻 ${obj.name} ya no produce SOL. Construye un Girasol Productor`);
     }
   } else if (obj.type === 'beehive') {
     if (Date.now() >= obj.honeyReadyAt) {
@@ -1835,11 +1976,21 @@ function update(dt) {
       const growMs = getGameDuration(crop.growMs) * tierGrowthMultiplier;
       if (now - obj.plantedAt >= growMs) obj.state = 'ready';
     }
-    if (obj.type === 'building') {
-      const mult = getBuildingBonus(obj);
-      const elapsedHours = ((now - obj.lastTick) / 3600000) * (DEV_FAST_MODE ? 60 : 1);
+    if (obj.type === 'sunflower') {
+      if (!Number.isFinite(obj.lastTick)) obj.lastTick = now;
+      if (!Number.isFinite(obj.storedAmount)) obj.storedAmount = 0;
+      const activeUntil = obj.isNft ? Math.min(now, obj.fedUntil) : now;
+      const elapsedHours = Math.max(0, activeUntil - obj.lastTick) / 3600000;
       obj.lastTick = now;
-      obj.storedSol = Math.min(obj.solPerHour * 8, obj.storedSol + obj.solPerHour * elapsedHours * mult);
+      if (obj.isNft) {
+        const remainingRoi = Math.max(0, obj.maxRoiPoki - obj.totalEarnedPoki - obj.storedAmount);
+        if (now < obj.fedUntil && remainingRoi > 0) {
+          obj.storedAmount += Math.min(remainingRoi, obj.pokiPerHour * elapsedHours);
+        }
+      } else {
+        const mult = getBuildingBonus(obj);
+        obj.storedAmount = Math.min(obj.solPerHour * 8, obj.storedAmount + obj.solPerHour * elapsedHours * mult);
+      }
     }
   }
   for (const animal of state.animals) {
@@ -2005,6 +2156,35 @@ function draw() {
       ctx.beginPath();
       ctx.moveTo(ox, oy + 22); ctx.lineTo(ox + (obj.w * TILE) / 2, oy - 6); ctx.lineTo(ox + obj.w * TILE, oy + 22);
       ctx.closePath(); ctx.fill();
+    } else if (obj.type === 'sunflower') {
+      ctx.shadowColor = obj.isNft ? '#c084fc' : '#facc15';
+      ctx.shadowBlur = obj.isNft ? 16 : 9;
+      ctx.fillStyle = obj.isNft ? '#3b0764' : '#713f12';
+      ctx.beginPath(); ctx.arc(ox + 24, oy + 25, 19, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = obj.isNft ? '#c084fc' : '#facc15';
+      ctx.lineWidth = obj.isNft ? 3 : 2;
+      ctx.stroke();
+      ctx.font = '23px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(obj.icon, ox + 24, oy + 33);
+      const bounce = Math.sin(Date.now() / 250) * 3;
+      if (!obj.isNft && obj.storedAmount >= 1) {
+        ctx.font = '15px sans-serif';
+        ctx.fillText('☀️', ox + 24, oy - 2 + bounce);
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(`+${Math.floor(obj.storedAmount)}`, ox + 24, oy - 15 + bounce);
+      } else if (obj.isNft && obj.storedAmount >= 0.01) {
+        ctx.font = '14px sans-serif';
+        ctx.fillText('🪙', ox + 24, oy - 2 + bounce);
+        ctx.fillStyle = '#e9d5ff';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(`+${obj.storedAmount.toFixed(2)}`, ox + 24, oy - 15 + bounce);
+      }
+      if (obj.isNft && Date.now() >= obj.fedUntil) {
+        ctx.font = '14px sans-serif';
+        ctx.fillText('💩', ox + 39, oy + 5);
+      }
     } else if (obj.type === 'building') {
       ctx.fillStyle = '#78350f';
       ctx.beginPath(); ctx.roundRect(ox + 4, oy + 4, TILE - 8, TILE - 8, 8); ctx.fill();

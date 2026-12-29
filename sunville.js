@@ -305,7 +305,7 @@ function openNpcModal(buildingId) {
     body.innerHTML = html;
   }
   else if (buildingId === 'nft') {
-    let html = `<p style="margin-bottom:10px; color:#d8b4fe;">"Reliquias NFT verificadas para proteger tu Land y multiplicar tus SOL."</p><div class="grid-list">`;
+    let html = `<p style="margin-bottom:10px; color:#d8b4fe;">"Reliquias NFT para defender tu Land y girasoles de inversión que producen POKI con ROI limitado."</p><div class="grid-list">`;
     DEFENSES_CATALOG.filter(d => d.isNft).forEach(d => {
       html += `
         <div class="card-item nft">
@@ -313,6 +313,19 @@ function openNpcModal(buildingId) {
           <div style="font-size:11px;">${d.desc}</div>
           <div style="font-size:12px; color:#fde047;">Precio: ${d.cost.poki} 🪙 POKI</div>
           <button class="btn btn-evolve" style="display:block;" onclick="svBuyNftToInventory('${d.id}')">Comprar NFT</button>
+        </div>
+      `;
+    });
+    html += `</div><h3 style="grid-column:1/-1; color:#f0abfc; margin:14px 0 8px;">🌻 Girasoles NFT de Inversión</h3><div class="grid-list">`;
+    SUNFLOWERS_CATALOG.filter(sunflower => sunflower.isNft).forEach(sunflower => {
+      const roiPercent = Math.round(sunflower.maxRoiPoki / sunflower.costPoki * 100);
+      html += `
+        <div class="card-item nft">
+          <div style="font-size:18px;">${sunflower.icon} <b>${sunflower.name}</b></div>
+          <div style="font-size:12px; color:#86efac;">Producción: ${sunflower.pokiPerHour} POKI/hora</div>
+          <div style="font-size:11px; color:#e9d5ff;">ROI máximo: ${sunflower.maxRoiPoki} POKI (${roiPercent}%) · requiere Fertilizante cada 24h</div>
+          <div style="font-size:12px; color:#fde047;">Precio: ${sunflower.costPoki} 🪙 POKI</div>
+          <button class="btn btn-evolve" onclick="svBuySunflowerNft('${sunflower.id}')">Adquirir y colocar</button>
         </div>
       `;
     });
@@ -480,6 +493,20 @@ function svBuyNftToInventory(nftId) {
   state.placingItem = { kind: 'defense', data: d };
   updateHUD();
   showToast(`👑 ¡NFT adquirido! Haz clic en tu isla para colocar: ${d.name}`);
+}
+function svBuySunflowerNft(sunflowerId) {
+  const sunflower = SUNFLOWERS_CATALOG.find(item => item.id === sunflowerId && item.isNft);
+  if (!sunflower) return;
+  if (hasPendingSunflowerPlacement()) return showToast('🌻 Primero coloca el Girasol que ya compraste');
+  if (!hasSunflowerCapacity(true)) return showSunflowerLimitMessage();
+  if (state.poki < sunflower.costPoki) {
+    return showToast(`❌ Necesitas ${sunflower.costPoki} POKI para adquirirlo`);
+  }
+  state.poki -= sunflower.costPoki;
+  closeNpcModal();
+  returnToLand();
+  startSunflowerPlacement(sunflower);
+  saveGame();
 }
 function svBuyFood() {
   if (state.sol < 20) return showToast("❌ Necesitas 20 SOL");
