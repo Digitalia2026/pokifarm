@@ -2795,12 +2795,16 @@ function draw() {
     if (isMovingThis) ctx.globalAlpha = 0.55;
 
     if (obj.type === 'cabin') {
-      ctx.fillStyle = '#92400e';
-      ctx.fillRect(ox + 6, oy + 18, obj.w * TILE - 12, obj.h * TILE - 22);
-      ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.moveTo(ox, oy + 22); ctx.lineTo(ox + (obj.w * TILE) / 2, oy - 6); ctx.lineTo(ox + obj.w * TILE, oy + 22);
-      ctx.closePath(); ctx.fill();
+      const hasCabinSprite = typeof window.drawSunnysideCabin === 'function' &&
+        window.drawSunnysideCabin(ctx, ox, oy, obj.w * TILE, obj.h * TILE);
+      if (!hasCabinSprite) {
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(ox + 6, oy + 18, obj.w * TILE - 12, obj.h * TILE - 22);
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(ox, oy + 22); ctx.lineTo(ox + (obj.w * TILE) / 2, oy - 6); ctx.lineTo(ox + obj.w * TILE, oy + 22);
+        ctx.closePath(); ctx.fill();
+      }
     } else if (obj.type === 'sunflower') {
       const hasSunflowerSprite = typeof window.drawSunnysideSunflower === 'function' &&
         window.drawSunnysideSunflower(ctx, obj, ox, oy, TILE);

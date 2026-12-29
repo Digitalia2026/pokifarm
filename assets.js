@@ -95,16 +95,19 @@
     ctx.ellipse(0, 0, 10, 3, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const left = -144;
-    const top = -118;
-    drawStrip(ctx, basePath, animation.frames, frame, left, top, 288, 192);
+    const scale = 2.6;
+    const width = 96 * scale;
+    const height = 64 * scale;
+    const left = -width / 2;
+    const top = -39 * scale - 1;
+    drawStrip(ctx, basePath, animation.frames, frame, left, top, width, height);
     if (hairStyle !== 'none') {
       const hairPath = `assets/${animation.folder}/${hairStyle}_${animation.id}_strip${animation.frames}.png`;
-      drawStrip(ctx, hairPath, animation.frames, frame, left, top, 288, 192);
+      drawStrip(ctx, hairPath, animation.frames, frame, left, top, width, height);
     }
     if (action) {
       const toolPath = `assets/${animation.folder}/tools_${animation.id}_strip${animation.frames}.png`;
-      drawStrip(ctx, toolPath, animation.frames, frame, left, top, 288, 192);
+      drawStrip(ctx, toolPath, animation.frames, frame, left, top, width, height);
     }
     ctx.restore();
 
@@ -229,6 +232,10 @@
 
   function drawSunnysideTree(ctx, obj, x, y, tileSize) {
     if (obj.hp <= 0) return false;
+    const width = Math.round(tileSize * 1.58);
+    const height = Math.round(tileSize * 1.83);
+    const drawX = x + (tileSize - width) / 2;
+    const drawY = y + tileSize - 4 - height;
     if (obj.tier === 4) {
       const forest = getImage('assets/spr_tileset_sunnysideworld_forest_32px.png');
       if (forest) {
@@ -236,7 +243,7 @@
         ctx.imageSmoothingEnabled = false;
         ctx.shadowColor = '#c4b5fd';
         ctx.shadowBlur = 12;
-        ctx.drawImage(forest, 0, 0, 32, 32, x, y - 4, tileSize, tileSize + 4);
+        ctx.drawImage(forest, 0, 0, 32, 32, drawX, drawY, width, height);
         ctx.restore();
         return true;
       }
@@ -254,7 +261,7 @@
       ctx.shadowColor = obj.tier === 4 ? '#c4b5fd' : '#facc15';
       ctx.shadowBlur = obj.tier === 4 ? 12 : 4;
     }
-    ctx.drawImage(image, frame * frameWidth, 0, frameWidth, image.naturalHeight, x, y - 4, tileSize, tileSize + 5);
+    ctx.drawImage(image, frame * frameWidth, 0, frameWidth, image.naturalHeight, drawX, drawY, width, height);
     ctx.restore();
     return true;
   }
@@ -269,8 +276,87 @@
       ctx.shadowColor = obj.tier === 4 ? '#c084fc' : '#38bdf8';
       ctx.shadowBlur = obj.tier === 4 ? 12 : 5;
     }
-    const size = Math.floor(tileSize * 0.75);
-    ctx.drawImage(image, x + Math.floor((tileSize - size) / 2), y + tileSize - size - 4, size, size);
+    const size = Math.min(42, tileSize);
+    ctx.drawImage(image, x + Math.floor((tileSize - size) / 2), y + Math.floor((tileSize - size) / 2), size, size);
+    ctx.restore();
+    return true;
+  }
+
+  function drawSunnysideCabin(ctx, x, y, width, height) {
+    const atlas = getImage('assets/spr_tileset_sunnysideworld_16px.png');
+    if (!atlas) return false;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(x + width / 2, y + height - 2, width * 0.44, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const roofLeft = x + 3;
+    const roofRight = x + width - 3;
+    const roofPeak = y + 3;
+    const roofBottom = y + height * 0.48;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(roofLeft, roofBottom);
+    ctx.lineTo(x + width * 0.24, y + height * 0.19);
+    ctx.lineTo(x + width * 0.43, roofPeak);
+    ctx.lineTo(x + width * 0.57, roofPeak);
+    ctx.lineTo(x + width * 0.76, y + height * 0.19);
+    ctx.lineTo(roofRight, roofBottom);
+    ctx.closePath();
+    ctx.clip();
+    ctx.fillStyle = '#9a4f28';
+    ctx.fillRect(roofLeft, roofPeak, roofRight - roofLeft, roofBottom - roofPeak);
+    for (let ty = roofPeak; ty < roofBottom; ty += 16) {
+      for (let tx = roofLeft; tx < roofRight; tx += 16) {
+        ctx.drawImage(atlas, 160, 64, 16, 16, tx, ty, 16, 16);
+      }
+    }
+    ctx.restore();
+    ctx.fillStyle = '#62331f';
+    ctx.fillRect(roofLeft, roofBottom - 4, roofRight - roofLeft, 5);
+    ctx.fillStyle = '#d89a4c';
+    ctx.fillRect(x + width * 0.48, roofPeak + 1, width * 0.04, roofBottom - roofPeak - 3);
+
+    const wallX = x + width * 0.16;
+    const wallY = roofBottom - 1;
+    const wallWidth = width * 0.68;
+    const wallHeight = height - (wallY - y) - 6;
+    ctx.fillStyle = '#a86c3b';
+    ctx.fillRect(wallX, wallY, wallWidth, wallHeight);
+    for (let ty = wallY; ty < wallY + wallHeight; ty += 16) {
+      for (let tx = wallX; tx < wallX + wallWidth; tx += 16) {
+        ctx.drawImage(atlas, 0, 176, 16, 16, tx, ty, 16, 16);
+      }
+    }
+    ctx.strokeStyle = '#5c3826';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(wallX, wallY, wallWidth, wallHeight);
+
+    const windowY = wallY + 9;
+    for (const windowX of [wallX + 7, wallX + wallWidth - 19]) {
+      ctx.fillStyle = '#5a3725';
+      ctx.fillRect(windowX - 2, windowY - 2, 16, 15);
+      ctx.fillStyle = '#70c5d8';
+      ctx.fillRect(windowX, windowY, 12, 11);
+      ctx.fillStyle = '#f2d394';
+      ctx.fillRect(windowX + 5, windowY, 2, 11);
+      ctx.fillRect(windowX, windowY + 4, 12, 2);
+    }
+
+    const doorWidth = Math.max(12, Math.round(width * 0.19));
+    const doorX = x + (width - doorWidth) / 2;
+    const doorY = wallY + wallHeight - 22;
+    ctx.fillStyle = '#4d3023';
+    ctx.fillRect(doorX - 2, doorY - 2, doorWidth + 4, 24);
+    ctx.fillStyle = '#85502e';
+    ctx.fillRect(doorX, doorY, doorWidth, 22);
+    ctx.fillStyle = '#bd8650';
+    ctx.fillRect(doorX + 3, doorY + 3, 2, 16);
+    ctx.fillStyle = '#f4d276';
+    ctx.fillRect(doorX + doorWidth - 4, doorY + 11, 2, 2);
     ctx.restore();
     return true;
   }
@@ -330,6 +416,7 @@
   window.drawSunnysideSunflower = drawSunnysideSunflower;
   window.drawSunnysideTree = drawSunnysideTree;
   window.drawSunnysideRock = drawSunnysideRock;
+  window.drawSunnysideCabin = drawSunnysideCabin;
   window.drawSunnysideAnimal = drawSunnysideAnimal;
   window.drawAvatarPreview = drawAvatarPreview;
 })();
