@@ -170,6 +170,24 @@ function handleSunVilleClick(tx, ty) {
     }
   }
 }
+
+function findAvailableAnimalHousing(type) {
+  const buildingType = type === 'chicken' ? 'coop' : 'barn';
+  const capacity = type === 'chicken' ? 3 : 2;
+  const animals = Array.isArray(state.animals) ? state.animals : [];
+  if (animals.filter(animal => animal.type === type).length >= capacity) return null;
+  return state.objects.find(building =>
+    building.type === buildingType &&
+    state.unlockedSectors[building.sector] &&
+    animals.filter(animal => animal.homeId === building.id).length < capacity
+  ) || null;
+}
+
+function getAnimalHousingCount(building) {
+  const animals = Array.isArray(state.animals) ? state.animals : [];
+  return animals.filter(animal => animal.homeId === building.id).length;
+}
+
 function openNpcModal(buildingId) {
   const b = SUNVILLE_BUILDINGS.find(item => item.id === buildingId);
   const modal = document.getElementById('npc-modal');
@@ -241,6 +259,33 @@ function openNpcModal(buildingId) {
       `;
     });
     html += `</div>`;
+    const coop = findAvailableAnimalHousing('chicken');
+    const barn = findAvailableAnimalHousing('cow');
+    const chickenCount = state.animals.filter(animal => animal.type === 'chicken').length;
+    const cowCount = state.animals.filter(animal => animal.type === 'cow').length;
+    const coopStatus = coop
+      ? `Espacio disponible: ${getAnimalHousingCount(coop)}/3`
+      : chickenCount >= 3 ? 'Límite de 3 gallinas alcanzado' : 'Necesitas un Gallinero con espacio libre';
+    const barnStatus = barn
+      ? `Espacio disponible: ${getAnimalHousingCount(barn)}/2`
+      : cowCount >= 2 ? 'Límite de 2 vacas alcanzado' : 'Necesitas un Establo Lechero con espacio libre';
+    html += `
+      <h3 style="grid-column:1/-1; color:#fde68a; margin:10px 0 4px;">🐄 Animales de Granja</h3>
+      <div class="grid-list" style="grid-column:1/-1;">
+        <div class="card-item">
+          <div style="font-size:18px;">🐔 <b>Gallina Ponedora</b></div>
+          <div style="font-size:12px; color:#86efac;">45 SOL · Pone hasta 5 huevos antes de completar su ciclo.</div>
+          <div style="font-size:11px; color:#e2e8f0;">${coopStatus}</div>
+          <button class="btn btn-build" ${!coop || state.sol < 45 ? 'disabled' : ''} onclick="svBuyFarmAnimal('chicken')">Comprar Gallina</button>
+        </div>
+        <div class="card-item">
+          <div style="font-size:18px;">🐄 <b>Vaca Lechera</b></div>
+          <div style="font-size:12px; color:#86efac;">95 SOL · Produce leche y estiércol después de comer.</div>
+          <div style="font-size:11px; color:#e2e8f0;">${barnStatus}</div>
+          <button class="btn btn-build" ${!barn || state.sol < 95 ? 'disabled' : ''} onclick="svBuyFarmAnimal('cow')">Comprar Vaca</button>
+        </div>
+      </div>
+    `;
     body.innerHTML = html;
   }
   else if (buildingId === 'nft') {
@@ -324,6 +369,37 @@ function svBuyTool(toolId, price) {
   saveGame();
   showToast(`✅ Compraste ${TOOL_DEFINITIONS[toolId].name}`);
   openNpcModal('store');
+}
+function svBuyFarmAnimal(type) {
+  const specs = {
+    chicken: { price: 45, buildingType: 'coop' },
+    cow: { price: 95, buildingType: 'barn' }
+  };
+  const spec = specs[type];
+  if (!spec) return;
+  const housing = findAvailableAnimalHousing(type);
+  if (!housing) return showToast(`❌ Construye un ${spec.buildingType === 'coop' ? 'Gallinero' : 'Establo Lechero'} con espacio libre`);
+  if (state.sol < spec.price) return showToast(`❌ Necesitas ${spec.price} SOL`);
+  state.animals = Array.isArray(state.animals) ? state.animals : [];
+  const animal = {
+    uid: `an_${Date.now()}_${state.animals.length}`,
+    type,
+    x: housing.tx * TILE + 24,
+    y: (housing.ty + 1) * TILE + 24,
+    homeId: housing.id,
+    fed: false,
+    readyAt: 0
+  };
+  if (type === 'chicken') {
+    animal.eggsLaid = 0;
+    animal.maxEggs = 5;
+  }
+  state.animals.push(animal);
+  state.sol -= spec.price;
+  updateHUD();
+  saveGame();
+  openNpcModal('pets');
+  showToast(`✅ ¡Compraste ${type === 'chicken' ? 'una Gallina Ponedora' : 'una Vaca Lechera'}!`);
 }
 function svSellWheat() {
   if (state.wheat <= 0) return showToast("❌ No tienes trigo para vender");

@@ -34,6 +34,8 @@ const RECIPES_CATALOG = [
   // Fogata Rústica (firepit)
   { id: 'bread_rustic', station: 'firepit', name: 'Pan Rústico', icon: '🍞', isFood: true, energy: 25, xp: 12, timeSec: 5, req: { wheat: 2 } },
   { id: 'roasted_wheat', station: 'firepit', name: 'Gachas Doradas', icon: '🥣', isFood: true, energy: 40, xp: 18, timeSec: 7, req: { wheat: 3, honey: 1 } },
+  { id: 'omelette', station: 'kitchen', name: 'Tortilla Campesina', icon: '🍳', isFood: true, energy: 75, xp: 35, timeSec: 8, req: { egg: 2, milk: 1 } },
+  { id: 'roast_chicken', station: 'kitchen', name: 'Pollo Asado Real', icon: '🍗', isFood: true, energy: 100, xp: 65, timeSec: 12, req: { chickenMeat: 1, wheat: 2 } },
 
   // Mesa de Carpintería (workbench)
   { id: 'plank', station: 'workbench', name: 'Tablón Refinado', icon: '🪵', isFood: false, energy: 0, xp: 15, timeSec: 6, req: { wood: 3 } },
@@ -47,6 +49,7 @@ const RECIPES_CATALOG = [
   { id: 'plot_kit_t4', station: 'workbench', name: 'Kit Parcela T4', icon: '📐', isFood: false, energy: 0, xp: 65, timeSec: 16, req: { mahogany_board: 2, gold_ingot: 2 } },
   { id: 'crate', station: 'workbench', name: 'Caja de Envío', icon: '📦', isFood: false, energy: 0, xp: 25, timeSec: 8, req: { wood: 4, stone: 2 } },
   { id: 'wood_chest', station: 'workbench', name: 'Cofre de Madera', icon: '🧰', isFood: false, isPlaceableChest: true, energy: 0, xp: 30, timeSec: 6, req: { wood: 5, stone: 2 } },
+  { id: 'fertilizer', station: 'workbench', name: 'Fertilizante Orgánico', icon: '💩✨', isFood: false, isFertilizer: true, xp: 20, timeSec: 5, req: { poop: 1, wood: 1 } },
 
   // Cocina Campestre (kitchen)
   { id: 'honey_stew', station: 'kitchen', name: 'Estofado Solar', icon: '🍲', isFood: true, energy: 65, xp: 30, timeSec: 9, req: { wheat: 4, honey: 1 } },
@@ -79,13 +82,15 @@ const DELIVERY_TEMPLATES = [
 const RESOURCE_LABELS = {
   wheat: '🌾 Trigo', wood: '🪵 Madera', oak: '🌳 Roble', mahogany: '🪵 Caoba', sacredWood: '✨ Madera Sagrada',
   stone: '🪨 Piedra', iron: '⛓️ Hierro', goldOre: '🥇 Oro Bruto', sunGem: '💎 Gema Solar', honey: '🍯 Miel',
+  egg: '🥚 Huevo', chickenMeat: '🍗 Carne de Pollo', milk: '🥛 Leche', poop: '💩 Popó',
   bread_rustic: '🍞 Pan Rústico', roasted_wheat: '🥣 Gachas', plank: '🪵 Tablón', crate: '📦 Caja Envío',
   oak_beam: '🪵 Viga de Roble', mahogany_board: '🪵 Tabla de Caoba',
   axe_t1: '🪓 Hacha I', axe_t2: '🪓 Hacha II', axe_t3: '🪓 Hacha III', axe_t4: '🪓 Hacha IV',
   pick_t1: '⛏️ Pico I', pick_t2: '⛏️ Pico II', pick_t3: '⛏️ Pico III', pick_t4: '⛏️ Pico IV',
   water_t1: '💧 Regadera I', water_t2: '💧 Regadera II', water_t3: '💧 Regadera III', water_t4: '💧 Regadera IV',
   plot_kit_t2: '📐 Kit Parcela T2', plot_kit_t3: '📐 Kit Parcela T3', plot_kit_t4: '📐 Kit Parcela T4',
-  wood_chest: '🧰 Cofre de Madera',
+  wood_chest: '🧰 Cofre de Madera', fertilizer: '💩✨ Fertilizante Orgánico',
+  omelette: '🍳 Tortilla Campesina', roast_chicken: '🍗 Pollo Asado Real',
   honey_stew: '🍲 Estofado Solar', energy_pie: '🥧 Tarta Campesina', baguette: '🥖 Baguette Real',
   honey_cake: '🎂 Pastel de Miel', iron_ingot: '🧱 Lingote Hierro', gold_ingot: '🪙 Lingote de Oro',
   golden_pick: '⛏️ Pico Reforzado'
@@ -332,7 +337,9 @@ function collectCooked() {
   if (Date.now() < activeStationObj.cooking.readyAt) return showToast("⏳ Aún no está listo");
 
   const c = activeStationObj.cooking;
-  addCraftedItem(c.recipeId, c.qty);
+  const recipe = RECIPES_CATALOG.find(item => item.id === c.recipeId);
+  if (recipe?.isFertilizer) state.fertilizer += 2 * c.qty;
+  else addCraftedItem(c.recipeId, c.qty);
   addXp(c.xp);
   activeStationObj.cooking = null;
 

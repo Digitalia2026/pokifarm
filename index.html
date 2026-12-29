@@ -27,6 +27,7 @@
   }
   .stats { display: flex; flex-wrap: wrap; gap: 10px; font-weight: bold; font-size: 13px; align-items: center; max-width: 540px; }
   .stat-item { display: flex; align-items: center; gap: 4px; }
+  .animal-resources { gap: 2px; font-size: 11px; }
   .badge { background: #15803d; padding: 3px 7px; border-radius: 6px; font-size: 11px; border: 1px solid #4ade80; }
   .lvl-badge { background: #1d4ed8; padding: 3px 7px; border-radius: 6px; font-size: 11px; border: 1px solid #93c5fd; }
   .energy-bar { width: 80px; height: 11px; background: #333; border-radius: 6px; overflow: hidden; border: 1px solid #000; }
@@ -193,6 +194,7 @@
     <div class="stat-item" title="Gema Solar (Tier 4)">💎 <span id="ui-sun-gem">0</span></div>
     <div class="stat-item" title="Kits de Parcela T2 / T3 / T4">📐Ⅱ <span id="ui-plot-kit-t2">0</span> | Ⅲ <span id="ui-plot-kit-t3">0</span> | Ⅳ <span id="ui-plot-kit-t4">0</span></div>
     <div class="stat-item" title="Trigo / Miel">🌾 <span id="ui-wheat">0</span> | 🍯 <span id="ui-honey">0</span></div>
+    <div class="stat-item animal-resources" title="Productos de granja: huevo, pollo, leche, estiércol y fertilizante">🥚 <span id="ui-egg">0</span> · 🍗 <span id="ui-chicken-meat">0</span> · 🥛 <span id="ui-milk">0</span> · 💩 <span id="ui-poop">0</span> · 🌱⚡ <span id="ui-fertilizer">0</span></div>
     <div class="stat-item">⚡ <div class="energy-bar"><div id="ui-energy" class="energy-fill"></div></div></div>
   </div>
 
@@ -344,6 +346,12 @@ const BUILDINGS_CATALOG = [
   { id: 'port',      name: 'Puerto Mercante', icon: '⛵', solPerHour: 250,reqSector: 'exp8', reqLvl: 5, cost: { sol: 550, wood: 20, oak: 15, stone: 20, iron: 15 } }
 ];
 
+const LIVESTOCK_BUILDINGS = [
+  { id: 'coop', name: 'Gallinero', icon: '🐔', reqIsland: 0, reqSector: 'exp4', cost: { sol: 80, wood: 8, oak: 0, stone: 4, iron: 0 }, capacity: 3, animal: 'Gallinas' },
+  { id: 'beehive', name: 'Panal de Abejas', icon: '🐝', reqIsland: 1, reqSector: 'exp2', cost: { sol: 110, wood: 0, oak: 8, stone: 4, iron: 0 }, animal: 'Abejas' },
+  { id: 'barn', name: 'Establo Lechero', icon: '🐄', reqIsland: 1, reqSector: 'exp5', cost: { sol: 180, wood: 0, oak: 12, stone: 0, iron: 6 }, capacity: 2, animal: 'Vacas' }
+];
+
 const DEFENSES_CATALOG = [
   {
     id: 'scarecrow', name: 'Espantapájaros Común', icon: '🎃', isNft: false, radius: 2.5,
@@ -408,7 +416,8 @@ const TOOL_DEFINITIONS = {
 };
 const TIER_RESOURCE_DEFAULTS = {
   mahogany: 0, sacredWood: 0, goldOre: 0, sunGem: 0,
-  plotKitsT2: 0, plotKitsT3: 0, plotKitsT4: 0
+  plotKitsT2: 0, plotKitsT3: 0, plotKitsT4: 0,
+  egg: 0, chickenMeat: 0, milk: 0, poop: 0, fertilizer: 0
 };
 function createStarterToolInventory() {
   return ['axe_t1', 'pick_t1', 'water_t1'].map(id => ({
@@ -432,6 +441,11 @@ const DEFAULT_STATE = {
   plotKitsT2: 0,
   plotKitsT3: 0,
   plotKitsT4: 0,
+  egg: 0,
+  chickenMeat: 0,
+  milk: 0,
+  poop: 0,
+  fertilizer: 0,
   wheat: 0,
   honey: 0,
   seeds: 5,
@@ -439,6 +453,7 @@ const DEFAULT_STATE = {
   maxEnergy: 100,
   tutorialStep: 0,
   tutorialCompleted: false,
+  animals: [],
   placingItem: null,
   crafted: {},
   toolInventory: createStarterToolInventory(),
@@ -476,6 +491,7 @@ let state = JSON.parse(localStorage.getItem('pokifarm_v5')) || JSON.parse(JSON.s
 for (const [key, fallback] of Object.entries(TIER_RESOURCE_DEFAULTS)) {
   if (!Number.isFinite(state[key])) state[key] = fallback;
 }
+if (!Array.isArray(state.animals)) state.animals = [];
 if (!Array.isArray(state.toolInventory)) state.toolInventory = createStarterToolInventory();
 state.toolInventory = state.toolInventory.filter(tool => tool && TOOL_DEFINITIONS[tool.id]);
 state.toolInventory.forEach((tool, index) => {
@@ -635,6 +651,9 @@ function getHotbarItems() {
       items.push({ id: recipe.id, icon: recipe.icon, name: recipe.name, count: state.crafted[recipe.id], type: 'food' });
     });
   }
+  if (state.fertilizer > 0) {
+    items.push({ id: 'fertilizer', icon: '💩✨', name: 'Abono', count: state.fertilizer, type: 'fertilizer' });
+  }
   return items;
 }
 
@@ -743,6 +762,11 @@ function updateHUD() {
   document.getElementById('ui-plot-kit-t4').textContent = state.plotKitsT4;
   document.getElementById('ui-wheat').textContent = state.wheat;
   document.getElementById('ui-honey').textContent = state.honey;
+  document.getElementById('ui-egg').textContent = state.egg;
+  document.getElementById('ui-chicken-meat').textContent = state.chickenMeat;
+  document.getElementById('ui-milk').textContent = state.milk;
+  document.getElementById('ui-poop').textContent = state.poop;
+  document.getElementById('ui-fertilizer').textContent = state.fertilizer;
   document.getElementById('ui-energy').style.width = `${(state.energy / state.maxEnergy) * 100}%`;
   document.getElementById('ui-lvl').textContent = `⭐ Nv.${state.level} (${state.xp}/${state.level * 50} XP)`;
   if (craftingReady) {
@@ -820,6 +844,35 @@ function openBuildModal() {
     `;
     list.appendChild(card);
   });
+  const livestockHeading = document.createElement('h3');
+  livestockHeading.style.cssText = 'grid-column:1/-1; color:#f9a8d4; margin-top:10px;';
+  livestockHeading.textContent = '🐾 Ganadería y Apicultura';
+  list.appendChild(livestockHeading);
+  LIVESTOCK_BUILDINGS.forEach(building => {
+    const unlocked = state.islandLevel >= building.reqIsland && state.unlockedSectors[building.reqSector];
+    const sectorName = SECTORS[building.reqSector].name;
+    const costs = [
+      building.cost.sol && `${building.cost.sol} SOL`,
+      building.cost.wood && `${building.cost.wood} 🪵`,
+      building.cost.oak && `${building.cost.oak} 🌳`,
+      building.cost.stone && `${building.cost.stone} 🪨`,
+      building.cost.iron && `${building.cost.iron} ⛓️`
+    ].filter(Boolean).join(', ');
+    const card = document.createElement('div');
+    card.className = `card-item ${unlocked ? '' : 'locked'}`;
+    card.innerHTML = `
+      <div>
+        <div style="font-size:18px;">${building.icon} <b>${building.name}</b></div>
+        <div style="font-size:11px; color:#fde047; margin-top:5px;">Costo: ${costs}</div>
+        <div style="font-size:11px; color:#e2e8f0;">Requiere ${ISLAND_LEVELS[building.reqIsland].name} y ${sectorName}</div>
+      </div>
+      ${unlocked
+        ? `<button class="btn btn-build" onclick="buyLivestockBuilding('${building.id}')">Construir</button>`
+        : `<div style="font-size:11px; color:#fca5a5;">🔒 Bloqueado</div>`
+      }
+    `;
+    list.appendChild(card);
+  });
   document.getElementById('build-modal').style.display = 'flex';
 }
 
@@ -875,6 +928,11 @@ function getBackpackItems() {
     { id: 'plotKitsT2', icon: '📐', name: 'Kit Parcela T2', count: state.plotKitsT2 },
     { id: 'plotKitsT3', icon: '📐', name: 'Kit Parcela T3', count: state.plotKitsT3 },
     { id: 'plotKitsT4', icon: '📐', name: 'Kit Parcela T4', count: state.plotKitsT4 },
+    { id: 'egg', icon: '🥚', name: 'Huevo', count: state.egg },
+    { id: 'chickenMeat', icon: '🍗', name: 'Carne de Pollo', count: state.chickenMeat },
+    { id: 'milk', icon: '🥛', name: 'Leche', count: state.milk },
+    { id: 'poop', icon: '💩', name: 'Popó', count: state.poop },
+    { id: 'fertilizer', icon: '🌱⚡', name: 'Fertilizante Orgánico', count: state.fertilizer },
     { id: 'honey', icon: '🍯', name: 'Miel', count: state.honey },
     { id: 'seeds', icon: '🌱', name: 'Semillas', count: state.seeds }
   ];
@@ -1008,6 +1066,28 @@ function buyBuilding(id) {
   showToast(`🏗️ Haz clic en tu pasto libre para colocar: ${b.name}`);
 }
 
+function buyLivestockBuilding(id) {
+  const building = LIVESTOCK_BUILDINGS.find(item => item.id === id);
+  if (!building) return;
+  if (state.islandLevel < building.reqIsland || !state.unlockedSectors[building.reqSector]) {
+    return showToast(`🔒 Requiere ${ISLAND_LEVELS[building.reqIsland].name} y ${SECTORS[building.reqSector].name}`);
+  }
+  const { sol, wood, oak, stone, iron } = building.cost;
+  if (state.sol < sol || state.wood < wood || state.oak < oak || state.stone < stone || state.iron < iron) {
+    return showToast('❌ No tienes suficientes SOL o materiales para construirlo');
+  }
+  state.sol -= sol;
+  state.wood -= wood;
+  state.oak -= oak;
+  state.stone -= stone;
+  state.iron -= iron;
+  if (designMode) toggleDesignMode();
+  state.placingItem = { kind: 'livestock', data: building };
+  closeModals();
+  updateHUD();
+  showToast(`🐾 Haz clic en pasto libre para colocar: ${building.name}`);
+}
+
 function buyDefense(id) {
   const d = DEFENSES_CATALOG.find(item => item.id === id);
   if (!d) return;
@@ -1056,10 +1136,9 @@ function evolveIsland() {
   if (state.islandLevel === 1) {
     state.objects.push(
       { id: 'oak_' + Date.now(), type: 'tree', tier: 2, tx: 14, ty: 8, hp: 4, maxHp: 4, regenAt: 0, sector: 'main' },
-      { id: 'iron_' + Date.now(), type: 'rock', tier: 2, tx: 14, ty: 11, hp: 4, maxHp: 4, regenAt: 0, sector: 'main' },
-      { id: 'hive_' + Date.now(), type: 'beehive', tx: 10, ty: 12, honeyReadyAt: Date.now() + 12000, sector: 'main' }
+      { id: 'iron_' + Date.now(), type: 'rock', tier: 2, tx: 14, ty: 11, hp: 4, maxHp: 4, regenAt: 0, sector: 'main' }
     );
-    showToast("🌸 ¡Bienvenido a Prado Ámbar! Desbloqueaste Roble (Tier 2) y Panales de Abejas (🍯)");
+    showToast("🌸 ¡Bienvenido a Prado Ámbar! Desbloqueaste Roble y la construcción de Panales de Abejas");
   } else if (state.islandLevel === 2) {
     state.objects.push(
       { id: 'mahogany_' + Date.now(), type: 'tree', tier: 3, tx: 14, ty: 9, hp: 6, maxHp: 6, regenAt: 0, sector: 'main' },
@@ -1155,6 +1234,66 @@ function canPlaceAt(tx, ty, w = 1, h = 1, ignoreObjId = null) {
 
 function isTileFree(tx, ty) { return canPlaceAt(tx, ty, 1, 1, null); }
 
+function getBeeCycleMs(hive) {
+  const nearbyPlantedPlot = state.objects.some(obj =>
+    obj.type === 'plot' && obj.state === 'planted' &&
+    Math.hypot(obj.tx - hive.tx, obj.ty - hive.ty) < 3
+  );
+  return nearbyPlantedPlot ? 10500 : 15000;
+}
+
+function interactWithAnimalAt(tx, ty) {
+  const isAtTile = animal =>
+    Math.floor(animal.x / TILE) === tx && Math.floor(animal.y / TILE) === ty;
+  const now = Date.now();
+  let index = state.animals.findIndex(animal =>
+    isAtTile(animal) && (!animal.fed || animal.readyAt <= now)
+  );
+  if (index === -1) index = state.animals.findIndex(isAtTile);
+  if (index === -1) return false;
+  const animal = state.animals[index];
+  if (!isTileInRange(tx, ty)) {
+    showToast('👣 Acércate más al animal');
+    return true;
+  }
+  if (!animal.fed) {
+    const wheatCost = animal.type === 'cow' ? 2 : 1;
+    if (state.wheat < wheatCost) {
+      showToast(`🌾 Necesitas ${wheatCost} ${wheatCost === 1 ? 'Trigo' : 'Trigos'} para alimentar a este animal`);
+      return true;
+    }
+    state.wheat -= wheatCost;
+    animal.fed = true;
+    animal.readyAt = Date.now() + 10000;
+    showToast(`🌾 Alimentaste a tu ${animal.type === 'chicken' ? 'gallina' : 'vaca'}; estará lista en 10 segundos`);
+  } else if (Date.now() < animal.readyAt) {
+    showToast(`⏳ Tu ${animal.type === 'chicken' ? 'gallina' : 'vaca'} todavía está digiriendo`);
+  } else if (animal.type === 'chicken') {
+    state.egg += 1;
+    animal.eggsLaid = (animal.eggsLaid || 0) + 1;
+    animal.fed = false;
+    animal.readyAt = 0;
+    addXp(15);
+    if (animal.eggsLaid >= (animal.maxEggs || 5)) {
+      state.animals.splice(index, 1);
+      state.chickenMeat += 1;
+      showToast('🐔 Una gallina cumplió su ciclo y te dejó +1 Carne de Pollo 🍗');
+    } else {
+      showToast(`🥚 ¡Recogiste un huevo! (${animal.eggsLaid}/${animal.maxEggs || 5})`);
+    }
+  } else if (animal.type === 'cow') {
+    state.milk += 1;
+    state.poop += 1;
+    animal.fed = false;
+    animal.readyAt = 0;
+    addXp(25);
+    showToast('🐄 ¡Recogiste +1 Leche 🥛 y +1 Popó 💩!');
+  }
+  updateHUD();
+  saveGame();
+  return true;
+}
+
 function isWalkable(px, py) {
   const tx = Math.floor(px / TILE);
   const ty = Math.floor(py / TILE);
@@ -1163,7 +1302,7 @@ function isWalkable(px, py) {
 
   for (const obj of state.objects) {
     if (!state.unlockedSectors[obj.sector]) continue;
-    if (['cabin', 'building', 'defense', 'beehive', 'station', 'chest'].includes(obj.type)) {
+    if (['cabin', 'building', 'defense', 'beehive', 'station', 'chest', 'coop', 'barn'].includes(obj.type)) {
       const w = obj.w || 1, h = obj.h || 1;
       if (tx >= obj.tx && tx < obj.tx + w && ty >= obj.ty && ty < obj.ty + h) return false;
     }
@@ -1222,6 +1361,13 @@ function interactAt(tx, ty) {
     const th = state.threats[threatIdx];
     if (!isTileInRange(tx, ty)) return showToast("👣 ¡Acércate rápido para ahuyentar al invasor!");
     state.threats.splice(threatIdx, 1);
+    if (th.type === 'fox') {
+      addXp(15);
+      showToast('🦊 ¡Ahuyentaste al Zorro! Tus animales están a salvo');
+      updateHUD();
+      saveGame();
+      return;
+    }
     addXp(15);
     state.sol += 10;
     showToast(`💥 ¡Ahuyentaste al ${th.type === 'mole' ? 'Topo ladrón' : 'Cuervo'}! +10 SOL y +15 XP`);
@@ -1229,6 +1375,8 @@ function interactAt(tx, ty) {
     saveGame();
     return;
   }
+
+  if (interactWithAnimalAt(tx, ty)) return;
 
   if (state.placingItem) {
     if (!isTileFree(tx, ty)) return showToast("❌ Ese cuadro está ocupado o fuera de tu terreno");
@@ -1260,6 +1408,14 @@ function interactAt(tx, ty) {
       addXp(25);
       showToast(`🍳 ¡${item.data.name} construida! (+25 XP)`);
       advanceTutorial(8);
+    } else if (item.kind === 'livestock') {
+      state.objects.push({
+        id: 'lv_' + Date.now(), type: item.data.id,
+        name: item.data.name, icon: item.data.icon, tx, ty, w: 1, h: 1, sector: secKey,
+        ...(item.data.id === 'beehive' ? { honeyReadyAt: Date.now() + getBeeCycleMs({ tx, ty }) } : {})
+      });
+      addXp(25);
+      showToast(`🐾 ¡${item.data.name} construido!`);
     }
     state.placingItem = null;
     updateHUD();
@@ -1354,6 +1510,17 @@ function interactAt(tx, ty) {
       advanceTutorial(3);
     }
   } else if (obj.type === 'plot') {
+    if (activeItem && activeItem.type === 'fertilizer') {
+      if (obj.state !== 'planted') return showToast('🌱 El Fertilizante se usa en cultivos sembrados');
+      if (state.fertilizer <= 0) return showToast('❌ No tienes Fertilizante Orgánico');
+      state.fertilizer--;
+      obj.state = 'ready';
+      obj.fertilized = true;
+      showToast('💩✨ ¡Fertilizante aplicado! El cultivo maduró al instante y dará doble cosecha');
+      updateHUD();
+      saveGame();
+      return;
+    }
     const plotKit = activeItem && activeItem.type === 'plot_kit' ? activeItem : null;
     if (plotKit) {
       if (obj.tier >= plotKit.tier) return showToast(`✨ Esta parcela ya es Tier ${obj.tier} o superior`);
@@ -1376,6 +1543,7 @@ function interactAt(tx, ty) {
       obj.state = 'planted';
       obj.plantedAt = 0;
       obj.watered = false;
+      obj.fertilized = false;
       showToast("🌱 Sembrado. ¡Riégalo para que crezca!");
       advanceTutorial(4);
     } else if (obj.state === 'planted' && !obj.watered) {
@@ -1402,7 +1570,8 @@ function interactAt(tx, ty) {
       obj.state = 'empty';
       obj.watered = false;
       obj.plantedAt = 0;
-      state.wheat += mult;
+      state.wheat += mult * (obj.fertilized ? 2 : 1);
+      obj.fertilized = false;
       state.seeds += 1;
       const solGain = Math.round(12 * mult * petBonus);
       state.sol += solGain;
@@ -1429,12 +1598,18 @@ function interactAt(tx, ty) {
     if (Date.now() >= obj.honeyReadyAt) {
       state.honey += 1;
       state.sol += 25;
-      obj.honeyReadyAt = Date.now() + 15000;
+      obj.honeyReadyAt = Date.now() + getBeeCycleMs(obj);
       addXp(20);
-      showToast("🍯 ¡Miel pura recolectada! +1 Miel y +25 SOL");
+      showToast(`🍯 ¡Miel pura recolectada! +1 Miel y +25 SOL${getBeeCycleMs(obj) < 15000 ? ' (30% más rápido por una parcela cercana)' : ''}`);
     } else {
       showToast("🐝 Las abejas están produciendo miel...");
     }
+  } else if (obj.type === 'coop') {
+    const count = state.animals.filter(animal => animal.homeId === obj.id && animal.type === 'chicken').length;
+    showToast(`🐔 Gallinero: ${count}/3 gallinas`);
+  } else if (obj.type === 'barn') {
+    const count = state.animals.filter(animal => animal.homeId === obj.id && animal.type === 'cow').length;
+    showToast(`🐄 Establo: ${count}/2 vacas`);
   }
 
   updateHUD();
@@ -1470,6 +1645,25 @@ function getBuildingBonus(bObj) {
 
 function spawnRandomThreat() {
   if (designMode || state.threats.length >= 2) return;
+  if (state.animals.length > 0 && Math.random() < 0.25) {
+    const animal = state.animals[Math.floor(Math.random() * state.animals.length)];
+    const tx = Math.floor(animal.x / TILE);
+    const ty = Math.floor(animal.y / TILE);
+    if (state.activePet?.id === 'dog') {
+      showToast('🐕 ¡Tu Perrito Granjero ahuyentó a un Zorro!');
+      return;
+    }
+    if (isTileProtected(tx, ty, 'fox')) {
+      showToast('🌞 ¡El Tótem del Sol NFT ahuyentó a un Zorro!');
+      return;
+    }
+    state.threats.push({
+      id: 'fox_' + Date.now(), type: 'fox', tx, ty,
+      animalUid: animal.uid, stealAt: Date.now() + 9000
+    });
+    showToast('⚠️ ¡Un Zorro 🦊 acecha a tus animales! Ahuyéntalo antes de 9 segundos');
+    return;
+  }
   const activePlots = state.objects.filter(o => o.type === 'plot' && state.unlockedSectors[o.sector] && o.state !== 'empty');
   const activeBuildings = state.objects.filter(o => o.type === 'building' && state.unlockedSectors[o.sector]);
 
@@ -1529,17 +1723,27 @@ function update(dt) {
   for (let i = state.threats.length - 1; i >= 0; i--) {
     const th = state.threats[i];
     if (now >= th.stealAt) {
-      if (th.type === 'mole') {
+      if (th.type === 'fox') {
+        const animal = state.animals.find(item => item.uid === th.animalUid);
+        if (animal) {
+          animal.fed = false;
+          animal.readyAt = 0;
+          showToast(`🦊 ¡El Zorro robó la producción de tu ${animal.type === 'chicken' ? 'gallina' : 'vaca'}!`);
+        } else {
+          showToast('🦊 El Zorro huyó sin encontrar producción');
+        }
+      } else if (th.type === 'mole') {
         const stolen = Math.min(state.sol, 15);
         state.sol -= stolen;
         showToast(`🦡 ¡El Topo huyó robándote ${stolen} SOL! Coloca una Trampa o Gólem NFT`);
       } else {
         const plot = state.objects.find(o => o.type === 'plot' && o.tx === th.tx && o.ty === th.ty);
-        if (plot) { plot.state = 'empty'; plot.watered = false; }
+        if (plot) { plot.state = 'empty'; plot.watered = false; plot.fertilized = false; }
         showToast("🐦‍⬛ ¡El Cuervo se comió tu cultivo! Coloca un Espantapájaros");
       }
       state.threats.splice(i, 1);
       updateHUD();
+      saveGame();
     }
   }
 
@@ -1556,6 +1760,36 @@ function update(dt) {
       const elapsedHours = ((now - obj.lastTick) / 3600000) * 60;
       obj.lastTick = now;
       obj.storedSol = Math.min(obj.solPerHour * 8, obj.storedSol + obj.solPerHour * elapsedHours * mult);
+    }
+  }
+  for (const animal of state.animals) {
+    const home = state.objects.find(obj => obj.id === animal.homeId && ['coop', 'barn'].includes(obj.type));
+    if (!home) continue;
+    const now = Date.now();
+    if (!Number.isFinite(animal.x)) animal.x = home.tx * TILE + 24;
+    if (!Number.isFinite(animal.y)) animal.y = (home.ty + 1) * TILE + 24;
+    if (!Number.isFinite(animal.targetX) || !Number.isFinite(animal.targetY) ||
+        now >= (animal.nextWanderAt || 0) ||
+        Math.hypot(animal.targetX - animal.x, animal.targetY - animal.y) < 5) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = TILE * (0.5 + Math.random() * 1.5);
+      let targetX = home.tx * TILE + 24 + Math.cos(angle) * radius;
+      let targetY = (home.ty + 1) * TILE + 24 + Math.sin(angle) * radius;
+      if (!getSectorAt(Math.floor(targetX / TILE), Math.floor(targetY / TILE))) {
+        targetX = home.tx * TILE + 24;
+        targetY = (home.ty + 1) * TILE + 24;
+      }
+      animal.targetX = targetX;
+      animal.targetY = targetY;
+      animal.nextWanderAt = now + 1500 + Math.random() * 2500;
+    }
+    const dx = animal.targetX - animal.x;
+    const dy = animal.targetY - animal.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > 1) {
+      const step = Math.min(distance, 12 * dt);
+      animal.x += dx / distance * step;
+      animal.y += dy / distance * step;
     }
   }
 }
@@ -1732,6 +1966,12 @@ function draw() {
       ctx.beginPath(); ctx.arc(ox + 33, oy + 26, 3, Math.PI, 0); ctx.stroke();
       ctx.fillStyle = '#facc15';
       ctx.beginPath(); ctx.roundRect(ox + 29, oy + 26, 8, 8, 2); ctx.fill();
+    } else if (obj.type === 'coop' || obj.type === 'barn') {
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath(); ctx.roundRect(ox + 5, oy + 9, TILE - 10, TILE - 14, 7); ctx.fill();
+      ctx.strokeStyle = '#d6a35c'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = '25px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(obj.icon, ox + 24, oy + 34);
     } else if (obj.type === 'beehive') {
       ctx.fillStyle = '#d97706';
       ctx.beginPath(); ctx.roundRect(ox + 8, oy + 8, TILE - 16, TILE - 16, 8); ctx.fill();
@@ -1796,6 +2036,19 @@ function draw() {
     ctx.restore();
   }
 
+  for (const animal of state.animals) {
+    ctx.save();
+    ctx.font = '24px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(animal.type === 'chicken' ? '🐔' : '🐄', animal.x, animal.y + 8);
+    const status = !animal.fed
+      ? '🌾'
+      : (Date.now() < animal.readyAt ? '⏳' : (animal.type === 'chicken' ? '🥚✨' : '🥛💩'));
+    ctx.font = '14px sans-serif';
+    ctx.fillText(status, animal.x, animal.y - 14);
+    ctx.restore();
+  }
+
   // 6. Amenazas activas (Topos y Cuervos)
   for (const th of state.threats) {
     const tx = th.tx * TILE, ty = th.ty * TILE;
@@ -1803,7 +2056,7 @@ function draw() {
     ctx.fillStyle = 'rgba(220, 38, 38, 0.45)';
     ctx.beginPath(); ctx.arc(tx + 24, ty + 24, 22 + pulse, 0, Math.PI * 2); ctx.fill();
     ctx.font = '26px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(th.type === 'mole' ? '🦡' : '🐦‍⬛', tx + 24, ty + 32);
+    ctx.fillText(th.type === 'fox' ? '🦊' : (th.type === 'mole' ? '🦡' : '🐦‍⬛'), tx + 24, ty + 32);
   }
 
   // 7. Indicador del cursor
