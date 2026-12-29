@@ -317,6 +317,7 @@
 
 <canvas id="gameCanvas"></canvas>
 <script>
+const DEV_FAST_MODE = false;
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
@@ -376,14 +377,14 @@ const EXPANSION_ORDER = ['exp1', 'exp2', 'exp3', 'exp4', 'exp5', 'exp6', 'exp7',
 
 const SECTORS = {
   main: { x: 10, y: 7,  w: 6, h: 6, name: 'Speck Inicial' },
-  exp1: { x: 10, y: 3,  w: 6, h: 4, name: 'Exp 1: Claro del Bosque',   unlocks: 'Aserradero',      cost: { sol: 30,  wood: 3,  stone: 0 },  signX: 12, signY: 6 },
-  exp2: { x: 16, y: 7,  w: 5, h: 6, name: 'Exp 2: Cantera de Hierro',  unlocks: 'Puesto Mercado + Hierro T2', cost: { sol: 45, wood: 4, stone: 3 }, signX: 15, signY: 9 },
-  exp3: { x: 16, y: 3,  w: 5, h: 4, name: 'Exp 3: Colina de Cuarzo',   unlocks: 'Mina de Cuarzo',  cost: { sol: 60,  wood: 5,  stone: 4 },  signX: 15, signY: 7 },
-  exp4: { x: 5,  y: 7,  w: 5, h: 6, name: 'Exp 4: Valle Fértil',       unlocks: 'Molino Viento',   cost: { sol: 80,  wood: 6,  stone: 5 },  signX: 10, signY: 9 },
-  exp5: { x: 5,  y: 3,  w: 5, h: 4, name: 'Exp 5: Pradera del Horno',  unlocks: 'Panadería',       cost: { sol: 100, wood: 8,  stone: 6 },  signX: 10, signY: 7 },
-  exp6: { x: 5,  y: 13, w: 5, h: 4, name: 'Exp 6: Jardín Botánico',    unlocks: 'Invernadero',     cost: { sol: 130, wood: 10, stone: 8 },  signX: 10, signY: 12 },
-  exp7: { x: 10, y: 13, w: 6, h: 4, name: 'Exp 7: Risco de Forja',     unlocks: 'Herrería',        cost: { sol: 160, wood: 12, stone: 12 }, signX: 12, signY: 12 },
-  exp8: { x: 16, y: 13, w: 5, h: 4, name: 'Exp 8: Bahía Mercante',     unlocks: 'Puerto Mercante', cost: { sol: 220, wood: 15, stone: 15 }, signX: 15, signY: 12 }
+  exp1: { x: 10, y: 3,  w: 6, h: 4, name: 'Exp 1: Claro del Bosque',   unlocks: 'Aserradero',      reqLvl: 1, cost: { sol: 60, wood: 10, stone: 0 }, signX: 12, signY: 6 },
+  exp2: { x: 16, y: 7,  w: 5, h: 6, name: 'Exp 2: Cantera de Hierro',  unlocks: 'Puesto Mercado + Hierro T2', reqLvl: 2, cost: { sol: 120, wood: 15, stone: 10 }, signX: 15, signY: 9 },
+  exp3: { x: 16, y: 3,  w: 5, h: 4, name: 'Exp 3: Colina de Cuarzo',   unlocks: 'Mina de Cuarzo',  reqLvl: 3, cost: { sol: 220, plank: 5, stone: 15 }, signX: 15, signY: 7 },
+  exp4: { x: 5,  y: 7,  w: 5, h: 6, name: 'Exp 4: Valle Fértil',       unlocks: 'Molino Viento',   reqLvl: 4, cost: { sol: 350, plank: 8, stone: 20 }, signX: 10, signY: 9 },
+  exp5: { x: 5,  y: 3,  w: 5, h: 4, name: 'Exp 5: Pradera del Horno',  unlocks: 'Panadería',       reqLvl: 5, cost: { sol: 550, plank: 12, crate: 5 }, signX: 10, signY: 7 },
+  exp6: { x: 5,  y: 13, w: 5, h: 4, name: 'Exp 6: Jardín Botánico',    unlocks: 'Invernadero',     reqLvl: 6, cost: { sol: 800, plank: 15, crate: 8 }, signX: 10, signY: 12 },
+  exp7: { x: 10, y: 13, w: 6, h: 4, name: 'Exp 7: Risco de Forja',     unlocks: 'Herrería',        reqLvl: 7, cost: { sol: 1150, plank: 20, crate: 12 }, signX: 12, signY: 12 },
+  exp8: { x: 16, y: 13, w: 5, h: 4, name: 'Exp 8: Bahía Mercante',     unlocks: 'Puerto Mercante', reqLvl: 8, cost: { sol: 1600, plank: 25, crate: 15, iron_ingot: 2 }, signX: 15, signY: 12 }
 };
 
 const ISLAND_LEVELS = [
@@ -393,13 +394,13 @@ const ISLAND_LEVELS = [
   { name: 'Santuario Solar', grass: '#fde047', sand: '#fef9c3' }
 ];
 const CROPS_CATALOG = [
-  { id: 'wheat', name: 'Trigo', seedIcon: '🌱', icon: '🌾', growMs: 6000, sellSol: 18, xp: 12, seedPrice: 5, isRare: false },
-  { id: 'corn', name: 'Maíz', seedIcon: '🌽', icon: '🌽', growMs: 7500, sellSol: 24, xp: 16, seedPrice: 8, isRare: false },
-  { id: 'potato', name: 'Papa', seedIcon: '🥔', icon: '🥔', growMs: 8500, sellSol: 30, xp: 20, seedPrice: 10, isRare: false },
-  { id: 'tomato', name: 'Tomate', seedIcon: '🍅', icon: '🍅', growMs: 9500, sellSol: 36, xp: 24, seedPrice: 12, isRare: false },
-  { id: 'strawberry', name: 'Fresa Rara', seedIcon: '🍓', icon: '🍓', growMs: 11000, sellSol: 55, xp: 32, seedPrice: 25, isRare: true },
-  { id: 'grape', name: 'Uva Morada', seedIcon: '🍇', icon: '🍇', growMs: 13000, sellSol: 70, xp: 40, seedPrice: 35, isRare: true },
-  { id: 'blueberry', name: 'Mora Azul', seedIcon: '🫐', icon: '🫐', growMs: 12000, sellSol: 65, xp: 36, seedPrice: 30, isRare: true }
+  { id: 'wheat', name: 'Trigo', seedIcon: '🌱', icon: '🌾', growMs: 2 * 60 * 1000, reqPlotTier: 1, sellSol: 18, xp: 12, seedPrice: 5, isRare: false },
+  { id: 'corn', name: 'Maíz', seedIcon: '🌽', icon: '🌽', growMs: 5 * 60 * 1000, reqPlotTier: 1, sellSol: 24, xp: 16, seedPrice: 8, isRare: false },
+  { id: 'potato', name: 'Papa', seedIcon: '🥔', icon: '🥔', growMs: 12 * 60 * 1000, reqPlotTier: 2, sellSol: 30, xp: 20, seedPrice: 10, isRare: false },
+  { id: 'tomato', name: 'Tomate', seedIcon: '🍅', icon: '🍅', growMs: 20 * 60 * 1000, reqPlotTier: 2, sellSol: 36, xp: 24, seedPrice: 12, isRare: false },
+  { id: 'strawberry', name: 'Baya Carmesí', seedIcon: '🍓', icon: '🍓', growMs: 45 * 60 * 1000, reqPlotTier: 3, sellSol: 55, xp: 32, seedPrice: 25, isRare: true },
+  { id: 'blueberry', name: 'Morazul', seedIcon: '🫐', icon: '🫐', growMs: 90 * 60 * 1000, reqPlotTier: 3, sellSol: 65, xp: 36, seedPrice: 30, isRare: true },
+  { id: 'grape', name: 'Uva Real', seedIcon: '🍇', icon: '🍇', growMs: 180 * 60 * 1000, reqPlotTier: 4, sellSol: 70, xp: 40, seedPrice: 35, isRare: true }
 ];
 const TOOL_DEFINITIONS = {
   axe_t1: { id: 'axe_t1', kind: 'axe', tier: 1, icon: '🪓', name: 'Hacha I', maxUses: 15 },
@@ -504,6 +505,9 @@ if (!state.activeBuff || !['speed', 'xp'].includes(state.activeBuff.type) ||
     !Number.isFinite(state.activeBuff.expiresAt)) state.activeBuff = null;
 state.objects.forEach(obj => {
   if (obj.type === 'plot' && ['planted', 'ready'].includes(obj.state) && !obj.cropId) obj.cropId = 'wheat';
+  if (obj.type === 'beehive' && !Number.isFinite(obj.honeyReadyAt)) {
+    obj.honeyReadyAt = Date.now() + getBeeCycleMs(obj);
+  }
 });
 for (const [key, fallback] of Object.entries(TIER_RESOURCE_DEFAULTS)) {
   if (!Number.isFinite(state[key])) state[key] = fallback;
@@ -1172,8 +1176,9 @@ function buyDefense(id) {
 }
 
 function evolveIsland() {
-  if (state.sol < 300) return showToast("❌ Necesitas 300 SOL para evolucionar");
-  state.sol -= 300;
+  if (state.level < 8) return showToast("🔒 Necesitas Nivel 8 para evolucionar tu isla");
+  if (state.sol < 1000) return showToast("❌ Necesitas 1,000 SOL para evolucionar");
+  state.sol -= 1000;
   state.islandLevel++;
 
   if (state.islandLevel === 1) {
@@ -1277,12 +1282,19 @@ function canPlaceAt(tx, ty, w = 1, h = 1, ignoreObjId = null) {
 
 function isTileFree(tx, ty) { return canPlaceAt(tx, ty, 1, 1, null); }
 
-function getBeeCycleMs(hive) {
-  const nearbyPlantedPlot = state.objects.some(obj =>
+function getGameDuration(realDurationMs) {
+  return realDurationMs * (DEV_FAST_MODE ? 1 / 30 : 1);
+}
+
+function hasNearbyPlantedPlot(hive) {
+  return state.objects.some(obj =>
     obj.type === 'plot' && obj.state === 'planted' &&
     Math.hypot(obj.tx - hive.tx, obj.ty - hive.ty) < 3
   );
-  return nearbyPlantedPlot ? 10500 : 15000;
+}
+
+function getBeeCycleMs(hive) {
+  return getGameDuration(45 * 60 * 1000) * (hasNearbyPlantedPlot(hive) ? 0.7 : 1);
 }
 
 function interactWithAnimalAt(tx, ty) {
@@ -1307,8 +1319,10 @@ function interactWithAnimalAt(tx, ty) {
     }
     state.crops.wheat -= wheatCost;
     animal.fed = true;
-    animal.readyAt = Date.now() + 10000;
-    showToast(`🌾 Alimentaste a tu ${animal.type === 'chicken' ? 'gallina' : 'vaca'}; estará lista en 10 segundos`);
+    const realFeedCycle = animal.type === 'cow' ? 30 * 60 * 1000 : 15 * 60 * 1000;
+    animal.readyAt = Date.now() + getGameDuration(realFeedCycle);
+    const cycleSeconds = Math.round(getGameDuration(realFeedCycle) / 1000);
+    showToast(`🌾 Alimentaste a tu ${animal.type === 'chicken' ? 'gallina' : 'vaca'}; estará lista en ${cycleSeconds} segundos`);
   } else if (Date.now() < animal.readyAt) {
     showToast(`⏳ Tu ${animal.type === 'chicken' ? 'gallina' : 'vaca'} todavía está digiriendo`);
   } else if (animal.type === 'chicken') {
@@ -1487,16 +1501,25 @@ function interactAt(tx, ty) {
     if (clickedSign || clickedArea) {
       if (!isTileInRange(sec.signX, sec.signY)) return showToast("👣 Acércate al cartel de VENTA");
       const c = sec.cost;
-      if (state.sol >= c.sol && state.wood >= c.wood && state.stone >= c.stone) {
-        state.sol -= c.sol; state.wood -= c.wood; state.stone -= c.stone;
-        state.unlockedSectors[nextKey] = true;
-        addXp(40);
-        showToast(`🎉 ¡Desbloqueaste ${sec.name} y ${sec.unlocks}! (+40 XP)`);
-        advanceTutorial(12);
-        updateHUD();
-        saveGame();
+      if (state.level < sec.reqLvl) {
+        showToast(`🔒 ${sec.name} requiere Nivel ${sec.reqLvl}`);
       } else {
-        showToast(`🔒 ${sec.name} (${sec.unlocks}): Pide ${c.sol} SOL, ${c.wood} 🪵, ${c.stone} 🪨`);
+        const costs = Object.entries(c).filter(([, amount]) => Number(amount) > 0);
+        const missing = costs.filter(([key, amount]) => getItemCount(key) < Number(amount));
+        if (missing.length) {
+          const costText = costs.map(([key, amount]) =>
+            key === 'sol' ? `${amount} SOL` : `${RESOURCE_LABELS[key] || key} ×${amount}`
+          ).join(', ');
+          showToast(`🔒 ${sec.name}: necesitas ${costText}`);
+        } else {
+          costs.forEach(([key, amount]) => consumeItem(key, Number(amount)));
+          state.unlockedSectors[nextKey] = true;
+          addXp(40);
+          showToast(`🎉 ¡Desbloqueaste ${sec.name} y ${sec.unlocks}! (+40 XP)`);
+          advanceTutorial(12);
+          updateHUD();
+          saveGame();
+        }
       }
       return;
     }
@@ -1514,7 +1537,8 @@ function interactAt(tx, ty) {
     obj.hp = Math.max(0, obj.hp - equippedToolDefinition.tier);
     const toolBroke = consumeToolUse(equippedTool.uid);
     if (obj.hp === 0) {
-      obj.regenAt = Date.now() + 18000;
+      const treeRegenMinutes = { 1: 10, 2: 30, 3: 90, 4: 240 };
+      obj.regenAt = Date.now() + getGameDuration((treeRegenMinutes[obj.tier] || 10) * 60 * 1000);
       const dropByTier = {
         1: { key: 'wood', amount: 3, label: 'Madera Común' },
         2: { key: 'oak', amount: 2, label: 'Madera de Roble' },
@@ -1539,7 +1563,8 @@ function interactAt(tx, ty) {
     obj.hp = Math.max(0, obj.hp - equippedToolDefinition.tier);
     const toolBroke = consumeToolUse(equippedTool.uid);
     if (obj.hp === 0) {
-      obj.regenAt = Date.now() + 22000;
+      const rockRegenMinutes = { 1: 15, 2: 45, 3: 120, 4: 360 };
+      obj.regenAt = Date.now() + getGameDuration((rockRegenMinutes[obj.tier] || 15) * 60 * 1000);
       const dropByTier = {
         1: { key: 'stone', amount: 3, label: 'Piedra Común' },
         2: { key: 'iron', amount: 2, label: 'Hierro Bruto' },
@@ -1583,6 +1608,9 @@ function interactAt(tx, ty) {
       if (!activeItem || activeItem.type !== 'seed') return showToast("🌱 Equipa una semilla en el hotbar");
       const crop = CROPS_CATALOG.find(item => item.id === activeItem.cropId);
       if (!crop || (state.cropSeeds[crop.id] || 0) <= 0) return showToast("❌ No tienes esa semilla");
+      if ((obj.tier || 1) < crop.reqPlotTier) {
+        return showToast(`🌱 Necesitas una Parcela Tier ${crop.reqPlotTier} para sembrar ${crop.name}`);
+      }
       state.cropSeeds[crop.id]--;
       obj.state = 'planted';
       obj.cropId = crop.id;
@@ -1647,7 +1675,7 @@ function interactAt(tx, ty) {
       state.sol += 25;
       obj.honeyReadyAt = Date.now() + getBeeCycleMs(obj);
       addXp(20);
-      showToast(`🍯 ¡Miel pura recolectada! +1 Miel y +25 SOL${getBeeCycleMs(obj) < 15000 ? ' (30% más rápido por una parcela cercana)' : ''}`);
+      showToast(`🍯 ¡Miel pura recolectada! +1 Miel y +25 SOL${hasNearbyPlantedPlot(obj) ? ' (30% más rápido por una parcela cercana)' : ''}`);
     } else {
       showToast("🐝 Las abejas están produciendo miel...");
     }
@@ -1803,13 +1831,13 @@ function update(dt) {
     if (obj.type === 'plot' && obj.state === 'planted' && obj.watered) {
       const crop = CROPS_CATALOG.find(item => item.id === obj.cropId) || CROPS_CATALOG[0];
       const plotTier = Math.max(1, obj.tier || 1);
-      const tierGrowthMultiplier = plotTier === 2 ? 0.65 : plotTier > 2 ? 1 / plotTier : 1;
-      const growMs = crop.growMs * tierGrowthMultiplier;
+      const tierGrowthMultiplier = ({ 1: 1, 2: 0.8, 3: 0.65, 4: 0.5 })[plotTier] || 1;
+      const growMs = getGameDuration(crop.growMs) * tierGrowthMultiplier;
       if (now - obj.plantedAt >= growMs) obj.state = 'ready';
     }
     if (obj.type === 'building') {
       const mult = getBuildingBonus(obj);
-      const elapsedHours = ((now - obj.lastTick) / 3600000) * 60;
+      const elapsedHours = ((now - obj.lastTick) / 3600000) * (DEV_FAST_MODE ? 60 : 1);
       obj.lastTick = now;
       obj.storedSol = Math.min(obj.solPerHour * 8, obj.storedSol + obj.solPerHour * elapsedHours * mult);
     }
@@ -2037,7 +2065,7 @@ function draw() {
       ctx.fillStyle = obj.watered ? '#5c3a21' : '#855834';
       ctx.beginPath(); ctx.roundRect(ox + 4, oy + 4, TILE - 8, TILE - 8, 6); ctx.fill();
       if (obj.tier > 1) {
-        ctx.strokeStyle = ({ 2: '#facc15', 3: '#ef4444', 4: '#e879f9' })[obj.tier] || '#facc15';
+        ctx.strokeStyle = ({ 2: '#facc15', 3: '#38bdf8', 4: '#c084fc' })[obj.tier] || '#facc15';
         ctx.lineWidth = 2;
         ctx.strokeRect(ox + 4, oy + 4, TILE - 8, TILE - 8);
       }

@@ -77,7 +77,8 @@ function isSunVilleWalkable(px, py) {
 }
 
 function updateSunVille(dt) {
-  const speed = 185 * dt;
+  const speedBonus = state.activeBuff?.type === 'speed' && state.activeBuff.expiresAt > Date.now() ? 1.35 : 1;
+  const speed = 185 * speedBonus * dt;
   let dx = 0, dy = 0;
 
   if (keys['w'] || keys['arrowup'])    { dy -= 1; svPlayer.dir = 'up'; }
@@ -206,6 +207,7 @@ function openNpcModal(buildingId) {
           <b>${crop.seedIcon} Pack de 3 semillas: ${crop.name}</b>
           <span style="font-size:12px; color:#86efac;">Costo: ${seedPackCost} SOL</span>
           <button class="btn btn-build" ${state.sol < seedPackCost ? 'disabled' : ''} onclick="svBuyCropSeeds('${crop.id}')">Comprar semillas</button>
+          <span style="font-size:11px; color:#cbd5e1;">Req: Parcela T${crop.reqPlotTier}</span>
           <span style="font-size:12px; color:#fde047;">${crop.icon} Cosecha: ${cropCount} · Venta: ${crop.sellSol} SOL c/u</span>
           <button class="btn btn-design" ${cropCount <= 0 ? 'disabled' : ''} onclick="svSellCrop('${crop.id}')">Vender cosecha</button>
         </div>

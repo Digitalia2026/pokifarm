@@ -64,9 +64,9 @@ const RECIPES_CATALOG = [
   { id: 'energy_pie', station: 'kitchen', name: 'Tarta Campesina', icon: '🥧', isFood: true, energy: 85, xp: 40, timeSec: 11, req: { wheat: 5, honey: 1 } },
 
   // Barra de Coctelería (bar)
-  { id: 'strawberry_shake', station: 'bar', name: 'Batido de Fresa', icon: '🥤', isFood: true, energy: 60, xp: 35, buff: 'speed', timeSec: 10, req: { strawberry: 2, milk: 1 } },
-  { id: 'sunville_wine', station: 'bar', name: 'Vino de Sun Ville', icon: '🍷', isFood: true, energy: 80, xp: 65, timeSec: 14, req: { grape: 3, honey: 1 } },
-  { id: 'blueberry_elixir', station: 'bar', name: 'Elixir de Mora', icon: '🧪', isFood: true, energy: 50, xp: 45, buff: 'xp', timeSec: 11, req: { blueberry: 2, honey: 1 } },
+  { id: 'strawberry_shake', station: 'bar', name: 'Batido Carmesí', icon: '🥤', isFood: true, energy: 60, xp: 35, buff: 'speed', timeSec: 10, req: { strawberry: 2, milk: 1 } },
+  { id: 'sunville_wine', station: 'bar', name: 'Vino Real', icon: '🍷', isFood: true, energy: 80, xp: 65, timeSec: 14, req: { grape: 3, honey: 1 } },
+  { id: 'blueberry_elixir', station: 'bar', name: 'Elixir Morazul', icon: '🧪', isFood: true, energy: 50, xp: 45, buff: 'xp', timeSec: 11, req: { blueberry: 2, honey: 1 } },
 
   // Horno Panadería (bakery)
   { id: 'baguette', station: 'bakery', name: 'Baguette Real', icon: '🥖', isFood: true, energy: 70, xp: 35, timeSec: 10, req: { wheat: 5, wood: 1 } },
@@ -95,12 +95,12 @@ const DELIVERY_TEMPLATES = [
   { npc: 'Beto', avatar: '🧔🏻', title: 'Cosecha de Tomate', req: { tomato: 5 }, reward: { sol: 135, xp: 55, poki: 0 } },
   { npc: 'Capitán Sol', avatar: '🧑🏻‍✈️', title: 'Estofado para la Tripulación', req: { chicken_stew: 1 }, reward: { sol: 180, xp: 70, poki: 2 } },
   { npc: 'Chef Marina', avatar: '👩🏻‍🍳', title: 'Pizza del Festival', req: { farm_pizza: 1, tomato: 2 }, reward: { sol: 165, xp: 65, poki: 0 } },
-  { npc: 'Banquero Sol', avatar: '🏦', title: 'Reserva de Vino de Sun Ville', req: { sunville_wine: 1 }, reward: { sol: 250, xp: 100, poki: 3 } }
+  { npc: 'Banquero Sol', avatar: '🏦', title: 'Reserva de Vino Real', req: { sunville_wine: 1 }, reward: { sol: 250, xp: 100, poki: 3 } }
 ];
 
 const RESOURCE_LABELS = {
   wheat: '🌾 Trigo', corn: '🌽 Maíz', potato: '🥔 Papa', tomato: '🍅 Tomate',
-  strawberry: '🍓 Fresa', grape: '🍇 Uva Morada', blueberry: '🫐 Mora Azul',
+  strawberry: '🍓 Baya Carmesí', grape: '🍇 Uva Real', blueberry: '🫐 Morazul',
   wood: '🪵 Madera', oak: '🌳 Roble', mahogany: '🪵 Caoba', sacredWood: '✨ Madera Sagrada',
   stone: '🪨 Piedra', iron: '⛓️ Hierro', goldOre: '🥇 Oro Bruto', sunGem: '💎 Gema Solar', honey: '🍯 Miel',
   egg: '🥚 Huevo', chickenMeat: '🍗 Carne de Pollo', milk: '🥛 Leche', poop: '💩 Popó',
@@ -113,8 +113,8 @@ const RESOURCE_LABELS = {
   wood_chest: '🧰 Cofre de Madera', fertilizer: '💩✨ Fertilizante Orgánico',
   omelette: '🍳 Tortilla Campesina', roast_chicken: '🍗 Pollo Asado Real',
   corn_bread: '🌽🍞 Pan de Maíz', chicken_stew: '🍲🍗 Estofado de Pollo y Papa',
-  farm_pizza: '🍕 Pizza Campesina', strawberry_shake: '🥤 Batido de Fresa',
-  sunville_wine: '🍷 Vino de Sun Ville', blueberry_elixir: '🧪 Elixir de Mora',
+  farm_pizza: '🍕 Pizza Campesina', strawberry_shake: '🥤 Batido Carmesí',
+  sunville_wine: '🍷 Vino Real', blueberry_elixir: '🧪 Elixir Morazul',
   honey_stew: '🍲 Estofado Solar', energy_pie: '🥧 Tarta Campesina', baguette: '🥖 Baguette Real',
   honey_cake: '🎂 Pastel de Miel', iron_ingot: '🧱 Lingote Hierro', gold_ingot: '🪙 Lingote de Oro',
   golden_pick: '⛏️ Pico Reforzado'
