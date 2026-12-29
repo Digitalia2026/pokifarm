@@ -10,6 +10,13 @@ const SUNVILLE_BUILDINGS = [
   { id: 'tavern',  name: 'Taberna del Sol',   icon: '🍺', x: 18, y: 12, w: 4, h: 3, doorX: 19, doorY: 15, color: '#9a3412', npc: 'Beto',        role: 'Tabernero' },
   { id: 'guild',   name: 'Gremio y Pase',     icon: '👑', x: 11, y: 12, w: 4, h: 3, doorX: 12, doorY: 15, color: '#1d4ed8', npc: 'Alcalde Mateo',role: 'Líder' }
 ];
+const CROP_SKILL_REQUIREMENTS = {
+  potato: 5,
+  tomato: 5,
+  strawberry: 15,
+  blueberry: 25,
+  grape: 40
+};
 
 const PETS_CATALOG = [
   { id: 'dog',  name: 'Perrito Granjero', icon: '🐕', bonus: '+10% SOL en cosechas', costSol: 150, costPoki: 0 },
@@ -202,12 +209,15 @@ function openNpcModal(buildingId) {
     const cropShopCard = crop => {
       const seedPackCost = crop.seedPrice * 3;
       const cropCount = state.crops[crop.id] || 0;
+      const requiredLevel = CROP_SKILL_REQUIREMENTS[crop.id] || 0;
+      const farmingLevel = state.skills?.farming?.lvl || 1;
+      const skillLocked = farmingLevel < requiredLevel;
       return `
         <div class="card-item">
           <b>${crop.seedIcon} Pack de 3 semillas: ${crop.name}</b>
           <span style="font-size:12px; color:#86efac;">Costo: ${seedPackCost} SOL</span>
-          <button class="btn btn-build" ${state.sol < seedPackCost ? 'disabled' : ''} onclick="svBuyCropSeeds('${crop.id}')">Comprar semillas</button>
-          <span style="font-size:11px; color:#cbd5e1;">Req: Parcela T${crop.reqPlotTier}</span>
+          <button class="btn btn-build" ${state.sol < seedPackCost || skillLocked ? 'disabled' : ''} onclick="svBuyCropSeeds('${crop.id}')">Comprar semillas</button>
+          <span style="font-size:11px; color:${skillLocked ? '#fca5a5' : '#cbd5e1'};">${requiredLevel ? `Req: Cultivo Nv. ${requiredLevel}` : `Req: Parcela T${crop.reqPlotTier}`}</span>
           <span style="font-size:12px; color:#fde047;">${crop.icon} Cosecha: ${cropCount} · Venta: ${crop.sellSol} SOL c/u</span>
           <button class="btn btn-design" ${cropCount <= 0 ? 'disabled' : ''} onclick="svSellCrop('${crop.id}')">Vender cosecha</button>
         </div>
@@ -391,6 +401,10 @@ function closeNpcModal() { document.getElementById('npc-modal').style.display = 
 function svBuyCropSeeds(cropId) {
   const crop = CROPS_CATALOG.find(item => item.id === cropId);
   if (!crop) return;
+  const requiredLevel = CROP_SKILL_REQUIREMENTS[crop.id] || 0;
+  if ((state.skills?.farming?.lvl || 1) < requiredLevel) {
+    return showToast(`🔒 Necesitas Cultivo Nivel ${requiredLevel} para comprar semillas de ${crop.name}`);
+  }
   const packCost = crop.seedPrice * 3;
   if (state.sol < packCost) return showToast(`❌ Necesitas ${packCost} SOL`);
   state.sol -= packCost;
@@ -448,7 +462,7 @@ function svSellCrop(cropId) {
   const count = state.crops[crop.id] || 0;
   if (count <= 0) return showToast(`❌ No tienes ${crop.name} para vender`);
   const gain = count * crop.sellSol;
-  state.sol += gain;
+  addSol(gain);
   state.crops[crop.id] = 0;
   if (crop.id === 'wheat') addXp(10);
   updateHUD(); saveGame(); openNpcModal('store');
@@ -460,7 +474,7 @@ function svSellWheat() {
 function svSellHoney() {
   if (state.honey <= 0) return showToast("❌ No tienes miel para vender");
   const gain = state.honey * 45;
-  state.sol += gain; state.honey = 0; addXp(15);
+  addSol(gain); state.honey = 0; addXp(15);
   updateHUD(); saveGame(); openNpcModal('store');
   showToast(`☀️ ¡Vendiste tu miel por +${gain} SOL!`);
 }
@@ -526,7 +540,7 @@ function svClaimPass(lvl, isVip) {
   const tier = SEASON_PASS_TIERS.find(t => t.lvl === lvl);
   if (!tier) return;
   const r = isVip ? tier.rewardVip : tier.rewardFree;
-  if (r.sol) state.sol += r.sol;
+  if (r.sol) addSol(r.sol);
   if (r.poki) state.poki += r.poki;
   if (r.seeds) state.cropSeeds.wheat += r.seeds;
   if (r.wood) state.wood += r.wood;

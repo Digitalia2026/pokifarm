@@ -39,34 +39,34 @@ const RECIPES_CATALOG = [
   // Fogata Rústica (firepit)
   { id: 'bread_rustic', station: 'firepit', name: 'Pan Rústico', icon: '🍞', isFood: true, energy: 25, xp: 12, timeSec: 5, req: { wheat: 2 } },
   { id: 'roasted_wheat', station: 'firepit', name: 'Gachas Doradas', icon: '🥣', isFood: true, energy: 40, xp: 18, timeSec: 7, req: { wheat: 3, honey: 1 } },
-  { id: 'omelette', station: 'kitchen', name: 'Tortilla Campesina', icon: '🍳', isFood: true, energy: 75, xp: 35, timeSec: 8, req: { egg: 2, milk: 1 } },
-  { id: 'roast_chicken', station: 'kitchen', name: 'Pollo Asado Real', icon: '🍗', isFood: true, energy: 100, xp: 65, timeSec: 12, req: { chickenMeat: 1, wheat: 2 } },
-  { id: 'corn_bread', station: 'kitchen', name: 'Pan de Maíz', icon: '🌽🍞', isFood: true, energy: 55, xp: 28, timeSec: 9, req: { corn: 2, egg: 1 } },
-  { id: 'chicken_stew', station: 'kitchen', name: 'Estofado de Pollo y Papa', icon: '🍲🍗', isFood: true, energy: 100, xp: 60, timeSec: 14, req: { chickenMeat: 1, potato: 2, tomato: 1 } },
-  { id: 'farm_pizza', station: 'kitchen', name: 'Pizza Campesina', icon: '🍕', isFood: true, energy: 90, xp: 50, timeSec: 13, req: { wheat: 2, tomato: 2, milk: 1 } },
+  { id: 'omelette', station: 'kitchen', name: 'Tortilla Campesina', icon: '🍳', isFood: true, energy: 75, xp: 35, timeSec: 8, reqSkill: { key: 'cooking', lvl: 5 }, req: { egg: 2, milk: 1 } },
+  { id: 'roast_chicken', station: 'kitchen', name: 'Pollo Asado Real', icon: '🍗', isFood: true, energy: 100, xp: 65, timeSec: 12, reqSkill: { key: 'cooking', lvl: 40 }, req: { chickenMeat: 1, wheat: 2 } },
+  { id: 'corn_bread', station: 'kitchen', name: 'Pan de Maíz', icon: '🌽🍞', isFood: true, energy: 55, xp: 28, timeSec: 9, reqSkill: { key: 'cooking', lvl: 5 }, req: { corn: 2, egg: 1 } },
+  { id: 'chicken_stew', station: 'kitchen', name: 'Estofado de Pollo y Papa', icon: '🍲🍗', isFood: true, energy: 100, xp: 60, timeSec: 14, reqSkill: { key: 'cooking', lvl: 25 }, req: { chickenMeat: 1, potato: 2, tomato: 1 } },
+  { id: 'farm_pizza', station: 'kitchen', name: 'Pizza Campesina', icon: '🍕', isFood: true, energy: 90, xp: 50, timeSec: 13, reqSkill: { key: 'cooking', lvl: 15 }, req: { wheat: 2, tomato: 2, milk: 1 } },
 
   // Mesa de Carpintería (workbench)
   { id: 'plank', station: 'workbench', name: 'Tablón Refinado', icon: '🪵', isFood: false, energy: 0, xp: 15, timeSec: 6, req: { wood: 3 } },
   { id: 'oak_beam', station: 'workbench', name: 'Viga de Roble', icon: '🪵', isFood: false, energy: 0, xp: 22, timeSec: 7, req: { oak: 3 } },
   { id: 'mahogany_board', station: 'workbench', name: 'Tabla de Caoba', icon: '🪵', isFood: false, energy: 0, xp: 30, timeSec: 8, req: { mahogany: 3 } },
-  { id: 'axe_t2', station: 'workbench', name: 'Hacha II', icon: '🪓', isFood: false, energy: 0, xp: 40, timeSec: 10, req: { axe_t1: 2, plank: 3, stone: 3 } },
-  { id: 'axe_t3', station: 'workbench', name: 'Hacha III', icon: '🪓', isFood: false, energy: 0, xp: 65, timeSec: 14, req: { axe_t2: 2, oak_beam: 3, iron_ingot: 2 } },
-  { id: 'axe_t4', station: 'workbench', name: 'Hacha IV', icon: '🪓', isFood: false, energy: 0, xp: 90, timeSec: 18, req: { axe_t3: 2, mahogany_board: 3, gold_ingot: 2 } },
-  { id: 'plot_kit_t2', station: 'workbench', name: 'Kit Parcela T2', icon: '📐', isFood: false, energy: 0, xp: 25, timeSec: 8, req: { plank: 2, stone: 2 } },
-  { id: 'plot_kit_t3', station: 'workbench', name: 'Kit Parcela T3', icon: '📐', isFood: false, energy: 0, xp: 45, timeSec: 12, req: { oak_beam: 2, iron_ingot: 2 } },
-  { id: 'plot_kit_t4', station: 'workbench', name: 'Kit Parcela T4', icon: '📐', isFood: false, energy: 0, xp: 65, timeSec: 16, req: { mahogany_board: 2, gold_ingot: 2 } },
+  { id: 'axe_t2', station: 'workbench', name: 'Hacha II', icon: '🪓', isFood: false, energy: 0, xp: 40, timeSec: 10, reqSkill: { key: 'foraging', lvl: 10 }, req: { axe_t1: 2, plank: 3, stone: 3 } },
+  { id: 'axe_t3', station: 'workbench', name: 'Hacha III', icon: '🪓', isFood: false, energy: 0, xp: 65, timeSec: 14, reqSkill: { key: 'foraging', lvl: 25 }, req: { axe_t2: 2, oak_beam: 3, iron_ingot: 2, sap: 1 } },
+  { id: 'axe_t4', station: 'workbench', name: 'Hacha IV', icon: '🪓', isFood: false, energy: 0, xp: 90, timeSec: 18, reqSkill: { key: 'foraging', lvl: 45 }, req: { axe_t3: 2, mahogany_board: 3, gold_ingot: 2, voidtonium: 1 } },
+  { id: 'plot_kit_t2', station: 'workbench', name: 'Kit Parcela T2', icon: '📐', isFood: false, energy: 0, xp: 25, timeSec: 8, reqSkill: { key: 'farming', lvl: 10 }, req: { plank: 2, stone: 2 } },
+  { id: 'plot_kit_t3', station: 'workbench', name: 'Kit Parcela T3', icon: '📐', isFood: false, energy: 0, xp: 45, timeSec: 12, reqSkill: { key: 'farming', lvl: 25 }, req: { oak_beam: 2, iron_ingot: 2 } },
+  { id: 'plot_kit_t4', station: 'workbench', name: 'Kit Parcela T4', icon: '📐', isFood: false, energy: 0, xp: 65, timeSec: 16, reqSkill: { key: 'farming', lvl: 40 }, req: { mahogany_board: 2, gold_ingot: 2 } },
   { id: 'crate', station: 'workbench', name: 'Caja de Envío', icon: '📦', isFood: false, energy: 0, xp: 25, timeSec: 8, req: { wood: 4, stone: 2 } },
   { id: 'wood_chest', station: 'workbench', name: 'Cofre de Madera', icon: '🧰', isFood: false, isPlaceableChest: true, energy: 0, xp: 30, timeSec: 6, req: { wood: 5, stone: 2 } },
-  { id: 'fertilizer', station: 'workbench', name: 'Fertilizante Orgánico', icon: '💩✨', isFood: false, isFertilizer: true, xp: 20, timeSec: 5, req: { poop: 1, wood: 1 } },
+  { id: 'fertilizer', station: 'workbench', name: 'Fertilizante Orgánico', icon: '💩✨', isFood: false, isFertilizer: true, xp: 20, timeSec: 5, reqSkill: { key: 'farming', lvl: 10 }, req: { poop: 1, wood: 1 } },
 
   // Cocina Campestre (kitchen)
   { id: 'honey_stew', station: 'kitchen', name: 'Estofado Solar', icon: '🍲', isFood: true, energy: 65, xp: 30, timeSec: 9, req: { wheat: 4, honey: 1 } },
   { id: 'energy_pie', station: 'kitchen', name: 'Tarta Campesina', icon: '🥧', isFood: true, energy: 85, xp: 40, timeSec: 11, req: { wheat: 5, honey: 1 } },
 
   // Barra de Coctelería (bar)
-  { id: 'strawberry_shake', station: 'bar', name: 'Batido Carmesí', icon: '🥤', isFood: true, energy: 60, xp: 35, buff: 'speed', timeSec: 10, req: { strawberry: 2, milk: 1 } },
-  { id: 'sunville_wine', station: 'bar', name: 'Vino Real', icon: '🍷', isFood: true, energy: 80, xp: 65, timeSec: 14, req: { grape: 3, honey: 1 } },
-  { id: 'blueberry_elixir', station: 'bar', name: 'Elixir Morazul', icon: '🧪', isFood: true, energy: 50, xp: 45, buff: 'xp', timeSec: 11, req: { blueberry: 2, honey: 1 } },
+  { id: 'strawberry_shake', station: 'bar', name: 'Batido Carmesí', icon: '🥤', isFood: true, energy: 60, xp: 35, buff: 'speed', timeSec: 10, reqSkill: { key: 'cooking', lvl: 15 }, req: { strawberry: 2, milk: 1 } },
+  { id: 'sunville_wine', station: 'bar', name: 'Vino Real', icon: '🍷', isFood: true, energy: 80, xp: 65, reqSkill: { key: 'cooking', lvl: 40 }, timeSec: 14, req: { grape: 3, honey: 1 } },
+  { id: 'blueberry_elixir', station: 'bar', name: 'Elixir Morazul', icon: '🧪', isFood: true, energy: 50, xp: 45, buff: 'xp', timeSec: 11, reqSkill: { key: 'cooking', lvl: 25 }, req: { blueberry: 2, honey: 1, sap: 1 } },
 
   // Horno Panadería (bakery)
   { id: 'baguette', station: 'bakery', name: 'Baguette Real', icon: '🥖', isFood: true, energy: 70, xp: 35, timeSec: 10, req: { wheat: 5, wood: 1 } },
@@ -75,12 +75,12 @@ const RECIPES_CATALOG = [
   // Yunque Herrería (smithy)
   { id: 'iron_ingot', station: 'smithy', name: 'Lingote de Hierro', icon: '🧱', isFood: false, energy: 0, xp: 35, timeSec: 10, req: { iron: 2, wood: 2 } },
   { id: 'gold_ingot', station: 'smithy', name: 'Lingote de Oro', icon: '🪙', isFood: false, energy: 0, xp: 55, timeSec: 12, req: { goldOre: 2, oak: 2 } },
-  { id: 'pick_t2', station: 'smithy', name: 'Pico II', icon: '⛏️', isFood: false, energy: 0, xp: 45, timeSec: 11, req: { pick_t1: 2, plank: 3, stone: 4 } },
-  { id: 'pick_t3', station: 'smithy', name: 'Pico III', icon: '⛏️', isFood: false, energy: 0, xp: 70, timeSec: 15, req: { pick_t2: 2, oak_beam: 3, iron_ingot: 3 } },
-  { id: 'pick_t4', station: 'smithy', name: 'Pico IV', icon: '⛏️', isFood: false, energy: 0, xp: 95, timeSec: 19, req: { pick_t3: 2, mahogany_board: 3, gold_ingot: 3 } },
-  { id: 'water_t2', station: 'smithy', name: 'Regadera II', icon: '💧', isFood: false, energy: 0, xp: 40, timeSec: 10, req: { water_t1: 2, plank: 3, stone: 2 } },
-  { id: 'water_t3', station: 'smithy', name: 'Regadera III', icon: '💧', isFood: false, energy: 0, xp: 65, timeSec: 14, req: { water_t2: 2, iron_ingot: 2 } },
-  { id: 'water_t4', station: 'smithy', name: 'Regadera IV', icon: '💧', isFood: false, energy: 0, xp: 90, timeSec: 18, req: { water_t3: 2, gold_ingot: 2 } },
+  { id: 'pick_t2', station: 'smithy', name: 'Pico II', icon: '⛏️', isFood: false, energy: 0, xp: 45, timeSec: 11, reqSkill: { key: 'foraging', lvl: 10 }, req: { pick_t1: 2, plank: 3, stone: 4 } },
+  { id: 'pick_t3', station: 'smithy', name: 'Pico III', icon: '⛏️', isFood: false, energy: 0, xp: 70, timeSec: 15, reqSkill: { key: 'foraging', lvl: 25 }, req: { pick_t2: 2, oak_beam: 3, iron_ingot: 3, sap: 1 } },
+  { id: 'pick_t4', station: 'smithy', name: 'Pico IV', icon: '⛏️', isFood: false, energy: 0, xp: 95, timeSec: 19, reqSkill: { key: 'foraging', lvl: 45 }, req: { pick_t3: 2, mahogany_board: 3, gold_ingot: 3, voidtonium: 1 } },
+  { id: 'water_t2', station: 'smithy', name: 'Regadera II', icon: '💧', isFood: false, energy: 0, xp: 40, timeSec: 10, reqSkill: { key: 'foraging', lvl: 10 }, req: { water_t1: 2, plank: 3, stone: 2 } },
+  { id: 'water_t3', station: 'smithy', name: 'Regadera III', icon: '💧', isFood: false, energy: 0, xp: 65, timeSec: 14, reqSkill: { key: 'foraging', lvl: 25 }, req: { water_t2: 2, iron_ingot: 2, sap: 1 } },
+  { id: 'water_t4', station: 'smithy', name: 'Regadera IV', icon: '💧', isFood: false, energy: 0, xp: 90, timeSec: 18, reqSkill: { key: 'foraging', lvl: 45 }, req: { water_t3: 2, gold_ingot: 2, voidtonium: 1 } },
   { id: 'golden_pick', station: 'smithy', name: 'Pico Reforzado', icon: '⛏️', isFood: false, energy: 0, xp: 55, timeSec: 12, req: { iron: 3, stone: 3 } }
 ];
 
@@ -95,14 +95,16 @@ const DELIVERY_TEMPLATES = [
   { npc: 'Beto', avatar: '🧔🏻', title: 'Cosecha de Tomate', req: { tomato: 5 }, reward: { sol: 135, xp: 55, poki: 0 } },
   { npc: 'Capitán Sol', avatar: '🧑🏻‍✈️', title: 'Estofado para la Tripulación', req: { chicken_stew: 1 }, reward: { sol: 180, xp: 70, poki: 2 } },
   { npc: 'Chef Marina', avatar: '👩🏻‍🍳', title: 'Pizza del Festival', req: { farm_pizza: 1, tomato: 2 }, reward: { sol: 165, xp: 65, poki: 0 } },
-  { npc: 'Banquero Sol', avatar: '🏦', title: 'Reserva de Vino Real', req: { sunville_wine: 1 }, reward: { sol: 250, xp: 100, poki: 3 } }
+  { npc: 'Banquero Sol', avatar: '🏦', title: 'Reserva de Vino Real', req: { sunville_wine: 1, voidtonium: 1 }, reward: { sol: 250, xp: 100, poki: 3 } },
+  { npc: 'Oráculo Solar', avatar: '🔮', title: 'Contrato de la Grieta', req: { voidtonium: 2, gold_ingot: 1 }, reward: { sol: 300, xp: 120, poki: 3 } }
 ];
 
 const RESOURCE_LABELS = {
   wheat: '🌾 Trigo', corn: '🌽 Maíz', potato: '🥔 Papa', tomato: '🍅 Tomate',
   strawberry: '🍓 Baya Carmesí', grape: '🍇 Uva Real', blueberry: '🫐 Morazul',
   wood: '🪵 Madera', oak: '🌳 Roble', mahogany: '🪵 Caoba', sacredWood: '✨ Madera Sagrada',
-  stone: '🪨 Piedra', iron: '⛓️ Hierro', goldOre: '🥇 Oro Bruto', sunGem: '💎 Gema Solar', honey: '🍯 Miel',
+  stone: '🪨 Piedra', iron: '⛓️ Hierro', goldOre: '🥇 Oro Bruto', sunGem: '💎 Gema Solar',
+  sap: '🧪 Savia Dorada', voidtonium: '🔮 Voidtonium', honey: '🍯 Miel',
   egg: '🥚 Huevo', chickenMeat: '🍗 Carne de Pollo', milk: '🥛 Leche', poop: '💩 Popó',
   bread_rustic: '🍞 Pan Rústico', roasted_wheat: '🥣 Gachas', plank: '🪵 Tablón', crate: '📦 Caja Envío',
   oak_beam: '🪵 Viga de Roble', mahogany_board: '🪵 Tabla de Caoba',
@@ -123,7 +125,9 @@ const RESOURCE_LABELS = {
 const CRAFT_STATE_RESOURCE_KEYS = {
   plot_kit_t2: 'plotKitsT2',
   plot_kit_t3: 'plotKitsT3',
-  plot_kit_t4: 'plotKitsT4'
+  plot_kit_t4: 'plotKitsT4',
+  sap: 'sap',
+  voidtonium: 'voidtonium'
 };
 
 let activeStationObj = null;
@@ -144,6 +148,14 @@ function ensureCraftState() {
       JSON.parse(JSON.stringify(DELIVERY_TEMPLATES[3]))
     ];
   }
+  state.deliveries.forEach(delivery => {
+    if (delivery?.reward?.poki >= 3) {
+      delivery.req = delivery.req || {};
+    }
+    if (delivery?.reward?.poki >= 3 && !delivery.req.voidtonium) {
+      delivery.req.voidtonium = 1;
+    }
+  });
 }
 
 function getItemCount(key) {
@@ -263,16 +275,20 @@ function openStationPanel(stationObj) {
   leftCol.innerHTML = '';
   recipes.forEach(r => {
     const owned = getItemCount(r.id);
+    const skillReq = r.reqSkill;
+    const skillLocked = skillReq && (state.skills?.[skillReq.key]?.lvl || 1) < skillReq.lvl;
     const slot = document.createElement('div');
     slot.style.cssText = `
       background:${r.id === selectedRecipeId ? '#92400e' : '#5c3a21'};
       border:3px solid ${r.id === selectedRecipeId ? '#facc15' : '#3b2313'};
       border-radius:10px; padding:10px; text-align:center; cursor:pointer; position:relative;
+      opacity:${skillLocked ? '0.55' : '1'};
     `;
     slot.innerHTML = `
       <div style="font-size:28px;">${r.icon}</div>
       <div style="font-size:11px; font-weight:bold; margin-top:4px;">${r.name}</div>
       <span style="position:absolute; top:3px; right:6px; font-size:11px; font-weight:bold; color:#fde047;">${owned}</span>
+      ${skillLocked ? '<div style="font-size:10px; color:#fca5a5;">🔒 Habilidad requerida</div>' : ''}
     `;
     slot.onclick = () => { selectedRecipeId = r.id; openStationPanel(stationObj); };
     leftCol.appendChild(slot);
@@ -289,6 +305,13 @@ function openStationPanel(stationObj) {
     if (have < qty) canCook = false;
     const color = have >= qty ? '#86efac' : '#fca5a5';
     reqHtml += `<div style="color:${color}; font-size:12px;">${RESOURCE_LABELS[k] || k}: <b>${have}/${qty}</b></div>`;
+  }
+  if (rec.reqSkill) {
+    const skillLevel = state.skills?.[rec.reqSkill.key]?.lvl || 1;
+    const skillName = SKILLS_CATALOG.find(skill => skill.id === rec.reqSkill.key)?.name || rec.reqSkill.key;
+    const skillMet = skillLevel >= rec.reqSkill.lvl;
+    if (!skillMet) canCook = false;
+    reqHtml += `<div style="color:${skillMet ? '#86efac' : '#fca5a5'}; font-size:12px;">📊 ${skillName}: <b>Nv. ${skillLevel}/${rec.reqSkill.lvl}</b></div>`;
   }
 
   const isCooking = stationObj.cooking && Date.now() < stationObj.cooking.readyAt;
@@ -342,6 +365,10 @@ function startCooking(recipeId) {
   if (!activeStationObj || activeStationObj.cooking) return;
   const rec = RECIPES_CATALOG.find(r => r.id === recipeId);
   if (!rec) return;
+  if (rec.reqSkill && (state.skills?.[rec.reqSkill.key]?.lvl || 1) < rec.reqSkill.lvl) {
+    const skillName = SKILLS_CATALOG.find(skill => skill.id === rec.reqSkill.key)?.name || rec.reqSkill.key;
+    return showToast(`🔒 Necesitas ${skillName} Nivel ${rec.reqSkill.lvl} para preparar ${rec.name}`);
+  }
 
   for (const [k, qty] of Object.entries(rec.req)) {
     if (getItemCount(k) < qty) return showToast("❌ Te faltan ingredientes");
@@ -380,6 +407,11 @@ function collectCooked() {
   const recipe = RECIPES_CATALOG.find(item => item.id === c.recipeId);
   if (recipe?.isFertilizer) state.fertilizer += 2 * c.qty;
   else addCraftedItem(c.recipeId, c.qty);
+  if (recipe?.isFood) {
+    addSkillXp('cooking', 20);
+    state.statsCounter.cookedItems++;
+  }
+  if (/^(axe|pick|water)_t[2-4]$/.test(c.recipeId)) state.statsCounter.toolsUpgraded += c.qty;
   addXp(c.xp);
   activeStationObj.cooking = null;
 
@@ -427,7 +459,8 @@ function eatSelectedFoodOnPlayer() {
   }
 
   consumeItem(food.id, 1);
-  state.energy = Math.min(state.maxEnergy, state.energy + food.energy);
+  const energyGain = Math.round(food.energy * (state.skills.cooking.lvl >= 50 ? 1.25 : 1));
+  state.energy = Math.min(state.maxEnergy, state.energy + energyGain);
   if (food.buff === 'speed') state.activeBuff = { type: 'speed', expiresAt: Date.now() + 30000 };
   if (food.buff === 'xp') state.activeBuff = { type: 'xp', expiresAt: Date.now() + 45000 };
 
@@ -439,7 +472,7 @@ function eatSelectedFoodOnPlayer() {
   saveGame();
   const buffMessage = food.buff === 'speed' ? ' · 🚀 +35% velocidad por 30s'
     : food.buff === 'xp' ? ' · ✨ +25% XP por 45s' : '';
-  showToast(`😋 ¡Comiste ${food.icon} ${food.name}! +${food.energy} Energía ⚡${buffMessage}`);
+  showToast(`😋 ¡Comiste ${food.icon} ${food.name}! +${energyGain} Energía ⚡${buffMessage}`);
   advanceTutorial(10);
 }
 
@@ -497,7 +530,7 @@ function completeDelivery(idx) {
     consumeItem(k, qty);
   }
 
-  state.sol += del.reward.sol;
+  addSol(del.reward.sol);
   state.poki += (del.reward.poki || 0);
   addXp(del.reward.xp);
 

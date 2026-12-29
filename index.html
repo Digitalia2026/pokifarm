@@ -202,6 +202,8 @@
     <button class="btn btn-defense hud-icon-btn" onclick="openDefenseModal()" title="Defensas y NFTs">🛡️</button>
     <button class="btn btn-build hud-icon-btn" onclick="openStationsShop()" title="Estaciones de Crafteo">🍳</button>
     <button class="btn btn-town hud-icon-btn" onclick="openDeliveryBoard()" title="Tablero de Entregas">📦</button>
+    <button class="btn btn-town hud-icon-btn" onclick="openSkillsModal()" title="Habilidades">📊</button>
+    <button class="btn btn-evolve hud-icon-btn" style="display:grid;" onclick="openAchievementsModal()" title="Muro de Logros">🏆</button>
     <button class="btn btn-design hud-icon-btn" id="btn-design" onclick="toggleDesignMode()" title="Modo Diseño (M)">📐</button>
     <button class="btn btn-evolve hud-icon-btn" id="btn-evolve" onclick="evolveIsland()" style="display:none;" title="Evolucionar Isla">✨</button>
     <button class="btn btn-danger hud-icon-btn" onclick="resetGame()" title="Reiniciar Isla">🔄</button>
@@ -240,6 +242,26 @@
       <button class="btn btn-danger" onclick="closeNpcModal()">Cerrar ✖</button>
     </div>
     <div id="npc-modal-body"></div>
+  </div>
+</div>
+
+<div id="skills-modal" class="modal-overlay">
+  <div class="modal-card" style="max-width:900px;">
+    <div class="modal-header">
+      <h2>📊 Habilidades (Nivel 1–100)</h2>
+      <button class="btn btn-danger" onclick="closeModals()">Cerrar ✖</button>
+    </div>
+    <div id="skills-list"></div>
+  </div>
+</div>
+
+<div id="achievements-modal" class="modal-overlay">
+  <div class="modal-card" style="max-width:900px;">
+    <div class="modal-header">
+      <h2>🏆 Muro de Logros</h2>
+      <button class="btn btn-danger" onclick="closeModals()">Cerrar ✖</button>
+    </div>
+    <div id="achievements-list" class="grid-list"></div>
   </div>
 </div>
 
@@ -451,6 +473,119 @@ const CROPS_CATALOG = [
   { id: 'blueberry', name: 'Morazul', seedIcon: '🫐', icon: '🫐', growMs: 90 * 60 * 1000, reqPlotTier: 3, sellSol: 65, xp: 36, seedPrice: 30, isRare: true },
   { id: 'grape', name: 'Uva Real', seedIcon: '🍇', icon: '🍇', growMs: 180 * 60 * 1000, reqPlotTier: 4, sellSol: 70, xp: 40, seedPrice: 35, isRare: true }
 ];
+const SKILLS_CATALOG = [
+  {
+    id: 'farming', name: 'Cultivo', icon: '🌾',
+    milestones: {
+      5: 'Desbloquea semillas de Papa y Tomate',
+      10: '12%+ de probabilidad de cosecha doble',
+      15: 'Desbloquea semillas de Baya Carmesí',
+      25: 'Desbloquea semillas de Morazul',
+      40: 'Desbloquea semillas de Uva Real',
+      45: 'La probabilidad de cosecha doble alcanza 30%',
+      50: 'La probabilidad de cosecha doble alcanza 32%'
+    }
+  },
+  {
+    id: 'ranching', name: 'Ganadería', icon: '🐄',
+    milestones: {
+      5: 'Aprendes el ritmo de producción animal',
+      10: 'Más experiencia al recoger productos',
+      15: '20% de probabilidad de duplicar productos',
+      25: 'Maestría en el cuidado del corral',
+      40: 'Mayor progreso hacia la Maestría Animal',
+      45: 'Experiencia de ganadería acumulada',
+      50: 'Veterano de la granja'
+    }
+  },
+  {
+    id: 'foraging', name: 'Recolección', icon: '⛏️',
+    milestones: {
+      5: 'Mejor experiencia al talar y minar',
+      10: 'Desbloquea Savia Dorada de los árboles',
+      15: 'Desbloquea Voidtonium de las rocas',
+      25: 'Desbloquea herramientas Tier 3',
+      40: 'Aumentan las probabilidades de recursos raros',
+      45: 'Desbloquea herramientas Tier 4',
+      50: 'Cuesta 1 punto menos de energía talar'
+    }
+  },
+  {
+    id: 'cooking', name: 'Cocina', icon: '🍳',
+    milestones: {
+      5: 'Desbloquea Tortilla y Pan de Maíz',
+      10: 'Mejora tu experiencia cocinando',
+      15: 'Desbloquea Batido Carmesí y Pizza Campesina',
+      25: 'Desbloquea Elixir Morazul y Estofado de Pollo',
+      40: 'Desbloquea Pollo Asado y Vino Real',
+      45: 'Experiencia de cocina acumulada',
+      50: 'Los platillos restauran 25% más energía'
+    }
+  }
+];
+const ACHIEVEMENTS_CATALOG = [
+  {
+    id: 'harvested', name: 'Cosechas', icon: '🌾',
+    thresholds: [25, 250, 1500, 5000],
+    rewards: [
+      { sol: 100, title: 'Manos de Brote' },
+      { sol: 500, poki: 1, title: 'Guardián de la Huerta' },
+      { sol: 1500, poki: 3, seedId: 'strawberry', seeds: 2, title: 'Maestro de la Cosecha' },
+      { sol: 5000, poki: 8, seedId: 'grape', seeds: 5, title: 'Leyenda de los Cultivos' }
+    ]
+  },
+  {
+    id: 'animalProducts', name: 'Productos Animales', icon: '🐄',
+    thresholds: [10, 100, 500, 2000],
+    rewards: [
+      { sol: 100, title: 'Amigo del Corral' },
+      { sol: 400, poki: 1, title: 'Cuidador de la Granja' },
+      { sol: 1200, poki: 3, seedId: 'blueberry', seeds: 2, title: 'Maestro Ganadero' },
+      { sol: 4000, poki: 8, seedId: 'grape', seeds: 5, title: 'Patriarca de la Granja' }
+    ]
+  },
+  {
+    id: 'threatsDefeated', name: 'Amenazas Derrotadas', icon: '🛡️',
+    thresholds: [10, 50, 250, 1000],
+    rewards: [
+      { sol: 150, title: 'Vigía Novato' },
+      { sol: 600, poki: 1, title: 'Defensor de Sun Ville' },
+      { sol: 1800, poki: 3, seedId: 'strawberry', seeds: 2, title: 'Campeón de la Isla' },
+      { sol: 5000, poki: 8, seedId: 'grape', seeds: 5, title: 'Guardián Legendario' }
+    ]
+  },
+  {
+    id: 'cookedItems', name: 'Platillos Preparados', icon: '🍲',
+    thresholds: [10, 100, 500, 2000],
+    rewards: [
+      { sol: 100, title: 'Ayudante de Cocina' },
+      { sol: 400, poki: 1, title: 'Cocinero de Sun Ville' },
+      { sol: 1200, poki: 3, seedId: 'blueberry', seeds: 2, title: 'Chef de la Isla' },
+      { sol: 4000, poki: 8, seedId: 'grape', seeds: 5, title: 'Chef Legendario' }
+    ]
+  },
+  {
+    id: 'toolsUpgraded', name: 'Herramientas Mejoradas', icon: '⚒️',
+    thresholds: [1, 10, 50, 100],
+    rewards: [
+      { sol: 100, title: 'Aprendiz Artesano' },
+      { sol: 500, poki: 1, title: 'Artesano de Hierro' },
+      { sol: 1500, poki: 3, seedId: 'strawberry', seeds: 2, title: 'Maestro Herrero' },
+      { sol: 5000, poki: 8, seedId: 'grape', seeds: 5, title: 'Forjador Solar' }
+    ]
+  },
+  {
+    id: 'totalSolEarned', name: 'SOL Ganados', icon: '☀️',
+    thresholds: [1000, 10000, 100000, 1000000],
+    rewards: [
+      { sol: 200, title: 'Ahorrador Solar' },
+      { sol: 700, poki: 1, title: 'Comerciante Solar' },
+      { sol: 2000, poki: 3, seedId: 'blueberry', seeds: 2, title: 'Magnate de Sun Ville' },
+      { sol: 7000, poki: 10, seedId: 'grape', seeds: 5, title: 'Magnate Legendario' }
+    ]
+  }
+];
+const ACHIEVEMENT_RANKS = ['Bronce', 'Plata', 'Oro', 'Diamante'];
 const TOOL_DEFINITIONS = {
   axe_t1: { id: 'axe_t1', kind: 'axe', tier: 1, icon: '🪓', name: 'Hacha I', maxUses: 15 },
   pick_t1: { id: 'pick_t1', kind: 'pick', tier: 1, icon: '⛏️', name: 'Pico I', maxUses: 15 },
@@ -467,7 +602,7 @@ const TOOL_DEFINITIONS = {
 };
 const TIER_RESOURCE_DEFAULTS = {
   mahogany: 0, sacredWood: 0, goldOre: 0, sunGem: 0,
-  plotKitsT2: 0, plotKitsT3: 0, plotKitsT4: 0,
+  plotKitsT2: 0, plotKitsT3: 0, plotKitsT4: 0, sap: 0, voidtonium: 0,
   egg: 0, chickenMeat: 0, milk: 0, poop: 0, fertilizer: 0
 };
 function createStarterToolInventory() {
@@ -497,8 +632,26 @@ const DEFAULT_STATE = {
   milk: 0,
   poop: 0,
   fertilizer: 0,
+  sap: 0,
+  voidtonium: 0,
   crops: { wheat: 0, corn: 0, potato: 0, tomato: 0, strawberry: 0, grape: 0, blueberry: 0 },
   cropSeeds: { wheat: 5, corn: 0, potato: 0, tomato: 0, strawberry: 0, grape: 0, blueberry: 0 },
+  skills: {
+    farming: { lvl: 1, xp: 0 },
+    ranching: { lvl: 1, xp: 0 },
+    foraging: { lvl: 1, xp: 0 },
+    cooking: { lvl: 1, xp: 0 }
+  },
+  statsCounter: {
+    harvested: 0,
+    animalProducts: 0,
+    threatsDefeated: 0,
+    cookedItems: 0,
+    toolsUpgraded: 0,
+    totalSolEarned: 100
+  },
+  claimedAchievements: [],
+  activeTitle: 'Novato Solar',
   honey: 0,
   energy: 100,
   maxEnergy: 100,
@@ -540,6 +693,25 @@ const DEFAULT_STATE = {
 };
 const savedState = JSON.parse(localStorage.getItem('pokifarm_v5'));
 let state = savedState || JSON.parse(JSON.stringify(DEFAULT_STATE));
+state.skills = { ...DEFAULT_STATE.skills, ...(state.skills || {}) };
+SKILLS_CATALOG.forEach(skill => {
+  const savedSkill = state.skills[skill.id] || {};
+  const lvl = Number(savedSkill.lvl);
+  const xp = Number(savedSkill.xp);
+  state.skills[skill.id] = {
+    lvl: Number.isFinite(lvl) ? Math.max(1, Math.min(100, Math.floor(lvl))) : 1,
+    xp: Number.isFinite(xp) && xp > 0 ? xp : 0
+  };
+  if (state.skills[skill.id].lvl === 100) state.skills[skill.id].xp = 0;
+});
+state.statsCounter = { ...DEFAULT_STATE.statsCounter, ...(state.statsCounter || {}) };
+Object.keys(DEFAULT_STATE.statsCounter).forEach(key => {
+  const value = Number(state.statsCounter[key]);
+  state.statsCounter[key] = Number.isFinite(value) && value >= 0 ? value : DEFAULT_STATE.statsCounter[key];
+});
+if (!Array.isArray(state.claimedAchievements)) state.claimedAchievements = [];
+state.claimedAchievements = state.claimedAchievements.filter(key => typeof key === 'string');
+if (typeof state.activeTitle !== 'string' || !state.activeTitle) state.activeTitle = 'Novato Solar';
 state.crops = { ...DEFAULT_STATE.crops, ...(state.crops || {}) };
 state.cropSeeds = { ...DEFAULT_STATE.cropSeeds, ...(state.cropSeeds || {}) };
 if (savedState && !Number.isFinite(savedState.crops?.wheat) && Number.isFinite(savedState.wheat)) state.crops.wheat = savedState.wheat;
@@ -697,6 +869,38 @@ function addXp(amount) {
     state.energy = state.maxEnergy;
     showToast(`🎉 ¡SUBISTE A NIVEL ${state.level}! (+10 Energía máxima)`);
   }
+}
+
+function getSkillNextXp(lvl) {
+  return Math.floor(100 * Math.pow(lvl, 1.85));
+}
+
+function addSkillXp(skillKey, amount) {
+  const skill = state.skills?.[skillKey];
+  const definition = SKILLS_CATALOG.find(item => item.id === skillKey);
+  const gain = Number(amount);
+  if (!skill || !definition || !Number.isFinite(gain) || gain <= 0 || skill.lvl >= 100) return;
+
+  skill.xp += gain;
+  let leveledUp = false;
+  while (skill.lvl < 100 && skill.xp >= getSkillNextXp(skill.lvl)) {
+    skill.xp -= getSkillNextXp(skill.lvl);
+    skill.lvl++;
+    leveledUp = true;
+  }
+  if (skill.lvl >= 100) skill.xp = 0;
+  if (leveledUp) {
+    const levelMessage = `🌟 ¡Habilidad de ${definition.name} subió a Nivel ${skill.lvl}!`;
+    setTimeout(() => showToast(levelMessage), 50);
+  }
+  if (document.getElementById('skills-modal')?.style.display === 'flex') renderSkillsModal();
+}
+
+function addSol(amount) {
+  const gain = Number(amount);
+  if (!Number.isFinite(gain) || gain <= 0) return;
+  state.sol += gain;
+  state.statsCounter.totalSolEarned += gain;
 }
 
 function toggleTravel() {
@@ -893,6 +1097,7 @@ function updateHUD() {
     renderHotbar();
     if (document.getElementById('backpack-modal').style.display === 'flex') renderBackpack();
   }
+  if (document.getElementById('achievements-modal').style.display === 'flex') renderAchievementsModal();
 
   const travelBtn = document.getElementById('btn-travel');
   const unlocked = getUnlockedCount();
@@ -1060,9 +1265,132 @@ function openDefenseModal() {
   advanceTutorial(13);
 }
 
+function renderSkillsModal() {
+  const list = document.getElementById('skills-list');
+  if (!list) return;
+  const milestoneLevels = [5, 10, 15, 25, 40, 45, 50];
+  list.innerHTML = SKILLS_CATALOG.map(definition => {
+    const skill = state.skills[definition.id];
+    const nextXp = skill.lvl < 100 ? getSkillNextXp(skill.lvl) : 0;
+    const progress = nextXp ? Math.min(100, (skill.xp / nextXp) * 100) : 100;
+    const rows = milestoneLevels.map(level => `
+      <tr>
+        <td style="padding:4px 8px; color:#fde68a;">Nv. ${level}${level === 50 ? '+' : ''}</td>
+        <td style="padding:4px 8px;">${definition.milestones[level] || '—'}</td>
+      </tr>
+    `).join('');
+    return `
+      <section style="background:#3b2a1a; border:2px solid #78350f; border-radius:10px; padding:12px; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; gap:8px; font-weight:bold;">
+          <span>${definition.icon} ${definition.name}</span>
+          <span>Nivel ${skill.lvl} / 100</span>
+        </div>
+        <div style="height:12px; margin:8px 0; background:#1f2937; border-radius:8px; overflow:hidden;">
+          <div style="height:100%; width:${progress}%; background:linear-gradient(90deg,#f59e0b,#22c55e);"></div>
+        </div>
+        <div style="font-size:11px; color:#cbd5e1; margin-bottom:8px;">
+          ${skill.lvl >= 100 ? 'Nivel máximo alcanzado' : `${Math.floor(skill.xp)} / ${nextXp} XP para el siguiente nivel`}
+        </div>
+        <table style="width:100%; border-collapse:collapse; font-size:11px; text-align:left;">
+          <thead><tr style="color:#93c5fd;"><th style="padding:4px 8px;">Hito</th><th style="padding:4px 8px;">Desbloqueo</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </section>
+    `;
+  }).join('');
+}
+
+function openSkillsModal() {
+  renderSkillsModal();
+  document.getElementById('skills-modal').style.display = 'flex';
+}
+
+function achievementClaimKey(achievementId, tierIndex) {
+  return `${achievementId}:${tierIndex}`;
+}
+
+function renderAchievementsModal() {
+  const list = document.getElementById('achievements-list');
+  if (!list) return;
+  list.innerHTML = ACHIEVEMENTS_CATALOG.map(achievement => {
+    const current = Number(state.statsCounter[achievement.id]) || 0;
+    const tiers = achievement.thresholds.map((threshold, tierIndex) => {
+      const reward = achievement.rewards[tierIndex];
+      const claimKey = achievementClaimKey(achievement.id, tierIndex);
+      const claimed = state.claimedAchievements.includes(claimKey);
+      const reached = current >= threshold;
+      const titleIsEquipped = state.activeTitle === reward.title;
+      const rewardText = [
+        reward.sol ? `☀️ ${reward.sol} SOL` : '',
+        reward.poki ? `🪙 ${reward.poki} POKI` : '',
+        reward.seedId ? `🌱 ${reward.seeds} semillas ${CROPS_CATALOG.find(crop => crop.id === reward.seedId)?.name || reward.seedId}` : ''
+      ].filter(Boolean).join(' · ');
+      const action = claimed
+        ? `<button class="btn ${titleIsEquipped ? 'btn-design' : 'btn-town'}" ${titleIsEquipped ? 'disabled' : ''} onclick="equipAchievementTitle('${achievement.id}', ${tierIndex})">${titleIsEquipped ? 'Título equipado' : 'Equipar título'}</button>`
+        : `<button class="btn btn-build" ${reached ? '' : 'disabled'} onclick="claimAchievement('${achievement.id}', ${tierIndex})">${reached ? 'Reclamar' : 'Bloqueado'}</button>`;
+      return `
+        <div style="display:grid; grid-template-columns:1fr auto; align-items:center; gap:5px; background:#291d12; border:1px solid #78350f; border-radius:7px; padding:7px;">
+          <div>
+            <b style="color:${['#d6a36a','#cbd5e1','#facc15','#c4b5fd'][tierIndex]};">${ACHIEVEMENT_RANKS[tierIndex]}</b>
+            <span style="font-size:11px;"> · ${Math.min(current, threshold)}/${threshold}</span>
+            <div style="font-size:10px; color:#cbd5e1; margin-top:3px;">${rewardText} · Título: «${reward.title}»</div>
+          </div>
+          ${action}
+        </div>
+      `;
+    }).join('');
+    return `
+      <article class="card-item">
+        <h3>${achievement.icon} ${achievement.name}</h3>
+        <div style="font-size:11px; color:#cbd5e1;">Progreso total: ${current}</div>
+        <div style="display:grid; gap:5px; margin-top:5px;">${tiers}</div>
+      </article>
+    `;
+  }).join('');
+}
+
+function openAchievementsModal() {
+  renderAchievementsModal();
+  document.getElementById('achievements-modal').style.display = 'flex';
+}
+
+function claimAchievement(achievementId, tierIndex) {
+  const achievement = ACHIEVEMENTS_CATALOG.find(item => item.id === achievementId);
+  const reward = achievement?.rewards[tierIndex];
+  const threshold = achievement?.thresholds[tierIndex];
+  const claimKey = achievement ? achievementClaimKey(achievement.id, tierIndex) : '';
+  if (!achievement || !reward || !threshold || state.claimedAchievements.includes(claimKey)) return;
+  if ((Number(state.statsCounter[achievement.id]) || 0) < threshold) {
+    return showToast('🏆 Aún no alcanzaste el requisito de este rango');
+  }
+
+  state.claimedAchievements.push(claimKey);
+  if (reward.sol) addSol(reward.sol);
+  if (reward.poki) state.poki += reward.poki;
+  if (reward.seedId) state.cropSeeds[reward.seedId] = (state.cropSeeds[reward.seedId] || 0) + reward.seeds;
+  saveGame();
+  updateHUD();
+  openAchievementsModal();
+  showToast(`🏆 ¡Rango ${ACHIEVEMENT_RANKS[tierIndex]} reclamado! Título desbloqueado: «${reward.title}»`);
+}
+
+function equipAchievementTitle(achievementId, tierIndex) {
+  const achievement = ACHIEVEMENTS_CATALOG.find(item => item.id === achievementId);
+  const reward = achievement?.rewards[tierIndex];
+  if (!achievement || !reward || !state.claimedAchievements.includes(achievementClaimKey(achievementId, tierIndex))) {
+    return showToast('🔒 Primero reclama este rango para desbloquear su título');
+  }
+  state.activeTitle = reward.title;
+  saveGame();
+  openAchievementsModal();
+  showToast(`🏅 Título equipado: «${state.activeTitle}»`);
+}
+
 function closeModals() {
   document.getElementById('build-modal').style.display = 'none';
   document.getElementById('defense-modal').style.display = 'none';
+  document.getElementById('skills-modal').style.display = 'none';
+  document.getElementById('achievements-modal').style.display = 'none';
   document.getElementById('stations-modal').style.display = 'none';
   document.getElementById('delivery-modal').style.display = 'none';
   document.getElementById('sfl-craft-modal').style.display = 'none';
@@ -1088,6 +1416,8 @@ function getBackpackItems() {
     { id: 'iron', icon: '⛓️', name: 'Hierro T2', count: state.iron, category: 'materials' },
     { id: 'goldOre', icon: '🥇', name: 'Oro Bruto T3', count: state.goldOre, category: 'materials' },
     { id: 'sunGem', icon: '💎', name: 'Gema Solar T4', count: state.sunGem, category: 'materials' },
+    { id: 'sap', icon: '🧪', name: 'Savia Dorada', count: state.sap, category: 'materials' },
+    { id: 'voidtonium', icon: '🔮', name: 'Voidtonium', count: state.voidtonium, category: 'materials' },
     { id: 'egg', icon: '🥚', name: 'Huevo', count: state.egg, category: 'animals' },
     { id: 'chickenMeat', icon: '🍗', name: 'Carne de Pollo', count: state.chickenMeat, category: 'animals' },
     { id: 'milk', icon: '🥛', name: 'Leche', count: state.milk, category: 'animals' },
@@ -1481,7 +1811,10 @@ function interactWithAnimalAt(tx, ty) {
   } else if (Date.now() < animal.readyAt) {
     showToast(`⏳ Tu ${animal.type === 'chicken' ? 'gallina' : 'vaca'} todavía está digiriendo`);
   } else if (animal.type === 'chicken') {
-    state.egg += 1;
+    addSkillXp('ranching', 16);
+    state.statsCounter.animalProducts++;
+    const eggYield = state.skills.ranching.lvl >= 15 && Math.random() < 0.20 ? 2 : 1;
+    state.egg += eggYield;
     animal.eggsLaid = (animal.eggsLaid || 0) + 1;
     animal.fed = false;
     animal.readyAt = 0;
@@ -1491,15 +1824,18 @@ function interactWithAnimalAt(tx, ty) {
       state.chickenMeat += 1;
       showToast('🐔 Una gallina cumplió su ciclo y te dejó +1 Carne de Pollo 🍗');
     } else {
-      showToast(`🥚 ¡Recogiste un huevo! (${animal.eggsLaid}/${animal.maxEggs || 5})`);
+      showToast(`🥚 ¡Recogiste ${eggYield} ${eggYield === 1 ? 'huevo' : 'huevos'}! (${animal.eggsLaid}/${animal.maxEggs || 5})`);
     }
   } else if (animal.type === 'cow') {
-    state.milk += 1;
+    addSkillXp('ranching', 16);
+    state.statsCounter.animalProducts++;
+    const milkYield = state.skills.ranching.lvl >= 15 && Math.random() < 0.20 ? 2 : 1;
+    state.milk += milkYield;
     state.poop += 1;
     animal.fed = false;
     animal.readyAt = 0;
     addXp(25);
-    showToast('🐄 ¡Recogiste +1 Leche 🥛 y +1 Popó 💩!');
+    showToast(`🐄 ¡Recogiste +${milkYield} Leche 🥛 y +1 Popó 💩!`);
   }
   updateHUD();
   saveGame();
@@ -1580,7 +1916,8 @@ function interactAt(tx, ty) {
     }
     state.threats.splice(threatIdx, 1);
     const definition = THREAT_DEFINITIONS[th.type] || { name: 'Enemigo', icon: '👾' };
-    state.sol += 15;
+    state.statsCounter.threatsDefeated++;
+    addSol(15);
     addXp(20);
     showToast(`💥 ¡Ahuyentaste a ${definition.icon} ${definition.name}! +15 SOL y +20 XP`);
     updateHUD();
@@ -1692,7 +2029,8 @@ function interactAt(tx, ty) {
   if (obj.type === 'tree' && obj.hp > 0) {
     if (!equippedToolDefinition || equippedToolDefinition.kind !== 'axe') return showToast("🪓 Equipa un Hacha");
     if (equippedToolDefinition.tier < obj.tier) return showToast(`🪓 Necesitas Hacha Tier ${obj.tier}`);
-    const energyCost = Math.max(2, 6 - equippedToolDefinition.tier);
+    const energyCost = Math.max(1, Math.max(2, 6 - equippedToolDefinition.tier) -
+      (state.skills.foraging.lvl >= 50 ? 1 : 0));
     if (state.energy < energyCost) return showToast("⚡ Sin energía");
     state.energy -= energyCost;
     obj.hp = Math.max(0, obj.hp - equippedToolDefinition.tier);
@@ -1709,7 +2047,11 @@ function interactAt(tx, ty) {
       const drop = dropByTier[obj.tier] || dropByTier[1];
       state[drop.key] += drop.amount;
       addXp(10 * obj.tier);
-      showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}🪵 +${drop.amount} ${drop.label} (Tier ${obj.tier})`);
+      addSkillXp('foraging', 14 * obj.tier);
+      const sapFound = state.skills.foraging.lvl >= 10 &&
+        Math.random() < Math.min(0.30, 0.10 + state.skills.foraging.lvl * 0.003);
+      if (sapFound) state.sap++;
+      showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}🪵 +${drop.amount} ${drop.label} (Tier ${obj.tier})${sapFound ? ' · 🧪 ¡Encontraste +1 Savia Dorada en el árbol!' : ''}`);
       advanceTutorial(2);
     }
   } else if (obj.type === 'rock' && obj.hp > 0) {
@@ -1735,7 +2077,11 @@ function interactAt(tx, ty) {
       const drop = dropByTier[obj.tier] || dropByTier[1];
       state[drop.key] += drop.amount;
       addXp(10 * obj.tier);
-      showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}⛏️ +${drop.amount} ${drop.label} (Tier ${obj.tier})`);
+      addSkillXp('foraging', 16 * obj.tier);
+      const voidtoniumFound = state.skills.foraging.lvl >= 15 &&
+        Math.random() < Math.min(0.25, 0.08 + state.skills.foraging.lvl * 0.0025);
+      if (voidtoniumFound) state.voidtonium++;
+      showToast(`${toolBroke ? `💔 ${equippedToolDefinition.name} se rompió. ` : ''}⛏️ +${drop.amount} ${drop.label} (Tier ${obj.tier})${voidtoniumFound ? ' · 🔮 ¡Extrajiste +1 Voidtonium!' : ''}`);
       advanceTutorial(3);
     }
   } else if (obj.type === 'plot') {
@@ -1801,7 +2147,12 @@ function interactAt(tx, ty) {
       const mult = Math.max(1, obj.tier || 1);
       const petBonus = (state.activePet && state.activePet.id === 'dog') ? 1.1 : 1;
       const crop = CROPS_CATALOG.find(item => item.id === obj.cropId) || CROPS_CATALOG[0];
-      const yieldCount = mult * (obj.fertilized ? 2 : 1);
+      addSkillXp('farming', 12 * (obj.tier || 1));
+      state.statsCounter.harvested++;
+      let yieldCount = mult * (obj.fertilized ? 2 : 1);
+      const doubleHarvest = state.skills.farming.lvl >= 10 &&
+        Math.random() < Math.min(0.45, 0.12 + state.skills.farming.lvl * 0.004);
+      if (doubleHarvest) yieldCount *= 2;
       obj.state = 'empty';
       obj.watered = false;
       obj.plantedAt = 0;
@@ -1810,9 +2161,9 @@ function interactAt(tx, ty) {
       obj.cropId = null;
       obj.fertilized = false;
       const solGain = Math.round(12 * mult * petBonus);
-      state.sol += solGain;
+      addSol(solGain);
       addXp(crop.xp * mult);
-      showToast(`${crop.icon} ¡Cosechaste ${crop.name} x${yieldCount} (Tier ${obj.tier})! +${solGain} SOL`);
+      showToast(`${crop.icon} ¡Cosechaste ${crop.name} x${yieldCount} (Tier ${obj.tier})!${doubleHarvest ? ' 🌾✨ ¡Cosecha Doble (x2) por maestría agrícola!' : ''} +${solGain} SOL`);
       advanceTutorial(6);
     }
   } else if (obj.type === 'chest') {
@@ -1845,7 +2196,7 @@ function interactAt(tx, ty) {
       showToast('💩✨ Girasol NFT pausado. Necesitas Fertilizante para nutrirlo 24 horas');
     } else if (!obj.isNft && obj.storedAmount >= 1) {
       const payout = obj.storedAmount;
-      state.sol += payout;
+      addSol(payout);
       obj.storedAmount = 0;
       showToast(`☀️ +${payout.toFixed(2)} SOL recogidos de ${obj.name}`);
     } else {
@@ -1856,7 +2207,7 @@ function interactAt(tx, ty) {
   } else if (obj.type === 'building') {
     if (obj.storedSol >= 1) {
       const gained = Math.floor(obj.storedSol);
-      state.sol += gained;
+      addSol(gained);
       obj.storedSol -= gained;
       addXp(5);
       showToast(`☀️ +${gained} SOL recogidos de producción anterior de ${obj.name}`);
@@ -1865,9 +2216,12 @@ function interactAt(tx, ty) {
     }
   } else if (obj.type === 'beehive') {
     if (Date.now() >= obj.honeyReadyAt) {
-      const honeyYield = hasNearbyDefense('queen_bee_nft', obj.tx, obj.ty) ? 2 : 1;
+      let honeyYield = hasNearbyDefense('queen_bee_nft', obj.tx, obj.ty) ? 2 : 1;
+      addSkillXp('ranching', 16);
+      state.statsCounter.animalProducts++;
+      if (state.skills.ranching.lvl >= 15 && Math.random() < 0.20) honeyYield *= 2;
       state.honey += honeyYield;
-      state.sol += 25;
+      addSol(25);
       obj.honeyReadyAt = Date.now() + getBeeCycleMs(obj);
       addXp(20);
       showToast(`🍯 ¡Miel pura recolectada! +${honeyYield} Miel y +25 SOL${hasNearbyPlantedPlot(obj) ? ' (30% más rápido por una parcela cercana)' : ''}`);
@@ -2255,6 +2609,20 @@ function drawPlayer(p) {
     ctx.arc(3.5 + ex, -13, 1.8, 0, Math.PI * 2);
     ctx.fill();
   }
+  const titleText = `« ${state.activeTitle} »`;
+  ctx.font = 'bold 10px sans-serif';
+  const titleWidth = Math.max(72, ctx.measureText(titleText).width + 12);
+  ctx.fillStyle = 'rgba(69, 39, 10, 0.92)';
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(-titleWidth / 2, -48, titleWidth, 16, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fde68a';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(titleText, 0, -40);
   ctx.restore();
 }
 
