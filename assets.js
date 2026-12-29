@@ -23,6 +23,13 @@
     blueberry: 'cabbage'
   };
   const CUSTOM_CROP_TYPES = new Set(['corn', 'grape']);
+  // Minerales de Sunnyside World: 3 etapas de peñasco por tipo (grande, mediano, pequeño) + ítem suelto.
+  const MINING_NODE_KINDS = ['stone', 'iron', 'gold', 'crystal', 'coal'];
+  const MINING_SPRITE_PATHS = [
+    ...MINING_NODE_KINDS.flatMap(kind =>
+      ['large', 'medium', 'small'].map(stage => `assets/Mining/${kind}_${stage}.png`)),
+    ...MINING_NODE_KINDS.map(kind => `assets/Mining/item_${kind}.png`)
+  ];
   const PIXEL_ICON_SOURCES = {
     axe: { path: 'assets/AXE/tools_axe_strip10.png', frameCount: 10 },
     pick: { path: 'assets/MINING/tools_mining_strip10.png', frameCount: 10 },
@@ -34,11 +41,12 @@
     plank: { path: 'assets/Crops/wood.png' },
     oak_beam: { path: 'assets/Crops/wood.png' },
     mahogany_board: { path: 'assets/Crops/wood.png' },
-    stone: { path: 'assets/Crops/rock.png' },
-    iron: { path: 'assets/Crops/rock.png' },
+    stone: { path: 'assets/Mining/item_stone.png' },
+    iron: { path: 'assets/Mining/item_iron.png' },
     iron_ingot: { path: 'assets/Crops/rock.png' },
-    goldOre: { path: 'assets/Crops/rock.png' },
-    sunGem: { path: 'assets/Crops/rock.png' },
+    goldOre: { path: 'assets/Mining/item_gold.png' },
+    sunGem: { path: 'assets/Mining/item_crystal.png' },
+    coal: { path: 'assets/Mining/item_coal.png' },
     egg: { path: 'assets/Crops/egg.png' },
     milk: { path: 'assets/Crops/milk.png' }
   };
@@ -90,8 +98,7 @@
       'assets/Crops/crate_base.png', 'assets/Crops/crate_top.png',
       'assets/Crops/egg.png', 'assets/Crops/fish.png', 'assets/Crops/milk.png',
       'assets/Crops/rock.png', 'assets/Crops/seeds_generic.png', 'assets/Crops/wood.png',
-      'assets/Mining/rock_stone.png', 'assets/Mining/rock_iron.png', 'assets/Mining/rock_gold.png',
-      'assets/Mining/item_stone.png', 'assets/Mining/item_iron.png', 'assets/Mining/item_gold.png',
+      ...MINING_SPRITE_PATHS,
       'assets/Crops/soil_00.png', 'assets/Crops/soil_01.png',
       'assets/Crops/soil_03.png', 'assets/Crops/soil_04.png',
       ...ANIMAL_TYPES.map(name => `assets/Animals/spr_deco_${name}_strip4.png`),
@@ -842,17 +849,25 @@
     return true;
   }
 
-  // Nodos de mineral T1-T3 (sprites de Sunnyside World recortados a assets/Mining).
-  // T4 conserva el rock.png genérico.
-  const ROCK_NODE_SPRITES = {
-    1: 'assets/Mining/rock_stone.png',
-    2: 'assets/Mining/rock_iron.png',
-    3: 'assets/Mining/rock_gold.png'
-  };
+  // Nodo de mineral por Tier: T1 piedra, T2 hierro, T3 oro, T4 cristal solar.
+  const ROCK_NODE_KIND_BY_TIER = { 1: 'stone', 2: 'iron', 3: 'gold', 4: 'crystal' };
+  const ROCK_STAGE_NAMES = ['large', 'medium', 'small'];
+
+  // Etapa visual según el daño acumulado: 0 = grande, 1 = mediano, 2 = pequeño.
+  // Se reparte el daño en tercios (dmg * 3 / maxHp) para que cada golpe cambie la etapa
+  // y los nodos de 3 HP también muestren las tres etapas.
+  function getRockStageIndex(obj) {
+    if (obj.hp <= 0) return 0;
+    const maxHp = Math.max(1, obj.maxHp || obj.hp);
+    const dmg = Math.max(0, maxHp - obj.hp);
+    return Math.min(2, Math.floor((dmg * 3) / maxHp));
+  }
 
   function drawSunnysideRock(ctx, obj, x, y, tileSize) {
     if (obj.hp < 0) return false;
-    const nodeImage = ROCK_NODE_SPRITES[obj.tier] ? getImage(ROCK_NODE_SPRITES[obj.tier]) : null;
+    const kind = ROCK_NODE_KIND_BY_TIER[obj.tier];
+    const stageName = ROCK_STAGE_NAMES[getRockStageIndex(obj)];
+    const nodeImage = kind ? getImage(`assets/Mining/${kind}_${stageName}.png`) : null;
     const image = nodeImage || getImage('assets/Crops/rock.png');
     if (!image) return false;
     ctx.save();
@@ -862,11 +877,12 @@
       ctx.globalAlpha = 0.42;
       ctx.filter = 'grayscale(85%) brightness(0.75)';
     } else if (obj.tier >= 3) {
-      ctx.shadowColor = obj.tier === 4 ? '#c084fc' : '#facc15';
+      ctx.shadowColor = obj.tier === 4 ? '#22d3ee' : '#facc15';
       ctx.shadowBlur = obj.tier === 4 ? 12 : 6;
     }
     if (nodeImage) {
-      // Escala entera 2x: el peñasco nativo mide 26x25 px y queda anclado a la base del tile.
+      // Escala entera 2x, anclado a la base del tile para que el nodo no "salte" entre etapas.
+      // Agotado: se dibuja la etapa grande, opaca y desaturada.
       const w = nodeImage.naturalWidth * 2;
       const h = nodeImage.naturalHeight * 2;
       ctx.drawImage(nodeImage, Math.round(x + (tileSize - w) / 2), Math.round(y + tileSize - h + 2), w, h);
