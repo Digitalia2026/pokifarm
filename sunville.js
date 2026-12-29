@@ -33,9 +33,9 @@ const SEASON_PASS_TIERS = [
 
 // Jugadores simulados caminando por la plaza (en Fase Cloudflare serán jugadores reales)
 const OTHER_PLAYERS = [
-  { name: 'Valeria_ETH', x: 11 * 48, y: 9 * 48,  color: '#ec4899', hat: '#fef08a', tx: 14 * 48, ty: 9 * 48,  msg: '¡Vendo trigo fresco!', timer: 0 },
-  { name: 'CryptoJuan',  x: 14 * 48, y: 10 * 48, color: '#10b981', hat: '#38bdf8', tx: 10 * 48, ty: 10 * 48, msg: 'Ya tengo 3 Girasoles', timer: 2 },
-  { name: 'SofiFarmer',  x: 12 * 48, y: 8 * 48,  color: '#f59e0b', hat: '#f43f5e', tx: 13 * 48, ty: 11 * 48, msg: '¿Vamos al Gremio?', timer: 4 }
+  { name: 'Valeria_ETH', hairStyle: 'curlyhair', x: 11 * 48, y: 9 * 48,  color: '#ec4899', hat: '#fef08a', tx: 14 * 48, ty: 9 * 48,  msg: '¡Vendo trigo fresco!', timer: 0, walkCycle: 0 },
+  { name: 'CryptoJuan', hairStyle: 'spikeyhair', x: 14 * 48, y: 10 * 48, color: '#10b981', hat: '#38bdf8', tx: 10 * 48, ty: 10 * 48, msg: 'Ya tengo 3 Girasoles', timer: 2, walkCycle: 0 },
+  { name: 'SofiFarmer', hairStyle: 'longhair', x: 12 * 48, y: 8 * 48,  color: '#f59e0b', hat: '#f43f5e', tx: 13 * 48, ty: 11 * 48, msg: '¿Vamos al Gremio?', timer: 4, walkCycle: 0 }
 ];
 
 let sunvilleSubMap = 'plaza'; // 'plaza' o el id de un edificio ('store', 'bank', 'pets', 'nft', 'tavern', 'guild')
@@ -132,7 +132,10 @@ function updateSunVille(dt) {
         op.tx = (9 + Math.floor(Math.random() * 7)) * TILE;
         op.ty = (8 + Math.floor(Math.random() * 4)) * TILE;
       } else {
-        op.x += ((op.tx - op.x) / dist) * 55 * dt;
+        const dx = op.tx - op.x;
+        op.dir = dx < 0 ? 'left' : 'right';
+        op.walkCycle += dt * 12;
+        op.x += (dx / dist) * 55 * dt;
         op.y += ((op.ty - op.y) / dist) * 55 * dt;
       }
     }
@@ -611,17 +614,27 @@ function drawSunVille() {
     // Otros jugadores caminando por la plaza
     for (const op of OTHER_PLAYERS) {
       ctx.save();
-      ctx.translate(op.x, op.y);
-      ctx.fillStyle = op.color;
-      ctx.beginPath(); ctx.roundRect(-8, -4, 16, 14, 4); ctx.fill();
-      ctx.fillStyle = '#fde68a';
-      ctx.beginPath(); ctx.arc(0, -12, 9, 0, Math.PI * 2); ctx.fill();
+      const spritePlayer = {
+        x: op.x,
+        y: op.y - 5,
+        dir: op.dir || 'right',
+        walkCycle: op.walkCycle || 0,
+        actionAnim: 0
+      };
+      const hasPlayerSprite = typeof window.drawSunnysidePlayer === 'function' &&
+        window.drawSunnysidePlayer(ctx, spritePlayer, { hairStyle: op.hairStyle, moving: true });
+      if (!hasPlayerSprite) {
+        ctx.fillStyle = op.color;
+        ctx.beginPath(); ctx.roundRect(op.x - 8, op.y - 4, 16, 14, 4); ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath(); ctx.arc(op.x, op.y - 12, 9, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(op.name, 0, -26);
+      ctx.fillText(op.name, op.x, op.y - 30);
       ctx.fillStyle = 'rgba(0,0,0,0.65)';
-      ctx.fillRect(-48, -46, 96, 15);
+      ctx.fillRect(op.x - 48, op.y - 50, 96, 15);
       ctx.fillStyle = '#fef08a'; ctx.font = '9px sans-serif';
-      ctx.fillText(op.msg, 0, -35);
+      ctx.fillText(op.msg, op.x, op.y - 39);
       ctx.restore();
     }
   } else {

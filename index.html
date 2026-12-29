@@ -123,6 +123,10 @@
     width: 100px; height: 100px; margin: 4px auto 12px; display: grid; place-items: center;
     border-radius: 50%; border: 4px solid #d97706; background: #7c2d12; font-size: 52px;
   }
+  .avatar-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .avatar-option { background: #3b2a1a; border: 2px solid #78350f; border-radius: 10px; padding: 8px; text-align: center; }
+  .avatar-option.selected { border-color: #facc15; }
+  .avatar-preview { width: 144px; height: 96px; max-width: 100%; background: #86efac; border-radius: 8px; image-rendering: pixelated; }
   .backpack-stats { display: grid; gap: 8px; font-size: 14px; }
   .backpack-inventory { display: grid; grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 8px; }
   .backpack-section-title {
@@ -204,6 +208,7 @@
     <button class="btn btn-town hud-icon-btn" onclick="openDeliveryBoard()" title="Tablero de Entregas">📦</button>
     <button class="btn btn-town hud-icon-btn" onclick="openSkillsModal()" title="Habilidades">📊</button>
     <button class="btn btn-evolve hud-icon-btn" style="display:grid;" onclick="openAchievementsModal()" title="Muro de Logros">🏆</button>
+    <button class="btn btn-town hud-icon-btn" onclick="openAvatarModal()" title="Cambiar Peinado">🧑</button>
     <button class="btn btn-design hud-icon-btn" id="btn-design" onclick="toggleDesignMode()" title="Modo Diseño (M)">📐</button>
     <button class="btn btn-evolve hud-icon-btn" id="btn-evolve" onclick="evolveIsland()" style="display:none;" title="Evolucionar Isla">✨</button>
     <button class="btn btn-danger hud-icon-btn" onclick="resetGame()" title="Reiniciar Isla">🔄</button>
@@ -262,6 +267,17 @@
       <button class="btn btn-danger" onclick="closeModals()">Cerrar ✖</button>
     </div>
     <div id="achievements-list" class="grid-list"></div>
+  </div>
+</div>
+
+<div id="avatar-modal" class="modal-overlay">
+  <div class="modal-card" style="max-width:760px;">
+    <div class="modal-header">
+      <h2>🧑 Cambiar Peinado</h2>
+      <button class="btn btn-danger" onclick="closeModals()">Cerrar ✖</button>
+    </div>
+    <p style="font-size:12px; color:#cbd5e1; margin-bottom:10px;">Elige un peinado Sunnyside World para tu personaje.</p>
+    <div id="avatar-options" class="avatar-options"></div>
   </div>
 </div>
 
@@ -672,7 +688,8 @@ const DEFAULT_STATE = {
     main: true, exp1: false, exp2: false, exp3: false,
     exp4: false, exp5: false, exp6: false, exp7: false, exp8: false
   },
-  player: { x: 12 * TILE + 24, y: 10 * TILE + 24, dir: 'down', walkCycle: 0, actionAnim: 0 },
+  avatar: { hairStyle: 'bowlhair' },
+  player: { x: 12 * TILE + 24, y: 10 * TILE + 24, dir: 'down', walkCycle: 0, actionAnim: 0, actionType: null },
   threats: [],
   objects: [
     { id: 'cabin', type: 'cabin', tx: 12, ty: 7, w: 2, h: 2, sector: 'main' },
@@ -693,6 +710,9 @@ const DEFAULT_STATE = {
 };
 const savedState = JSON.parse(localStorage.getItem('pokifarm_v5'));
 let state = savedState || JSON.parse(JSON.stringify(DEFAULT_STATE));
+state.player = { ...DEFAULT_STATE.player, ...(state.player || {}) };
+state.player.actionAnim = 0;
+state.player.actionType = null;
 state.skills = { ...DEFAULT_STATE.skills, ...(state.skills || {}) };
 SKILLS_CATALOG.forEach(skill => {
   const savedSkill = state.skills[skill.id] || {};
@@ -712,6 +732,9 @@ Object.keys(DEFAULT_STATE.statsCounter).forEach(key => {
 if (!Array.isArray(state.claimedAchievements)) state.claimedAchievements = [];
 state.claimedAchievements = state.claimedAchievements.filter(key => typeof key === 'string');
 if (typeof state.activeTitle !== 'string' || !state.activeTitle) state.activeTitle = 'Novato Solar';
+state.avatar = { ...DEFAULT_STATE.avatar, ...(state.avatar || {}) };
+if (!(window.SUNNYSIDE_HAIR_STYLES || ['bowlhair', 'curlyhair', 'longhair', 'mophair', 'shorthair', 'spikeyhair']).includes(state.avatar.hairStyle) &&
+    state.avatar.hairStyle !== 'none') state.avatar.hairStyle = 'bowlhair';
 state.crops = { ...DEFAULT_STATE.crops, ...(state.crops || {}) };
 state.cropSeeds = { ...DEFAULT_STATE.cropSeeds, ...(state.cropSeeds || {}) };
 if (savedState && !Number.isFinite(savedState.crops?.wheat) && Number.isFinite(savedState.wheat)) state.crops.wheat = savedState.wheat;
@@ -1386,11 +1409,60 @@ function equipAchievementTitle(achievementId, tierIndex) {
   showToast(`🏅 Título equipado: «${state.activeTitle}»`);
 }
 
+function openAvatarModal() {
+  const options = document.getElementById('avatar-options');
+  const hairStyles = window.SUNNYSIDE_HAIR_STYLES ||
+    ['bowlhair', 'curlyhair', 'longhair', 'mophair', 'shorthair', 'spikeyhair'];
+  const labels = {
+    bowlhair: 'Corte tazón',
+    curlyhair: 'Cabello rizado',
+    longhair: 'Cabello largo',
+    mophair: 'Cabello despeinado',
+    shorthair: 'Cabello corto',
+    spikeyhair: 'Cabello puntiagudo',
+    none: 'Sin cabello'
+  };
+  options.innerHTML = [...hairStyles, 'none'].map(style => `
+    <div class="avatar-option${state.avatar.hairStyle === style ? ' selected' : ''}">
+      <canvas class="avatar-preview" id="avatar-preview-${style}" width="288" height="192"></canvas>
+      <div style="font-size:12px; font-weight:bold; margin:5px 0;">${labels[style]}</div>
+      <button class="btn ${state.avatar.hairStyle === style ? 'btn-design' : 'btn-town'}"
+        onclick="selectAvatarHair('${style}')">${state.avatar.hairStyle === style ? 'Equipado' : 'Elegir'}</button>
+    </div>
+  `).join('');
+  document.getElementById('avatar-modal').style.display = 'flex';
+  renderAvatarPreviews();
+}
+
+function renderAvatarPreviews() {
+  if (document.getElementById('avatar-modal').style.display !== 'flex' ||
+      typeof window.drawAvatarPreview !== 'function') return;
+  const hairStyles = window.SUNNYSIDE_HAIR_STYLES ||
+    ['bowlhair', 'curlyhair', 'longhair', 'mophair', 'shorthair', 'spikeyhair'];
+  [...hairStyles, 'none'].forEach(style => {
+    const preview = document.getElementById(`avatar-preview-${style}`);
+    if (preview) window.drawAvatarPreview(preview, style);
+  });
+}
+
+function selectAvatarHair(hairStyle) {
+  const hairStyles = window.SUNNYSIDE_HAIR_STYLES ||
+    ['bowlhair', 'curlyhair', 'longhair', 'mophair', 'shorthair', 'spikeyhair'];
+  if (hairStyle !== 'none' && !hairStyles.includes(hairStyle)) {
+    return showToast('❌ Peinado no disponible');
+  }
+  state.avatar.hairStyle = hairStyle;
+  saveGame();
+  openAvatarModal();
+  showToast(`🧑 Peinado actualizado: ${hairStyle === 'none' ? 'sin cabello' : hairStyle}`);
+}
+
 function closeModals() {
   document.getElementById('build-modal').style.display = 'none';
   document.getElementById('defense-modal').style.display = 'none';
   document.getElementById('skills-modal').style.display = 'none';
   document.getElementById('achievements-modal').style.display = 'none';
+  document.getElementById('avatar-modal').style.display = 'none';
   document.getElementById('stations-modal').style.display = 'none';
   document.getElementById('delivery-modal').style.display = 'none';
   document.getElementById('sfl-craft-modal').style.display = 'none';
@@ -1863,6 +1935,7 @@ function isWalkable(px, py) {
 
 function interactAt(tx, ty) {
   state.player.actionAnim = 10;
+  state.player.actionType = null;
 
   if (designMode) {
     if (movingObject) {
@@ -2029,6 +2102,7 @@ function interactAt(tx, ty) {
   if (obj.type === 'tree' && obj.hp > 0) {
     if (!equippedToolDefinition || equippedToolDefinition.kind !== 'axe') return showToast("🪓 Equipa un Hacha");
     if (equippedToolDefinition.tier < obj.tier) return showToast(`🪓 Necesitas Hacha Tier ${obj.tier}`);
+    state.player.actionType = 'axe';
     const energyCost = Math.max(1, Math.max(2, 6 - equippedToolDefinition.tier) -
       (state.skills.foraging.lvl >= 50 ? 1 : 0));
     if (state.energy < energyCost) return showToast("⚡ Sin energía");
@@ -2060,6 +2134,7 @@ function interactAt(tx, ty) {
       const resourceName = ({ 2: 'Hierro', 3: 'Oro', 4: 'Gema Solar' })[obj.tier] || 'mineral';
       return showToast(`⛏️ Necesitas Pico Tier ${obj.tier} para picar ${resourceName}`);
     }
+    state.player.actionType = 'mining';
     const energyCost = Math.max(3, 7 - equippedToolDefinition.tier);
     if (state.energy < energyCost) return showToast("⚡ Sin energía");
     state.energy -= energyCost;
@@ -2128,6 +2203,7 @@ function interactAt(tx, ty) {
       advanceTutorial(4);
     } else if (obj.state === 'planted' && !obj.watered) {
       if (!equippedToolDefinition || equippedToolDefinition.kind !== 'water') return showToast("💧 Equipa una Regadera");
+      state.player.actionType = 'watering';
       const areaByTier = { 1: 1, 2: 3, 3: 4, 4: 5 };
       const size = areaByTier[equippedToolDefinition.tier] || 1;
       const startOffset = Math.floor(size / 2);
@@ -2409,6 +2485,7 @@ function update(dt) {
   }
 
   if (p.actionAnim > 0) p.actionAnim--;
+  if (p.actionAnim <= 0) p.actionType = null;
 
   if (state.energy < state.maxEnergy) {
     state.energy = Math.min(state.maxEnergy, state.energy + dt * 3);
@@ -2561,12 +2638,20 @@ function update(dt) {
     const distance = Math.hypot(dx, dy);
     if (distance > 1) {
       const step = Math.min(distance, 12 * dt);
+      animal.dir = dx < 0 ? 'left' : 'right';
       animal.x += dx / distance * step;
       animal.y += dy / distance * step;
     }
   }
 }
 function drawPlayer(p) {
+  if (typeof window.drawSunnysidePlayer === 'function' &&
+      window.drawSunnysidePlayer(ctx, p, {
+        hairStyle: state.avatar.hairStyle,
+        title: state.activeTitle,
+        alpha: designMode ? 0.6 : 1
+      })) return;
+
   const swing = Math.sin(p.walkCycle) * 5;
   const punch = p.actionAnim > 0 ? Math.sin(p.actionAnim * 0.6) * 8 : 0;
 
@@ -2638,6 +2723,9 @@ function draw() {
   ctx.translate(camX, camY);
 
   // 1. Arena exterior unificada
+  const hasTerrainSprites = typeof window.drawSunnysideTerrain === 'function' &&
+    window.drawSunnysideTerrain(ctx, SECTORS, state.unlockedSectors, TILE, isl.grass, isl.sand);
+  if (!hasTerrainSprites) {
   ctx.fillStyle = isl.sand;
   for (const [key, sec] of Object.entries(SECTORS)) {
     if (state.unlockedSectors[key]) {
@@ -2653,6 +2741,7 @@ function draw() {
     if (state.unlockedSectors[key]) {
       ctx.fillRect(sec.x * TILE, sec.y * TILE, sec.w * TILE, sec.h * TILE);
     }
+  }
   }
 
   // 3. Cuadrícula
@@ -2713,16 +2802,20 @@ function draw() {
       ctx.moveTo(ox, oy + 22); ctx.lineTo(ox + (obj.w * TILE) / 2, oy - 6); ctx.lineTo(ox + obj.w * TILE, oy + 22);
       ctx.closePath(); ctx.fill();
     } else if (obj.type === 'sunflower') {
-      ctx.shadowColor = obj.isNft ? '#c084fc' : '#facc15';
-      ctx.shadowBlur = obj.isNft ? 16 : 9;
-      ctx.fillStyle = obj.isNft ? '#3b0764' : '#713f12';
-      ctx.beginPath(); ctx.arc(ox + 24, oy + 25, 19, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = obj.isNft ? '#c084fc' : '#facc15';
-      ctx.lineWidth = obj.isNft ? 3 : 2;
-      ctx.stroke();
-      ctx.font = '23px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(obj.icon, ox + 24, oy + 33);
+      const hasSunflowerSprite = typeof window.drawSunnysideSunflower === 'function' &&
+        window.drawSunnysideSunflower(ctx, obj, ox, oy, TILE);
+      if (!hasSunflowerSprite) {
+        ctx.shadowColor = obj.isNft ? '#c084fc' : '#facc15';
+        ctx.shadowBlur = obj.isNft ? 16 : 9;
+        ctx.fillStyle = obj.isNft ? '#3b0764' : '#713f12';
+        ctx.beginPath(); ctx.arc(ox + 24, oy + 25, 19, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = obj.isNft ? '#c084fc' : '#facc15';
+        ctx.lineWidth = obj.isNft ? 3 : 2;
+        ctx.stroke();
+        ctx.font = '23px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(obj.icon, ox + 24, oy + 33);
+      }
       const bounce = Math.sin(Date.now() / 250) * 3;
       if (!obj.isNft && obj.storedAmount >= 1) {
         ctx.font = '15px sans-serif';
@@ -2798,6 +2891,13 @@ function draw() {
         ctx.fillText('🍯', ox + 24, oy - 2);
       }
     } else if (obj.type === 'plot') {
+      const crop = CROPS_CATALOG.find(item => item.id === obj.cropId) || CROPS_CATALOG[0];
+      const growthProgress = crop.growMs > 0
+        ? Math.min(1, Math.max(0, (Date.now() - obj.plantedAt) / getGameDuration(crop.growMs)))
+        : 0;
+      const hasPlotSprite = typeof window.drawSunnysidePlot === 'function' &&
+        window.drawSunnysidePlot(ctx, obj, ox, oy, TILE, growthProgress);
+      if (!hasPlotSprite) {
       ctx.fillStyle = obj.watered ? '#5c3a21' : '#855834';
       ctx.beginPath(); ctx.roundRect(ox + 4, oy + 4, TILE - 8, TILE - 8, 6); ctx.fill();
       if (obj.tier > 1) {
@@ -2813,11 +2913,23 @@ function draw() {
         ctx.fillStyle = '#facc15';
         ctx.fillRect(ox + 10, oy + 10, TILE - 20, TILE - 20);
         ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
-        const crop = CROPS_CATALOG.find(item => item.id === obj.cropId) || CROPS_CATALOG[0];
         ctx.fillText(crop.icon, ox + 24, oy + 32);
       }
+      } else {
+        if (obj.tier > 1) {
+          ctx.strokeStyle = ({ 2: '#facc15', 3: '#38bdf8', 4: '#c084fc' })[obj.tier] || '#facc15';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(ox + 4, oy + 4, TILE - 8, TILE - 8);
+        }
+        if (obj.state === 'planted' && !obj.watered) {
+          ctx.font = '13px sans-serif';
+          ctx.fillText('💧', ox + 34, oy + 16);
+        }
+      }
     } else if (obj.type === 'tree') {
-      if (obj.hp > 0) {
+      const hasTreeSprite = typeof window.drawSunnysideTree === 'function' &&
+        window.drawSunnysideTree(ctx, obj, ox, oy, TILE);
+      if (!hasTreeSprite && obj.hp > 0) {
         ctx.fillStyle = '#78350f'; ctx.fillRect(ox + 18, oy + 24, 12, 18);
         const treeColors = { 1: '#15803d', 2: '#d97706', 3: '#b91c1c', 4: '#f8fafc' };
         ctx.fillStyle = treeColors[obj.tier] || treeColors[1];
@@ -2827,11 +2939,13 @@ function draw() {
         }
         ctx.beginPath(); ctx.arc(ox + 24, oy + 18, 18, 0, Math.PI * 2); ctx.fill();
         ctx.shadowBlur = 0;
-      } else {
+      } else if (!hasTreeSprite) {
         ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.arc(ox + 24, oy + 30, 8, 0, Math.PI * 2); ctx.fill();
       }
     } else if (obj.type === 'rock') {
-      if (obj.hp > 0) {
+      const hasRockSprite = typeof window.drawSunnysideRock === 'function' &&
+        window.drawSunnysideRock(ctx, obj, ox, oy, TILE);
+      if (!hasRockSprite && obj.hp > 0) {
         const rockColors = { 1: '#64748b', 2: '#38bdf8', 3: '#facc15', 4: '#d946ef' };
         ctx.fillStyle = rockColors[obj.tier] || rockColors[1];
         if (obj.tier === 4) {
@@ -2840,9 +2954,13 @@ function draw() {
         }
         ctx.beginPath(); ctx.arc(ox + 24, oy + 26, 16, 0, Math.PI * 2); ctx.fill();
         ctx.shadowBlur = 0;
-      } else {
+      } else if (!hasRockSprite) {
         ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(ox + 24, oy + 30, 6, 0, Math.PI * 2); ctx.fill();
       }
+    } else {
+      ctx.font = '26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(obj.icon || '❔', ox + TILE / 2, oy + TILE / 2 + 9);
     }
 
     if (isMovingThis) {
@@ -2855,9 +2973,13 @@ function draw() {
 
   for (const animal of state.animals) {
     ctx.save();
-    ctx.font = '24px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(animal.type === 'chicken' ? '🐔' : '🐄', animal.x, animal.y + 8);
+    const hasAnimalSprite = typeof window.drawSunnysideAnimal === 'function' &&
+      window.drawSunnysideAnimal(ctx, animal);
+    if (!hasAnimalSprite) {
+      ctx.font = '24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(animal.type === 'chicken' ? '🐔' : '🐄', animal.x, animal.y + 8);
+    }
     const status = !animal.fed
       ? '🌾'
       : (Date.now() < animal.readyAt ? '⏳' : (animal.type === 'chicken' ? '🥚✨' : '🥛💩'));
@@ -2927,12 +3049,14 @@ function loop(now) {
     update(dt);
     draw();
   }
+  renderAvatarPreviews();
   requestAnimationFrame(loop);
 }
 
 updateHUD();
 requestAnimationFrame(loop);
 </script>
+<script src="assets.js"></script>
 <script src="crafting.js"></script>
 <script>
 ensureCraftState();
