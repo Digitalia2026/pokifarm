@@ -125,4 +125,5 @@ const DEFAULT_STATE = {
 
 ### E. Mapa de La Land
 * `SECTORS` cubre una cuadrícula continua de `33×18` tiles (`x: 3..35`, `y: 3..20`) y `drawIslandTerrain` escala el mapa con su proporción nativa, centrando la explanada verde sobre la cuadrícula.
-* `assets/land_full.jpeg` limpia la espuma exterior al precargarse; solo la próxima expansión bloqueada muestra perímetro punteado y cartel de compra. El muelle sur ocupa `x: 19..20`, `y: 21..23`; los biomas aplican filtros sutiles.
+* El terreno usa `assets/land_full.jpeg` en Islote Brisa y los mapas reales `assets/assetsland_biome1.jpeg`, `assets/assetsland_biome2.jpeg` y `assets/assetsland_biome3.jpeg` en los biomas siguientes. Cada mapa limpia la espuma exterior y usa el color del mar muestreado en `(2, 2)`, sin filtros artificiales.
+* Solo la próxima expansión bloqueada muestra perímetro punteado y cartel de compra. El muelle sur ocupa `x: 19..20`, `y: 21..23`.

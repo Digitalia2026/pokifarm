@@ -53,7 +53,13 @@
   ]);
   const CABIN_IMAGE_PATH = 'assets/cabin.png?v=2';
   const LAND_FULL_IMAGE_PATH = 'assets/land_full.jpeg';
-  const LAND_SEA_COLOR = '#0088d1';
+  const LAND_BIOME_IMAGE_PATHS = [
+    LAND_FULL_IMAGE_PATH,
+    'assets/assetsland_biome1.jpeg',
+    'assets/assetsland_biome2.jpeg',
+    'assets/assetsland_biome3.jpeg'
+  ];
+  const LAND_BIOME_SEA_FALLBACKS = ['#0088d1', '#00a3ad', '#0088d1', '#0088d1'];
   const PIXEL_ICON_PATHS = new Set([
     ...Object.values(PIXEL_ICON_SOURCES).map(source => source.path),
     ...CROP_TYPES.flatMap(crop => [
@@ -63,7 +69,7 @@
   ]);
   const paths = [
     CABIN_IMAGE_PATH,
-    LAND_FULL_IMAGE_PATH,
+    ...LAND_BIOME_IMAGE_PATHS,
     'cabin_interior_closed.jpeg',
     'cabin_interior_open.jpeg',
     'cabin_second_floor.jpeg',
@@ -94,7 +100,7 @@
 
   const images = new Map();
   let cabinCropBounds = null;
-  let landFullCleanCanvas = null;
+  const landBiomeSources = new Map();
   let landGrassBounds = null;
   const pixelIconCache = new Map();
   const pendingPixelIconPaths = new Set(PIXEL_ICON_PATHS);
@@ -112,7 +118,7 @@
     pendingPixelIconPaths.delete(path);
     refreshPixelIconUi();
   };
-  const cleanLandFullImage = (image, path) => {
+  const cleanLandImage = (image, path) => {
     const width = image.naturalWidth;
     const height = image.naturalHeight;
     const canvas = document.createElement('canvas');
@@ -125,6 +131,8 @@
     }
 
     cleanCtx.drawImage(image, 0, 0);
+    const seaPixel = cleanCtx.getImageData(2, 2, 1, 1).data;
+    const seaColor = `rgb(${seaPixel[0]}, ${seaPixel[1]}, ${seaPixel[2]})`;
     const imageData = cleanCtx.getImageData(0, 0, width, height);
     const pixels = imageData.data;
     const pixelCount = width * height;
@@ -138,10 +146,10 @@
       pixels[index * 4 + 2] > 230;
     const isOceanOrFoam = index => {
       const offset = index * 4;
-      const red = pixels[offset];
-      const green = pixels[offset + 1];
-      const blue = pixels[offset + 2];
-      return (blue > 100 && blue > red * 1.35 && blue > green * 1.05) || isFoam(index);
+      const redDelta = pixels[offset] - seaPixel[0];
+      const greenDelta = pixels[offset + 1] - seaPixel[1];
+      const blueDelta = pixels[offset + 2] - seaPixel[2];
+      return redDelta ** 2 + greenDelta ** 2 + blueDelta ** 2 <= 55 ** 2 || isFoam(index);
     };
     const enqueueExterior = index => {
       if (exterior[index] || !isOceanOrFoam(index)) return;
@@ -178,9 +186,9 @@
     for (let index = 0; index < pixelCount; index++) {
       const offset = index * 4;
       if (exterior[index] && isFoam(index)) {
-        pixels[offset] = 0;
-        pixels[offset + 1] = 136;
-        pixels[offset + 2] = 209;
+        pixels[offset] = seaPixel[0];
+        pixels[offset + 1] = seaPixel[1];
+        pixels[offset + 2] = seaPixel[2];
       }
       const red = pixels[offset];
       const green = pixels[offset + 1];
@@ -194,7 +202,7 @@
         maxGrassY = Math.max(maxGrassY, y);
       }
     }
-    if (maxGrassX >= minGrassX && maxGrassY >= minGrassY) {
+    if (path === LAND_FULL_IMAGE_PATH && maxGrassX >= minGrassX && maxGrassY >= minGrassY) {
       landGrassBounds = {
         x: minGrassX,
         y: minGrassY,
@@ -203,7 +211,12 @@
       };
     }
     cleanCtx.putImageData(imageData, 0, 0);
-    landFullCleanCanvas = canvas;
+    landBiomeSources.set(path, {
+      source: canvas,
+      width,
+      height,
+      seaColor
+    });
   };
   for (const path of paths) {
     const image = new Image();
@@ -248,8 +261,8 @@
         };
       };
     }
-    if (path === LAND_FULL_IMAGE_PATH) {
-      image.onload = () => cleanLandFullImage(image, path);
+    if (LAND_BIOME_IMAGE_PATHS.includes(path)) {
+      image.onload = () => cleanLandImage(image, path);
     }
     image.onerror = () => {
       if (!OPTIONAL_ASSETS.has(path)) console.warn(`No se pudo cargar el sprite: ${path}`);
@@ -641,21 +654,27 @@
   function drawIslandTerrain(ctx, isTileLandFn, camX, camY, viewW, viewH, biomeColors = {}) {
     const tileSize = 48;
     const mapBounds = biomeColors.mapBounds || { left: 3, top: 3, width: 33, height: 18 };
-    const image = getImage(LAND_FULL_IMAGE_PATH);
-    const source = landFullCleanCanvas || image;
+    const islandLevel = Math.max(0, Math.min(3, Math.floor(Number(biomeColors.islandLevel) || 0)));
+    const biomePath = LAND_BIOME_IMAGE_PATHS[islandLevel];
+    const fallbackPath = LAND_FULL_IMAGE_PATH;
+    const getLandSource = path => {
+      const cleaned = landBiomeSources.get(path);
+      if (cleaned) return cleaned;
+      const image = getImage(path);
+      return image ? {
+        source: image,
+        width: image.naturalWidth,
+        height: image.naturalHeight,
+        seaColor: LAND_BIOME_SEA_FALLBACKS[LAND_BIOME_IMAGE_PATHS.indexOf(path)]
+      } : null;
+    };
+    const selectedMap = getLandSource(biomePath) || getLandSource(fallbackPath);
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = LAND_SEA_COLOR;
+    ctx.fillStyle = selectedMap?.seaColor || LAND_BIOME_SEA_FALLBACKS[islandLevel];
     ctx.fillRect(-camX, -camY, viewW, viewH);
-    if (image && source) {
-      const islandLevel = Math.max(0, Math.min(3, Math.floor(Number(biomeColors.islandLevel) || 0)));
-      const biomeFilters = [
-        'none',
-        'hue-rotate(7deg) saturate(1.06)',
-        'hue-rotate(-6deg) saturate(0.94)',
-        'hue-rotate(18deg) saturate(1.08)'
-      ];
+    if (selectedMap) {
       const boundsWidth = mapBounds.width * tileSize;
       const boundsHeight = mapBounds.height * tileSize;
       const centerX = (mapBounds.left + mapBounds.width / 2) * tileSize;
@@ -669,19 +688,18 @@
           boundsWidth / landGrassBounds.width,
           boundsHeight / landGrassBounds.height
         );
-        imageWidth = image.naturalWidth * scale;
-        imageHeight = image.naturalHeight * scale;
+        imageWidth = selectedMap.width * scale;
+        imageHeight = selectedMap.height * scale;
         imageX = centerX - (landGrassBounds.x + landGrassBounds.width / 2) * scale;
         imageY = centerY - (landGrassBounds.y + landGrassBounds.height / 2) * scale;
       } else {
         imageHeight = boundsHeight * 1.35;
-        imageWidth = imageHeight * image.naturalWidth / image.naturalHeight;
+        imageWidth = imageHeight * selectedMap.width / selectedMap.height;
         imageX = centerX - imageWidth / 2;
         imageY = centerY - imageHeight / 2;
       }
-      ctx.filter = biomeFilters[islandLevel];
       ctx.drawImage(
-        source,
+        selectedMap.source,
         imageX,
         imageY,
         imageWidth,
