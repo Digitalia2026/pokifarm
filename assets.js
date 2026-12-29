@@ -820,10 +820,10 @@
 
     const cabin = getImage(CABIN_IMAGE_PATH);
     if (cabin && cabinCropBounds) {
-      const drawX = Math.round(ox - 4);
-      const drawY = Math.round(oy - 12);
-      const drawWidth = 104;
-      const drawHeight = 104;
+      const drawHeight = 148;
+      const drawWidth = Math.round(drawHeight * (cabinCropBounds.width / cabinCropBounds.height));
+      const drawX = Math.round(ox + w / 2 - drawWidth / 2);
+      const drawY = Math.round(oy + h - drawHeight);
       ctx.drawImage(
         cabin,
         cabinCropBounds.x, cabinCropBounds.y, cabinCropBounds.width, cabinCropBounds.height,
