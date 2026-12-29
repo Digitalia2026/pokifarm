@@ -125,4 +125,4 @@ const DEFAULT_STATE = {
 
 ### E. Mapa de La Land
 * `drawIslandTerrain` dibuja `assets/land_full.jpeg` completa en una posición fija, alineada con el rectángulo de sectores definido en `SECTORS`; el océano usa el azul `#0088d1`.
-* `drawLockedClouds` cubre cada expansión bloqueada con nubes animadas y muestra un único cartel de compra en la siguiente expansión. Al desbloquear un sector, su nube se disipa; los biomas aplican filtros sutiles y el muelle sur ofrece viaje rápido a Sun Ville.
+* La imagen maestra mantiene su proporción nativa y limpia la espuma blanca exterior al precargarse. Cada expansión bloqueada muestra un perímetro punteado y su coste; solo la siguiente en orden se puede comprar. Los biomas aplican filtros sutiles y el muelle sur ofrece viaje rápido a Sun Ville.

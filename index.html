@@ -2631,35 +2631,45 @@ function interactAt(tx, ty) {
   }
 
   const nextKey = getNextExpansionKey();
-  if (nextKey) {
-    const sec = SECTORS[nextKey];
-    const clickedSign = (tx === sec.signX && ty === sec.signY);
-    const clickedArea = (tx >= sec.x && tx < sec.x + sec.w && ty >= sec.y && ty < sec.y + sec.h);
-    if (clickedSign || clickedArea) {
-      if (!isTileInRange(tx, ty)) return showToast("👣 Acércate al cartel de expansión");
-      const c = sec.cost;
-      if (state.level < sec.reqLvl) {
-        showToast(`🔒 ${sec.name} requiere Nivel ${sec.reqLvl}`);
-      } else {
-        const costs = Object.entries(c).filter(([, amount]) => Number(amount) > 0);
-        const missing = costs.filter(([key, amount]) => getItemCount(key) < Number(amount));
-        if (missing.length) {
-          const costText = costs.map(([key, amount]) =>
-            key === 'sol' ? `${amount} SOL` : `${RESOURCE_LABELS[key] || key} ×${amount}`
-          ).join(', ');
-          showToast(`🔒 ${sec.name}: necesitas ${costText}`);
-        } else {
-          costs.forEach(([key, amount]) => consumeItem(key, Number(amount)));
-          state.unlockedSectors[nextKey] = true;
-          addXp(40);
-          showToast(`🎉 ¡Desbloqueaste ${sec.name} y ${sec.unlocks}! (+40 XP)`);
-          advanceTutorial(12);
-          updateHUD();
-          saveGame();
-        }
-      }
-      return;
+  const clickedExpansionKey =
+    EXPANSION_ORDER.find(key => {
+      if (state.unlockedSectors[key]) return false;
+      const sec = SECTORS[key];
+      return tx >= sec.x && tx < sec.x + sec.w && ty >= sec.y && ty < sec.y + sec.h;
+    }) ||
+    EXPANSION_ORDER.find(key => {
+      if (state.unlockedSectors[key]) return false;
+      const sec = SECTORS[key];
+      return tx === sec.signX && ty === sec.signY;
+    });
+  if (clickedExpansionKey) {
+    if (!isTileInRange(tx, ty)) return showToast("👣 Acércate al cartel de expansión");
+    if (clickedExpansionKey !== nextKey) {
+      return showToast(`🔒 Primero debes desbloquear ${SECTORS[nextKey].name}`);
     }
+    const sec = SECTORS[clickedExpansionKey];
+    const c = sec.cost;
+    if (state.level < sec.reqLvl) {
+      showToast(`🔒 ${sec.name} requiere Nivel ${sec.reqLvl}`);
+    } else {
+      const costs = Object.entries(c).filter(([, amount]) => Number(amount) > 0);
+      const missing = costs.filter(([key, amount]) => getItemCount(key) < Number(amount));
+      if (missing.length) {
+        const costText = costs.map(([key, amount]) =>
+          key === 'sol' ? `${amount} SOL` : `${RESOURCE_LABELS[key] || key} ×${amount}`
+        ).join(', ');
+        showToast(`🔒 ${sec.name}: necesitas ${costText}`);
+      } else {
+        costs.forEach(([key, amount]) => consumeItem(key, Number(amount)));
+        state.unlockedSectors[clickedExpansionKey] = true;
+        addXp(40);
+        showToast(`🎉 ¡Desbloqueaste ${sec.name} y ${sec.unlocks}! (+40 XP)`);
+        advanceTutorial(12);
+        updateHUD();
+        saveGame();
+      }
+    }
+    return;
   }
   const obj = state.objects.find(o => state.unlockedSectors[o.sector] && o.tx === tx && o.ty === ty);
   if (!obj) return;
@@ -3380,6 +3390,41 @@ function draw() {
     }
   }
 
+  for (const [index, key] of EXPANSION_ORDER.entries()) {
+    if (state.unlockedSectors[key]) continue;
+    const sec = SECTORS[key];
+    const x = sec.x * TILE;
+    const y = sec.y * TILE;
+    const width = sec.w * TILE;
+    const height = sec.h * TILE;
+    const centerX = (sec.x + sec.w / 2) * TILE;
+    const centerY = (sec.y + sec.h / 2) * TILE;
+
+    ctx.save();
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, width, height);
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.beginPath();
+    ctx.roundRect(centerX - 55, centerY - 19, 110, 38, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(`🔒 Exp ${index + 1}`, centerX, centerY - 7);
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillText(`☀️ ${sec.cost.sol} SOL`, centerX, centerY + 9);
+    ctx.restore();
+  }
+
   // 4. Objetos del mapa
   for (const obj of state.objects) {
     if (!state.unlockedSectors[obj.sector]) continue;
@@ -3694,10 +3739,6 @@ function draw() {
   if (state.activePet) {
     ctx.font = '20px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(state.activePet.icon, state.player.x - 24, state.player.y + 10);
-  }
-
-  if (typeof window.drawLockedClouds === 'function') {
-    window.drawLockedClouds(ctx, SECTORS, state.unlockedSectors, getNextExpansionKey(), EXPANSION_ORDER, TILE);
   }
 
   drawPlayer(state.player);

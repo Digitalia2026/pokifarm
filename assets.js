@@ -94,8 +94,7 @@
 
   const images = new Map();
   let cabinCropBounds = null;
-  const lockedCloudStates = new Map();
-  const lockedCloudFadeStarts = new Map();
+  let landFullCleanCanvas = null;
   const pixelIconCache = new Map();
   const pendingPixelIconPaths = new Set(PIXEL_ICON_PATHS);
   let pixelIconRefreshScheduled = false;
@@ -111,6 +110,75 @@
   const settlePixelIconPath = path => {
     pendingPixelIconPaths.delete(path);
     refreshPixelIconUi();
+  };
+  const cleanLandFullImage = (image, path) => {
+    const width = image.naturalWidth;
+    const height = image.naturalHeight;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const cleanCtx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!cleanCtx) {
+      console.error(`No se pudo crear el canvas para limpiar ${path}`);
+      return;
+    }
+
+    cleanCtx.drawImage(image, 0, 0);
+    const imageData = cleanCtx.getImageData(0, 0, width, height);
+    const pixels = imageData.data;
+    const pixelCount = width * height;
+    const exterior = new Uint8Array(pixelCount);
+    const queue = new Int32Array(pixelCount);
+    let queueStart = 0;
+    let queueEnd = 0;
+    const isFoam = index =>
+      pixels[index * 4] > 205 &&
+      pixels[index * 4 + 1] > 220 &&
+      pixels[index * 4 + 2] > 230;
+    const isOceanOrFoam = index => {
+      const offset = index * 4;
+      const red = pixels[offset];
+      const green = pixels[offset + 1];
+      const blue = pixels[offset + 2];
+      return (blue > 100 && blue > red * 1.35 && blue > green * 1.05) || isFoam(index);
+    };
+    const enqueueExterior = index => {
+      if (exterior[index] || !isOceanOrFoam(index)) return;
+      exterior[index] = 1;
+      queue[queueEnd++] = index;
+    };
+
+    for (let x = 0; x < width; x++) {
+      enqueueExterior(x);
+      enqueueExterior((height - 1) * width + x);
+    }
+    for (let y = 0; y < height; y++) {
+      enqueueExterior(y * width);
+      enqueueExterior(y * width + width - 1);
+    }
+    while (queueStart < queueEnd) {
+      const index = queue[queueStart++];
+      const x = index % width;
+      const y = Math.floor(index / width);
+      if (x > 0) enqueueExterior(index - 1);
+      if (x + 1 < width) enqueueExterior(index + 1);
+      if (y > 0) enqueueExterior(index - width);
+      if (y + 1 < height) enqueueExterior(index + width);
+      if (x > 0 && y > 0) enqueueExterior(index - width - 1);
+      if (x + 1 < width && y > 0) enqueueExterior(index - width + 1);
+      if (x > 0 && y + 1 < height) enqueueExterior(index + width - 1);
+      if (x + 1 < width && y + 1 < height) enqueueExterior(index + width + 1);
+    }
+
+    for (let index = 0; index < pixelCount; index++) {
+      if (!exterior[index] || !isFoam(index)) continue;
+      const offset = index * 4;
+      pixels[offset] = 0;
+      pixels[offset + 1] = 136;
+      pixels[offset + 2] = 209;
+    }
+    cleanCtx.putImageData(imageData, 0, 0);
+    landFullCleanCanvas = canvas;
   };
   for (const path of paths) {
     const image = new Image();
@@ -154,6 +222,9 @@
           height: maxY - minY + 1
         };
       };
+    }
+    if (path === LAND_FULL_IMAGE_PATH) {
+      image.onload = () => cleanLandFullImage(image, path);
     }
     image.onerror = () => {
       if (!OPTIONAL_ASSETS.has(path)) console.warn(`No se pudo cargar el sprite: ${path}`);
@@ -546,12 +617,13 @@
     const tileSize = 48;
     const mapBounds = biomeColors.mapBounds || { left: 5, top: 3, width: 16, height: 14 };
     const image = getImage(LAND_FULL_IMAGE_PATH);
+    const source = landFullCleanCanvas || image;
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = LAND_SEA_COLOR;
     ctx.fillRect(-camX, -camY, viewW, viewH);
-    if (image) {
+    if (image && source) {
       const islandLevel = Math.max(0, Math.min(3, Math.floor(Number(biomeColors.islandLevel) || 0)));
       const biomeFilters = [
         'none',
@@ -567,7 +639,7 @@
       const centerY = (mapBounds.top + mapBounds.height / 2) * tileSize;
       ctx.filter = biomeFilters[islandLevel];
       ctx.drawImage(
-        image,
+        source,
         centerX - imageWidth / 2,
         centerY - imageHeight / 2,
         imageWidth,
@@ -576,93 +648,6 @@
     }
     ctx.restore();
     return true;
-  }
-
-  function drawLockedClouds(ctx, sectors, unlockedSectors, nextExpKey, expansionOrder, tileSize = 48) {
-    const now = Date.now();
-    const wave = now / 1200;
-    const fadeDuration = 1100;
-    const cloudEntries = Object.entries(sectors);
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-
-    const drawCloud = (key, sector, alpha, revealProgress = 0) => {
-      const sectorIndex = cloudEntries.findIndex(([sectorKey]) => sectorKey === key);
-      const phase = wave + sectorIndex * 0.8;
-      const x = Math.round(sector.x * tileSize);
-      const y = Math.round(sector.y * tileSize);
-      const width = Math.round(sector.w * tileSize);
-      const height = Math.round(sector.h * tileSize);
-      const overshoot = 12 + revealProgress * 8;
-      const puffCount = Math.max(12, Math.ceil((sector.w * sector.h) / 2));
-      const randomUnit = seed => {
-        const value = Math.sin(seed * 127.1 + sectorIndex * 311.7) * 43758.5453;
-        return value - Math.floor(value);
-      };
-
-      for (let puff = 0; puff < puffCount; puff++) {
-        const seed = puff + 1;
-        const centerX = x - overshoot + randomUnit(seed) * (width + overshoot * 2);
-        const centerY = y - overshoot + randomUnit(seed + 83) * (height + overshoot * 2);
-        const radius = tileSize * (1.5 + randomUnit(seed + 167) * 1.35);
-        const driftX = Math.sin(phase + seed * 0.72) * 8;
-        const driftY = Math.sin(phase * 0.72 + seed * 1.13) * 5;
-        const puffX = centerX + driftX;
-        const puffY = centerY + driftY;
-        const gradient = ctx.createRadialGradient(puffX, puffY, 0, puffX, puffY, radius);
-        gradient.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
-        gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.globalAlpha = alpha * 0.5;
-        ctx.fillStyle = gradient;
-        ctx.beginPath();
-        ctx.arc(puffX, puffY, radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    };
-
-    for (const [key, sector] of cloudEntries) {
-      const locked = !unlockedSectors[key];
-      const wasLocked = lockedCloudStates.get(key);
-      if (wasLocked === true && !locked) lockedCloudFadeStarts.set(key, now);
-      if (locked) lockedCloudFadeStarts.delete(key);
-      lockedCloudStates.set(key, locked);
-
-      if (locked) {
-        drawCloud(key, sector, 0.92);
-      } else if (lockedCloudFadeStarts.has(key)) {
-        const elapsed = now - lockedCloudFadeStarts.get(key);
-        const progress = Math.min(1, elapsed / fadeDuration);
-        if (progress >= 1) {
-          lockedCloudFadeStarts.delete(key);
-        } else {
-          drawCloud(key, sector, 0.92 * (1 - progress), progress);
-        }
-      }
-    }
-
-    const nextIndex = expansionOrder.indexOf(nextExpKey);
-    const nextSector = nextExpKey ? sectors[nextExpKey] : null;
-    if (nextSector && nextIndex >= 0) {
-      const centerX = Math.round((nextSector.x + nextSector.w / 2) * tileSize);
-      const centerY = Math.round((nextSector.y + nextSector.h / 2) * tileSize);
-      const text = `☁️ Exp ${nextIndex + 1} — ☀️ ${nextSector.cost.sol} SOL`;
-      ctx.globalAlpha = 1;
-      ctx.font = 'bold 12px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const cardWidth = Math.max(170, Math.ceil(ctx.measureText(text).width + 24));
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-      ctx.beginPath();
-      ctx.roundRect(centerX - cardWidth / 2, centerY - 18, cardWidth, 36, 8);
-      ctx.fill();
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillText(text, centerX, centerY);
-    }
-
-    ctx.restore();
   }
 
   function drawSunnysidePlot(ctx, plot, x, y, tileSize, growthProgress = 0) {
@@ -1502,7 +1487,6 @@
   window.drawSunnysidePlayer = drawSunnysidePlayer;
   window.drawSunnysideTerrain = drawSunnysideTerrain;
   window.drawIslandTerrain = drawIslandTerrain;
-  window.drawLockedClouds = drawLockedClouds;
   window.drawSunnysidePlot = drawSunnysidePlot;
   window.drawSunnysideSunflower = drawSunnysideSunflower;
   window.drawSunnysideTree = drawSunnysideTree;
