@@ -13,7 +13,7 @@ const CRAFTING_STATIONS = [
   },
   {
     id: 'kitchen', name: 'Cocina Campestre', icon: '🍳', npc: 'Chef Clara', npcColor: '#db2777',
-    reqSector: 'exp2', cost: { sol: 80, wood: 6, stone: 4 },
+    reqSector: 'main', cost: { sol: 40, wood: 4, stone: 2 },
     desc: 'Prepara platos nutritivos con alto XP y mucha energía.'
   },
   {
