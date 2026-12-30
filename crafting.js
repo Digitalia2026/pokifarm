@@ -44,9 +44,9 @@ const RECIPES_CATALOG = [
   { id: 'farm_pizza', station: 'kitchen', name: 'Pizza Campesina', icon: '🍕', isFood: true, energy: 90, xp: 50, timeSec: 13, reqSkill: { key: 'cooking', lvl: 15 }, req: { wheat: 2, tomato: 2, milk: 1 } },
 
   // Mesa de Carpintería (workbench)
-  { id: 'plank', station: 'workbench', name: 'Tablón Refinado', icon: '🪵', isFood: false, energy: 0, xp: 15, timeSec: 6, req: { wood: 3 } },
-  { id: 'oak_beam', station: 'workbench', name: 'Viga de Roble', icon: '🪵', isFood: false, energy: 0, xp: 22, timeSec: 7, req: { oak: 3 } },
-  { id: 'mahogany_board', station: 'workbench', name: 'Tabla de Caoba', icon: '🪵', isFood: false, energy: 0, xp: 30, timeSec: 8, req: { mahogany: 3 } },
+  { id: 'plank', station: 'workbench', name: 'Tablón de Madera', icon: '🪵', isFood: false, energy: 0, xp: 10, timeSec: 15, req: { wood: 3 } },
+  { id: 'oak_beam', station: 'workbench', name: 'Viga de Roble', icon: '🪵', isFood: false, energy: 0, xp: 22, timeSec: 45, req: { oak: 3, plank: 1 } },
+  { id: 'mahogany_board', station: 'workbench', name: 'Tabla de Caoba', icon: '🪵', isFood: false, energy: 0, xp: 45, timeSec: 120, req: { mahogany: 3, sap: 1 } },
   { id: 'axe_t2', station: 'workbench', name: 'Hacha II', icon: '🪓', isFood: false, energy: 0, xp: 40, timeSec: 10, reqSkill: { key: 'foraging', lvl: 10 }, req: { axe_t1: 2, plank: 3, stone: 3 } },
   { id: 'axe_t3', station: 'workbench', name: 'Hacha III', icon: '🪓', isFood: false, energy: 0, xp: 65, timeSec: 14, reqSkill: { key: 'foraging', lvl: 25 }, req: { axe_t2: 2, oak_beam: 3, iron_ingot: 2, sap: 1 } },
   { id: 'axe_t4', station: 'workbench', name: 'Hacha IV', icon: '🪓', isFood: false, energy: 0, xp: 90, timeSec: 18, reqSkill: { key: 'foraging', lvl: 45 }, req: { axe_t3: 2, mahogany_board: 3, gold_ingot: 2, voidtonium: 1 } },
@@ -54,7 +54,7 @@ const RECIPES_CATALOG = [
   { id: 'plot_kit_t3', station: 'workbench', name: 'Kit Parcela T3', icon: '📐', isFood: false, energy: 0, xp: 45, timeSec: 12, reqSkill: { key: 'farming', lvl: 25 }, req: { oak_beam: 2, iron_ingot: 2 } },
   { id: 'plot_kit_t4', station: 'workbench', name: 'Kit Parcela T4', icon: '📐', isFood: false, energy: 0, xp: 65, timeSec: 16, reqSkill: { key: 'farming', lvl: 40 }, req: { mahogany_board: 2, gold_ingot: 2 } },
   { id: 'crate', station: 'workbench', name: 'Caja de Envío', icon: '📦', isFood: false, energy: 0, xp: 25, timeSec: 8, req: { wood: 4, stone: 2 } },
-  { id: 'wood_chest', station: 'workbench', name: 'Cofre de Madera', icon: '🧰', isFood: false, isPlaceableChest: true, energy: 0, xp: 30, timeSec: 6, req: { wood: 5, stone: 2 } },
+  { id: 'wood_chest', station: 'workbench', name: 'Cofre de Madera', icon: '🧰', isFood: false, isPlaceableChest: true, energy: 0, xp: 30, timeSec: 30, req: { plank: 6, stone: 2 } },
   { id: 'fertilizer', station: 'workbench', name: 'Fertilizante Orgánico', icon: '💩✨', isFood: false, isFertilizer: true, xp: 20, timeSec: 5, reqSkill: { key: 'farming', lvl: 10 }, req: { poop: 1, wood: 1 } },
 
   // Cocina Campestre (kitchen)
@@ -74,8 +74,8 @@ const RECIPES_CATALOG = [
   { id: 'pumpkin_pie', station: 'bakery', name: 'Tarta de Calabaza', icon: '🎃🥧', isFood: true, energy: 110, xp: 65, timeSec: 15, req: { pumpkin: 3, wheat: 2, egg: 1 } },
 
   // Yunque Herrería (smithy)
-  { id: 'iron_ingot', station: 'smithy', name: 'Lingote de Hierro', icon: '🧱', isFood: false, energy: 0, xp: 35, timeSec: 10, req: { iron: 2, wood: 2 } },
-  { id: 'gold_ingot', station: 'smithy', name: 'Lingote de Oro', icon: '🪙', isFood: false, energy: 0, xp: 55, timeSec: 12, req: { goldOre: 2, oak: 2 } },
+  { id: 'iron_ingot', station: 'smithy', name: 'Lingote de Hierro', icon: '🧱', isFood: false, energy: 0, xp: 20, timeSec: 45, req: { iron: 3, coal: 1 } },
+  { id: 'gold_ingot', station: 'smithy', name: 'Lingote de Oro', icon: '🪙', isFood: false, energy: 0, xp: 45, timeSec: 120, req: { goldOre: 3, coal: 1 } },
   { id: 'pick_t2', station: 'smithy', name: 'Pico II', icon: '⛏️', isFood: false, energy: 0, xp: 45, timeSec: 11, reqSkill: { key: 'foraging', lvl: 10 }, req: { pick_t1: 2, plank: 3, stone: 4 } },
   { id: 'pick_t3', station: 'smithy', name: 'Pico III', icon: '⛏️', isFood: false, energy: 0, xp: 70, timeSec: 15, reqSkill: { key: 'foraging', lvl: 25 }, req: { pick_t2: 2, oak_beam: 3, iron_ingot: 3, sap: 1 } },
   { id: 'pick_t4', station: 'smithy', name: 'Pico IV', icon: '⛏️', isFood: false, energy: 0, xp: 95, timeSec: 19, reqSkill: { key: 'foraging', lvl: 45 }, req: { pick_t3: 2, mahogany_board: 3, gold_ingot: 3, voidtonium: 1 } },
@@ -100,7 +100,10 @@ const DELIVERY_TEMPLATES = [
   { npc: 'Oráculo Solar', avatar: '🔮', title: 'Contrato de la Grieta', req: { voidtonium: 2, gold_ingot: 1 }, reward: { sol: 300, xp: 120, poki: 3 } },
   { npc: 'Clara', avatar: '👩🏻‍🌾', title: 'Cesta de Zanahorias', req: { carrot: 6, carrot_cake: 1 }, reward: { sol: 150, xp: 60, poki: 0 } },
   { npc: 'Chef Clara', avatar: '👩🏻‍🍳', title: 'Crema para el Festival', req: { cauliflower: 5, cauliflower_cream: 1 }, reward: { sol: 175, xp: 70, poki: 1 } },
-  { npc: 'Beto', avatar: '🧔🏻', title: 'Festival de Calabaza', req: { pumpkin: 4, pumpkin_pie: 1 }, reward: { sol: 200, xp: 80, poki: 1 } }
+  { npc: 'Beto', avatar: '🧔🏻', title: 'Festival de Calabaza', req: { pumpkin: 4, pumpkin_pie: 1 }, reward: { sol: 200, xp: 80, poki: 1 } },
+  { npc: 'Carpintero Leo', avatar: '🧔🏻', title: 'Vigas para el Puente', req: { oak_beam: 2, plank: 4 }, reward: { sol: 160, xp: 70, poki: 0 } },
+  { npc: 'Herrero Vulcan', avatar: '🧔🏻', title: 'Lingotes para la Aldea', req: { iron_ingot: 2, coal: 3 }, reward: { sol: 190, xp: 80, poki: 0 } },
+  { npc: 'Herrero Vulcan', avatar: '🧔🏻', title: 'Oro para el Templo', req: { gold_ingot: 1, coal: 2 }, reward: { sol: 260, xp: 100, poki: 1 } }
 ];
 
 const RESOURCE_LABELS = {
@@ -126,7 +129,8 @@ const RESOURCE_LABELS = {
   cauliflower_cream: '🥦🥣 Crema de Coliflor', carrot_cake: '🥕🍰 Pastel de Zanahoria',
   pumpkin_pie: '🎃🥧 Tarta de Calabaza', baguette: '🥖 Baguette Real',
   honey_cake: '🎂 Pastel de Miel', iron_ingot: '🧱 Lingote Hierro', gold_ingot: '🪙 Lingote de Oro',
-  golden_pick: '⛏️ Pico Reforzado'
+  golden_pick: '⛏️ Pico Reforzado',
+  coal: '⚫ Carbón'
 };
 
 const CRAFT_STATE_RESOURCE_KEYS = {

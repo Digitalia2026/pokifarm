@@ -267,6 +267,16 @@ function openNpcModal(buildingId) {
           <span style="font-size:12px; color:#fde047;">Recibes: ${state.honey * 45} SOL</span>
           <button class="btn btn-design" onclick="svSellHoney()">Vender Miel</button>
         </div>
+        ${[
+          { key: 'coal', label: 'Carbón', icon: '⚫', price: 10 },
+          { key: 'iron_ingot', label: 'Lingote de Hierro', icon: '🧱', price: 45 },
+          { key: 'gold_ingot', label: 'Lingote de Oro', icon: '🪙', price: 120 }
+        ].map(m => `
+        <div class="card-item">
+          <b>${m.icon} Vender ${m.label} (${getItemCount(m.key)})</b>
+          <span style="font-size:12px; color:#fde047;">Precio: ${m.price} SOL c/u · Recibes: ${getItemCount(m.key) * m.price} SOL</span>
+          <button class="btn btn-design" ${getItemCount(m.key) <= 0 ? 'disabled' : ''} onclick="svSellMaterial('${m.key}', ${m.price}, '${m.label}')">Vender ${m.label}</button>
+        </div>`).join('')}
       </div>
     `;
   }
@@ -488,6 +498,17 @@ function svSellHoney() {
   updateHUD(); saveGame(); openNpcModal('store');
   showToast(`☀️ ¡Vendiste tu miel por +${gain} SOL!`);
 }
+// Vende todo el stock de un material a precio fijo (Carbón, lingotes).
+function svSellMaterial(key, price, label) {
+  const count = getItemCount(key);
+  if (count <= 0) return showToast(`❌ No tienes ${label} para vender`);
+  const gain = count * price;
+  consumeItem(key, count);
+  addSol(gain);
+  updateHUD(); saveGame(); openNpcModal('store');
+  showToast(`☀️ ¡Vendiste ${count} ${label} por +${gain} SOL!`);
+}
+
 function svExchangePoki() {
   if (state.sol < 500) return showToast("❌ Necesitas al menos 500 SOL");
   state.sol -= 500; state.poki += 1;
