@@ -2,6 +2,9 @@
 // CRAFTING.JS - Estaciones con NPC, Recetas SFL y Entregas
 // =========================================================
 
+// Estaciones que solo se colocan dentro de la cabaña (van al hotbar al comprarlas).
+const CABIN_STATION_IDS = ['firepit', 'kitchen'];
+
 const CRAFTING_STATIONS = [
   {
     id: 'firepit', name: 'Fogata Rústica', icon: '🔥', npc: 'Chef Bruno', npcColor: '#ea580c',
@@ -260,12 +263,12 @@ function buyCraftingStation(stationId) {
   state.sol -= st.cost.sol;
   state.wood -= st.cost.wood;
   state.stone -= st.cost.stone;
-  if (stationId === 'firepit') {
-    state.storedStations.firepit = (state.storedStations.firepit || 0) + 1;
+  if (CABIN_STATION_IDS.includes(stationId)) {
+    state.storedStations[stationId] = (state.storedStations[stationId] || 0) + 1;
     closeModals();
     updateHUD();
     saveGame();
-    return showToast("🔥 Fogata Rústica guardada en tu mochila. Entra a tu cabaña y colócala DENTRO de la casa");
+    return showToast(`${st.icon} ${st.name} lista en tu hotbar. Entra a tu cabaña y colócala DENTRO de la casa`);
   }
   if (designMode) toggleDesignMode();
   state.placingItem = { kind: 'station', data: st };

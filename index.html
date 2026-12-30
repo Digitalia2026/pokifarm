@@ -259,8 +259,6 @@
     <button class="btn btn-evolve hud-icon-btn" style="display:grid;" onclick="openAchievementsModal()" title="Muro de Logros">🏆</button>
     <button class="btn btn-town hud-icon-btn" onclick="openAvatarModal()" title="Cambiar Peinado">🧑</button>
     <button class="btn btn-build hud-icon-btn" id="btn-cabin-chest" onclick="selectCabinChestPlacement()" title="Colocar Cofre" style="display:none;">📦</button>
-    <button class="btn btn-build hud-icon-btn" id="btn-cabin-kitchen" onclick="selectCabinStationPlacement('kitchen')" title="Colocar Cocina Campestre" style="display:none;">🍳</button>
-    <button class="btn btn-build hud-icon-btn" id="btn-cabin-firepit" onclick="selectCabinStationPlacement('firepit')" title="Colocar Fogata Rústica" style="display:none;">🔥</button>
     <button class="btn btn-town hud-icon-btn" id="btn-audio" onclick="PokiAudio.toggleMute()" title="Silenciar sonido">🔊</button>
     <button class="btn btn-design hud-icon-btn" id="btn-design" onclick="toggleDesignMode()" title="Modo Diseño (M)">📐</button>
     <button class="btn btn-evolve hud-icon-btn" id="btn-evolve" onclick="evolveIsland()" style="display:none;" title="Evolucionar Isla">✨</button>
@@ -848,8 +846,8 @@ state.cabinFloor2Objects = Array.isArray(state.cabinFloor2Objects)
 state.storedStations = state.storedStations && typeof state.storedStations === 'object' && !Array.isArray(state.storedStations) ? state.storedStations : {};
 if (Array.isArray(state.objects)) {
   state.objects = state.objects.filter(obj => {
-    if (obj && obj.type === 'station' && obj.stationId === 'firepit' && !obj.cooking) {
-      state.storedStations.firepit = (state.storedStations.firepit || 0) + 1;
+    if (obj && obj.type === 'station' && (obj.stationId === 'firepit' || obj.stationId === 'kitchen') && !obj.cooking) {
+      state.storedStations[obj.stationId] = (state.storedStations[obj.stationId] || 0) + 1;
       return false;
     }
     return true;
@@ -967,7 +965,6 @@ let craftingReady = false;
 let designMode = false;
 let cabinDesignMode = false;
 let cabinMovingObject = null;
-let cabinPlacingStationId = null;
 let movingObject = null;
 const keys = {};
 const mouse = { screenX: 0, screenY: 0, tx: -1, ty: -1 };
@@ -1156,6 +1153,12 @@ function getHotbarItems() {
       items.push({ id: recipe.id, icon: recipe.icon, name: recipe.name, count: state.crafted[recipe.id], type: 'food' });
     });
   }
+  Object.keys(state.storedStations || {}).forEach(stationId => {
+    const count = state.storedStations[stationId] || 0;
+    if (count <= 0) return;
+    const meta = CRAFTING_STATIONS.find(s => s.id === stationId);
+    items.push({ id: 'station:' + stationId, icon: meta ? meta.icon : '🍳', name: meta ? meta.name : stationId, count, type: 'station' });
+  });
   if (state.fertilizer > 0) {
     items.push({ id: 'fertilizer', icon: '💩✨', name: 'Abono', count: state.fertilizer, type: 'fertilizer' });
   }
@@ -1319,8 +1322,6 @@ function updateHUD() {
   }
   const inCabinScene = currentScene === 'cabin_interior' || currentScene === 'cabin_second_floor';
   cabinChestBtn.style.display = inCabinScene ? 'grid' : 'none';
-  document.getElementById('btn-cabin-kitchen').style.display = inCabinScene && (state.storedStations.kitchen || 0) > 0 ? 'grid' : 'none';
-  document.getElementById('btn-cabin-firepit').style.display = inCabinScene && (state.storedStations.firepit || 0) > 0 ? 'grid' : 'none';
 
   const evolveBtn = document.getElementById('btn-evolve');
   if (currentScene === 'land' && unlocked >= 8 && state.islandLevel < ISLAND_LEVELS.length - 1) {
@@ -1979,7 +1980,6 @@ window.addEventListener('keydown', e => {
     if (designMode) toggleDesignMode();
     cabinDesignMode = false;
     cabinMovingObject = null;
-    cabinPlacingStationId = null;
     window.cabinSelectedObj = null;
     closeModals();
     if (typeof closeNpcModal === 'function') closeNpcModal();
@@ -2055,7 +2055,6 @@ function enterCabinInterior() {
   state.placingItem = null;
   cabinDesignMode = false;
   cabinMovingObject = null;
-  cabinPlacingStationId = null;
   window.cabinSelectedObj = null;
   currentScene = 'cabin_interior';
   PokiAudio.playSfx('door');
@@ -2275,7 +2274,6 @@ function storeDesignObject(obj, list) {
 function toggleCabinDesignMode() {
   cabinDesignMode = !cabinDesignMode;
   cabinMovingObject = null;
-  cabinPlacingStationId = null;
   window.cabinSelectedObj = null;
   showToast(cabinDesignMode
     ? '📐 Diseño de cabaña: clic en un cofre o estación para moverlo. Clic de nuevo sobre él para guardarlo en tu mochila'
@@ -2283,22 +2281,13 @@ function toggleCabinDesignMode() {
   updateHUD();
 }
 
-function selectCabinStationPlacement(stationId) {
-  if (currentScene !== 'cabin_interior' && currentScene !== 'cabin_second_floor') {
-    return showToast('🍳 Entra a la cabaña para colocar la estación');
-  }
-  if (((state.storedStations || {})[stationId] || 0) <= 0) return showToast('❌ No tienes esa estación en tu mochila');
-  cabinDesignMode = false;
-  cabinPlacingStationId = stationId;
-  showToast('📍 Haz clic en un espacio libre dentro de tu casa para colocar la estación');
+function activeStationId() {
+  return typeof activeItemId === 'string' && activeItemId.startsWith('station:') ? activeItemId.slice(8) : null;
 }
 
 function placeCabinStation(tx, ty, floor2, stationId) {
   const stock = (state.storedStations || {})[stationId] || 0;
-  if (stock <= 0) {
-    cabinPlacingStationId = null;
-    return showToast('❌ No tienes esa estación en tu mochila');
-  }
+  if (stock <= 0) return showToast('❌ No tienes esa estación en tu hotbar');
   const meta = CRAFTING_STATIONS.find(s => s.id === stationId);
   const fp = CABIN_STATION_FOOTPRINT[stationId] || { w: 1, h: 1 };
   if (!canPlaceCabinFootprint(floor2, tx, ty, fp.w, fp.h)) {
@@ -2310,7 +2299,6 @@ function placeCabinStation(tx, ty, floor2, stationId) {
   });
   state.storedStations[stationId] = stock - 1;
   if (state.storedStations[stationId] <= 0) delete state.storedStations[stationId];
-  cabinPlacingStationId = null;
   if (stationId === 'firepit') advanceTutorial(8);
   updateHUD();
   saveGame();
@@ -2406,7 +2394,7 @@ function handleCabinCanvasClick(screenX, screenY) {
   const tx = Math.floor(x);
   const ty = Math.floor(y);
   if (cabinDesignMode) return handleCabinDesignClick(tx, ty, false);
-  if (cabinPlacingStationId) return placeCabinStation(tx, ty, false, cabinPlacingStationId);
+  if (activeStationId()) return placeCabinStation(tx, ty, false, activeStationId());
   const clickedStation = state.cabinObjects.find(obj => obj.type === 'station' && footprintContains(obj, tx, ty));
   if (clickedStation) {
     if (!cabinObjPlayerNear(clickedStation)) return showToast('👣 Acércate a la estación');
@@ -2451,7 +2439,7 @@ function handleCabinFloor2CanvasClick(screenX, screenY) {
   const tx = Math.floor(x);
   const ty = Math.floor(y);
   if (cabinDesignMode) return handleCabinDesignClick(tx, ty, true);
-  if (cabinPlacingStationId) return placeCabinStation(tx, ty, true, cabinPlacingStationId);
+  if (activeStationId()) return placeCabinStation(tx, ty, true, activeStationId());
   const clickedStation = state.cabinFloor2Objects.find(obj => obj.type === 'station' && footprintContains(obj, tx, ty));
   if (clickedStation) {
     if (!cabinObjPlayerNear(clickedStation)) return showToast('👣 Acércate a la estación');
@@ -2882,6 +2870,7 @@ function interactAt(tx, ty) {
   }
 
   const activeItem = getHotbarItems().find(item => item.id === activeItemId);
+  if (activeItem && activeItem.type === 'station') return showToast('🏠 Esta estación se coloca dentro de tu cabaña');
   const equippedTool = getEquippedTool();
   const equippedToolDefinition = equippedTool ? TOOL_DEFINITIONS[equippedTool.id] : null;
   if (activeItem && activeItem.type === 'food' &&
