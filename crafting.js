@@ -47,9 +47,9 @@ const RECIPES_CATALOG = [
   { id: 'plank', station: 'workbench', name: 'Tablón de Madera', icon: '🪵', isFood: false, energy: 0, xp: 10, timeSec: 15, req: { wood: 3 } },
   { id: 'oak_beam', station: 'workbench', name: 'Viga de Roble', icon: '🪵', isFood: false, energy: 0, xp: 22, timeSec: 45, req: { oak: 3, plank: 1 } },
   { id: 'mahogany_board', station: 'workbench', name: 'Tabla de Caoba', icon: '🪵', isFood: false, energy: 0, xp: 45, timeSec: 120, req: { mahogany: 3, sap: 1 } },
-  { id: 'axe_t2', station: 'workbench', name: 'Hacha II', icon: '🪓', isFood: false, energy: 0, xp: 40, timeSec: 10, reqSkill: { key: 'foraging', lvl: 10 }, req: { axe_t1: 2, plank: 3, stone: 3 } },
-  { id: 'axe_t3', station: 'workbench', name: 'Hacha III', icon: '🪓', isFood: false, energy: 0, xp: 65, timeSec: 14, reqSkill: { key: 'foraging', lvl: 25 }, req: { axe_t2: 2, oak_beam: 3, iron_ingot: 2, sap: 1 } },
-  { id: 'axe_t4', station: 'workbench', name: 'Hacha IV', icon: '🪓', isFood: false, energy: 0, xp: 90, timeSec: 18, reqSkill: { key: 'foraging', lvl: 45 }, req: { axe_t3: 2, mahogany_board: 3, gold_ingot: 2, voidtonium: 1 } },
+  { id: 'axe_t2', station: 'smithy', name: 'Hacha II', icon: '🪓', isFood: false, energy: 0, xp: 40, timeSec: 10, reqSkill: { key: 'foraging', lvl: 10 }, req: { axe_t1: 2, plank: 3, stone: 3 } },
+  { id: 'axe_t3', station: 'smithy', name: 'Hacha III', icon: '🪓', isFood: false, energy: 0, xp: 65, timeSec: 14, reqSkill: { key: 'foraging', lvl: 25 }, req: { axe_t2: 2, oak_beam: 3, iron_ingot: 2, sap: 1 } },
+  { id: 'axe_t4', station: 'smithy', name: 'Hacha IV', icon: '🪓', isFood: false, energy: 0, xp: 90, timeSec: 18, reqSkill: { key: 'foraging', lvl: 45 }, req: { axe_t3: 2, mahogany_board: 3, gold_ingot: 2, voidtonium: 1 } },
   { id: 'plot_kit_t2', station: 'workbench', name: 'Kit Parcela T2', icon: '📐', isFood: false, energy: 0, xp: 25, timeSec: 8, reqSkill: { key: 'farming', lvl: 10 }, req: { plank: 2, stone: 2 } },
   { id: 'plot_kit_t3', station: 'workbench', name: 'Kit Parcela T3', icon: '📐', isFood: false, energy: 0, xp: 45, timeSec: 12, reqSkill: { key: 'farming', lvl: 25 }, req: { oak_beam: 2, iron_ingot: 2 } },
   { id: 'plot_kit_t4', station: 'workbench', name: 'Kit Parcela T4', icon: '📐', isFood: false, energy: 0, xp: 65, timeSec: 16, reqSkill: { key: 'farming', lvl: 40 }, req: { mahogany_board: 2, gold_ingot: 2 } },
@@ -167,6 +167,12 @@ function ensureCraftState() {
       delivery.req.voidtonium = 1;
     }
   });
+}
+
+// Etiqueta de un requisito; las herramientas indican que se queman las más gastadas.
+function reqLabel(key, qty) {
+  const base = RESOURCE_LABELS[key] || key;
+  return TOOL_DEFINITIONS[key] ? `${qty}× ${base} (quema las ${qty} más gastadas)` : base;
 }
 
 function getItemCount(key) {
@@ -364,7 +370,7 @@ function openStationPanel(stationObj) {
     const have = getItemCount(k);
     if (have < qty) canCook = false;
     const color = have >= qty ? '#86efac' : '#fca5a5';
-    reqHtml += `<div style="color:${color}; font-size:12px;">${RESOURCE_LABELS[k] || k}: <b>${have}/${qty}</b></div>`;
+    reqHtml += `<div style="color:${color}; font-size:12px;">${reqLabel(k, qty)}: <b>${have}/${qty}</b></div>`;
   }
   if (rec.reqSkill) {
     const skillLevel = state.skills?.[rec.reqSkill.key]?.lvl || 1;
@@ -464,6 +470,9 @@ function startCooking(recipeId) {
   showToast(`🔥 Preparando ${rec.name}...`);
 }
 
+// Habilidad que recibe el XP de cada estación de fabricacion.
+const STATION_SKILL_XP = { workbench: 'foraging', smithy: 'foraging', kitchen: 'cooking', bakery: 'cooking' };
+
 function collectCooked() {
   if (!activeStationObj || !activeStationObj.cooking) return;
   if (Date.now() < activeStationObj.cooking.readyAt) return showToast("⏳ Aún no está listo");
@@ -474,10 +483,10 @@ function collectCooked() {
   const recipe = RECIPES_CATALOG.find(item => item.id === c.recipeId);
   if (recipe?.isFertilizer) state.fertilizer += 2 * c.qty;
   else addCraftedItem(c.recipeId, c.qty);
-  if (recipe?.isFood) {
-    addSkillXp('cooking', 20);
-    state.statsCounter.cookedItems++;
-  }
+  const stationSkill = STATION_SKILL_XP[activeStationObj.stationId];
+  if (stationSkill) addSkillXp(stationSkill, c.xp);
+  else if (recipe?.isFood) addSkillXp('cooking', 20);
+  if (recipe?.isFood) state.statsCounter.cookedItems++;
   if (/^(axe|pick|water)_t[2-4]$/.test(c.recipeId)) state.statsCounter.toolsUpgraded += c.qty;
   addXp(c.xp);
   activeStationObj.cooking = null;
@@ -558,7 +567,7 @@ function openDeliveryBoard() {
       const have = getItemCount(k);
       if (have < qty) canDeliver = false;
       reqHtml += `<div style="font-size:12px; color:${have >= qty ? '#86efac' : '#fca5a5'};">
-        ${RESOURCE_LABELS[k] || k}: <b>${have}/${qty}</b>
+        ${reqLabel(k, qty)}: <b>${have}/${qty}</b>
       </div>`;
     }
 
