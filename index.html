@@ -2251,7 +2251,9 @@ function cabinPlacementProblem(floor2, tx, ty, w, h, ignoreObj = null) {
         if (cabinRectHas(CABIN_BED_RECT, px, py)) return 'La cama ocupa ese lugar';
         if (cabinRectHas(CABIN_CLOSET_RECT, px, py)) return 'El clóset ocupa ese lugar';
       }
-      if (!(floor2 ? cabinFloor2Area(px, py) : cabinFloorArea(px, py))) {
+      // En el primer piso, la fila 3 (pegada a la pared, bajo las ventanas) tambien sirve para muebles.
+      const againstWall = !floor2 && py > 3 && py < 4 && px >= 1.5 && px <= 16.5;
+      if (!againstWall && !(floor2 ? cabinFloor2Area(px, py) : cabinFloorArea(px, py))) {
         return 'Fuera del piso caminable: no se puede pegar a las paredes ni a la ventana';
       }
       if (!floor2) {
