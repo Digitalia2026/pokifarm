@@ -275,6 +275,14 @@ function buyCraftingStation(stationId) {
     : `🍳 ${st.name} comprada. Sal a tu isla para colocarla`);
 }
 
+// Una estacion se ve trabajando mientras cocina o si empezo a cocinar hace poco.
+function isStationActive(obj) {
+  if (!obj) return false;
+  const cooking = Boolean(obj.cooking && obj.cooking.readyAt > Date.now());
+  const recent = Boolean(obj.lastActiveAt && Date.now() - obj.lastActiveAt < 2500);
+  return cooking || recent;
+}
+
 const BAKERY_BURN_MS = 5 * 60 * 1000;
 
 function isBakeryLit(obj) {
@@ -416,6 +424,7 @@ function startCooking(recipeId) {
   const rec = RECIPES_CATALOG.find(r => r.id === recipeId);
   if (!rec) return;
   if (activeStationObj.stationId === 'bakery' && !isBakeryLit(activeStationObj)) return showToast('🔥 Enciende el horno con 1 Madera primero');
+  activeStationObj.lastActiveAt = Date.now();
   PokiAudio.playSfx('craft');
   if (rec.reqSkill && (state.skills?.[rec.reqSkill.key]?.lvl || 1) < rec.reqSkill.lvl) {
     const skillName = SKILLS_CATALOG.find(skill => skill.id === rec.reqSkill.key)?.name || rec.reqSkill.key;
@@ -454,6 +463,7 @@ function startCooking(recipeId) {
 function collectCooked() {
   if (!activeStationObj || !activeStationObj.cooking) return;
   if (Date.now() < activeStationObj.cooking.readyAt) return showToast("⏳ Aún no está listo");
+  activeStationObj.lastActiveAt = Date.now();
   PokiAudio.playSfx('craft');
 
   const c = activeStationObj.cooking;
@@ -616,7 +626,9 @@ function drawCraftingStation(obj) {
 
   // Cocina con sprite real: si carga, reemplaza la base, el icono y el NPC genericos.
   const useKitchenSprite = (obj.stationId === 'kitchen' && typeof window.drawKitchenSprite === 'function' && window.drawKitchenSprite(ctx, ox, oy, 1, 1, TILE))
-    || (obj.stationId === 'bakery' && typeof window.drawBakerySprite === 'function' && window.drawBakerySprite(ctx, ox, oy, obj.w || 2, obj.h || 1, TILE, isBakeryLit(obj)));
+    || (obj.stationId === 'bakery' && typeof window.drawBakerySprite === 'function' && window.drawBakerySprite(ctx, ox, oy, obj.w || 2, obj.h || 1, TILE, isBakeryLit(obj)))
+    || (obj.stationId === 'workbench' && typeof window.drawWorkbenchSprite === 'function' && window.drawWorkbenchSprite(ctx, ox, oy, obj.w || 2, obj.h || 1, TILE, isStationActive(obj)))
+    || (obj.stationId === 'smithy' && typeof window.drawSmithySprite === 'function' && window.drawSmithySprite(ctx, ox, oy, obj.w || 2, obj.h || 1, TILE, isStationActive(obj)));
   if (!useKitchenSprite) {
   // Base de la estación
   ctx.fillStyle = '#451a03';

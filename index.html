@@ -2230,7 +2230,7 @@ function placeCabinChest(tx, ty) {
   showToast('🧰 Cofre de Madera colocado en la cabaña');
 }
 
-const STATION_FOOTPRINT = { kitchen: { w: 2, h: 1 }, bakery: { w: 2, h: 1 } };
+const STATION_FOOTPRINT = { kitchen: { w: 2, h: 1 }, bakery: { w: 2, h: 1 }, workbench: { w: 2, h: 1 }, smithy: { w: 2, h: 1 } };
 
 function cabinObjPlayerNear(o) {
   return cabinPlayerNear(o.tx + (o.w || 1) / 2, o.ty + (o.h || 1) / 2, 2.2);

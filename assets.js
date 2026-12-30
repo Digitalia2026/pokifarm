@@ -81,6 +81,8 @@
     CABIN_IMAGE_PATH,
     'assets/kitchen.png',
     'assets/bakery.png',
+    'assets/workbench.png',
+    'assets/smithy.png',
     ...LAND_BIOME_IMAGE_PATHS,
     'cabin_interior_closed.jpeg',
     'cabin_interior_open.jpeg',
@@ -984,6 +986,9 @@
     const w = obj.w || 1, h = obj.h || 1;
     if (obj.stationId === 'kitchen' && drawKitchenSprite(ctx, x, y, w, h, tileSize)) return;
     if (obj.stationId === 'bakery' && drawBakerySprite(ctx, x, y, w, h, tileSize, obj.litUntil > Date.now())) return;
+    const working = typeof isStationActive === 'function' && isStationActive(obj);
+    if (obj.stationId === 'workbench' && drawWorkbenchSprite(ctx, x, y, w, h, tileSize, working)) return;
+    if (obj.stationId === 'smithy' && drawSmithySprite(ctx, x, y, w, h, tileSize, working)) return;
     ctx.fillStyle = '#451a03';
     ctx.fillRect(x + 3, y + 6, w * tileSize - 6, h * tileSize - 10);
     ctx.strokeStyle = '#fbbf24';
@@ -1025,6 +1030,53 @@
     ctx.fill();
     ctx.drawImage(image, src.x, BAKERY_CROP_Y, src.width, BAKERY_CROP_HEIGHT, dx, dy, drawW, drawH);
     ctx.restore();
+    return true;
+  }
+
+  // Talleres animados: hojas horizontales de cuadros (mesa de carpinteria 2 cuadros, yunque 4 cuadros).
+  const WORKBENCH_IMAGE_PATH = 'assets/workbench.png';
+  const WORKBENCH_CROP = { x0: 90, stride: 728, y: 80, width: 571, height: 531 };
+  const SMITHY_IMAGE_PATH = 'assets/smithy.png';
+  const SMITHY_CROP = { x0: 0, stride: 344, y: 219, width: 344, height: 330 };
+  const STATION_DRAW_WIDTH = 96; // 2 cuadros de 48 px
+
+  // Dibuja un cuadro de estacion anclado a la base de su area (footW x footH cuadros).
+  function drawStationFrame(ctx, image, sx, sy, sw, sh, scale, x, y, footW, footH, tileSize) {
+    const drawW = Math.round(sw * scale);
+    const drawH = Math.round(sh * scale);
+    const footCenterX = x + (footW * tileSize) / 2;
+    const footBottom = y + footH * tileSize;
+    const dx = Math.round(footCenterX - drawW / 2);
+    const dy = Math.round(footBottom - drawH);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = 'rgba(25, 16, 12, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(footCenterX, footBottom - 3, STATION_DRAW_WIDTH * 0.42, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(image, sx, sy, sw, sh, dx, dy, drawW, drawH);
+    ctx.restore();
+  }
+
+  // Mesa de carpinteria: cuadro 0 en reposo; alterna 0 y 1 mientras trabaja.
+  function drawWorkbenchSprite(ctx, x, y, footW, footH, tileSize, active) {
+    const image = getImage(WORKBENCH_IMAGE_PATH);
+    if (!image) return false;
+    const c = WORKBENCH_CROP;
+    const frame = active ? Math.floor(Date.now() / 220) % 2 : 0;
+    const scale = STATION_DRAW_WIDTH / c.width;
+    drawStationFrame(ctx, image, c.x0 + frame * c.stride, c.y, c.width, c.height, scale, x, y, footW, footH, tileSize);
+    return true;
+  }
+
+  // Yunque: cuadro 0 en reposo; cicla 1, 2, 3 mientras trabaja.
+  function drawSmithySprite(ctx, x, y, footW, footH, tileSize, active) {
+    const image = getImage(SMITHY_IMAGE_PATH);
+    if (!image) return false;
+    const c = SMITHY_CROP;
+    const frame = active ? 1 + (Math.floor(Date.now() / 180) % 3) : 0;
+    const scale = STATION_DRAW_WIDTH / c.width;
+    drawStationFrame(ctx, image, c.x0 + frame * c.stride, c.y, c.width, c.height, scale, x, y, footW, footH, tileSize);
     return true;
   }
 
@@ -1701,6 +1753,8 @@
   window.drawCabinSecondFloor = drawCabinSecondFloor;
   window.drawKitchenSprite = drawKitchenSprite;
   window.drawBakerySprite = drawBakerySprite;
+  window.drawWorkbenchSprite = drawWorkbenchSprite;
+  window.drawSmithySprite = drawSmithySprite;
   window.drawSunnysideAnimal = drawSunnysideAnimal;
   window.drawSunVilleTerrain = drawSunVilleTerrain;
   window.drawSunVilleBuilding = drawSunVilleBuilding;
