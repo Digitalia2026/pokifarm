@@ -2211,7 +2211,8 @@ function selectCabinChestPlacement() {
 function placeCabinChest(tx, ty) {
   if ((state.crafted.wood_chest || 0) <= 0) return showToast('❌ No tienes cofres de madera');
   const floor2 = currentScene === 'cabin_second_floor';
-  if (!canPlaceCabinFootprint(floor2, tx, ty, 1, 1)) return showToast('❌ El cofre necesita un espacio libre en el piso');
+  const chestProblem = cabinPlacementProblem(floor2, tx, ty, 1, 1);
+  if (chestProblem) return showToast(`❌ ${chestProblem}`);
   state.crafted.wood_chest--;
   const cabinChests = floor2 ? state.cabinFloor2Objects : state.cabinObjects;
   cabinChests.push({
@@ -2239,26 +2240,36 @@ function cabinRectHas(rect, x, y) {
   return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 }
 
-// Revisa que todos los cuadros del mueble sean caminables, sin paredes especiales ni otros muebles.
-function canPlaceCabinFootprint(floor2, tx, ty, w, h, ignoreObj = null) {
+// Devuelve el motivo por el que el mueble no cabe en esa casilla, o null si cabe.
+function cabinPlacementProblem(floor2, tx, ty, w, h, ignoreObj = null) {
   const list = floor2 ? state.cabinFloor2Objects : state.cabinObjects;
   for (let dx = 0; dx < w; dx++) {
     for (let dy = 0; dy < h; dy++) {
       const cx = tx + dx, cy = ty + dy;
       const px = cx + 0.5, py = cy + 0.5;
-      if (!(floor2 ? cabinFloor2Area(px, py) : cabinFloorArea(px, py))) return false;
       if (!floor2) {
-        if (cy >= 9) return false; // frente de la puerta
-        if (cabinRectHas(CABIN_UP_STAIRS_RECT, px, py)) return false;
-        if (cabinRectHas(CABIN_BED_RECT, px, py)) return false;
-        if (cabinRectHas(CABIN_CLOSET_RECT, px, py)) return false;
-      } else if (cabinRectHas(CABIN_DOWN_STAIRS_RECT, px, py)) {
-        return false;
+        if (cabinRectHas(CABIN_BED_RECT, px, py)) return 'La cama ocupa ese lugar';
+        if (cabinRectHas(CABIN_CLOSET_RECT, px, py)) return 'El clóset ocupa ese lugar';
       }
-      if (list.some(o => o !== ignoreObj && footprintContains(o, cx, cy))) return false;
+      if (!(floor2 ? cabinFloor2Area(px, py) : cabinFloorArea(px, py))) {
+        return 'Fuera del piso caminable: no se puede pegar a las paredes ni a la ventana';
+      }
+      if (!floor2) {
+        if (cy >= 9) return 'Frente a la puerta: deja libre la entrada';
+        if (cabinRectHas(CABIN_UP_STAIRS_RECT, px, py)) return 'La escalera no puede quedar tapada';
+      } else if (cabinRectHas(CABIN_DOWN_STAIRS_RECT, px, py)) {
+        return 'La escalera de bajada no puede quedar tapada';
+      }
+      if (list.some(o => o !== ignoreObj && footprintContains(o, cx, cy))) {
+        return 'Ya hay otro mueble en ese cuadro';
+      }
     }
   }
-  return true;
+  return null;
+}
+
+function canPlaceCabinFootprint(floor2, tx, ty, w, h, ignoreObj = null) {
+  return cabinPlacementProblem(floor2, tx, ty, w, h, ignoreObj) === null;
 }
 
 function storeDesignObject(obj, list) {
@@ -2378,9 +2389,8 @@ function placeCabinStation(tx, ty, floor2, stationId) {
   if (stock <= 0) return showToast('❌ No tienes esa estación en tu hotbar');
   const meta = CRAFTING_STATIONS.find(s => s.id === stationId);
   const fp = STATION_FOOTPRINT[stationId] || { w: 1, h: 1 };
-  if (!canPlaceCabinFootprint(floor2, tx, ty, fp.w, fp.h)) {
-    return showToast('❌ No cabe la estación ahí (paredes, cama, clóset, escalera u otro mueble)');
-  }
+  const stationProblem = cabinPlacementProblem(floor2, tx, ty, fp.w, fp.h);
+  if (stationProblem) return showToast(`❌ ${stationProblem}`);
   (floor2 ? state.cabinFloor2Objects : state.cabinObjects).push({
     id: `cabin_st_${Date.now()}`, type: 'station', stationId,
     name: meta ? meta.name : stationId, cooking: null, tx, ty, w: fp.w, h: fp.h
@@ -2409,8 +2419,9 @@ function handleCabinDesignClick(tx, ty, floor2) {
       }
       return true;
     }
-    if (!canPlaceCabinFootprint(floor2, tx, ty, obj.w || 1, obj.h || 1, obj)) {
-      showToast('❌ Ese espacio no es válido (paredes, cama, clóset, escalera u otro mueble)');
+    const moveProblem = cabinPlacementProblem(floor2, tx, ty, obj.w || 1, obj.h || 1, obj);
+    if (moveProblem) {
+      showToast(`❌ ${moveProblem}`);
       return true;
     }
     obj.tx = tx;
