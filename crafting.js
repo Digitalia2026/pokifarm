@@ -3,14 +3,9 @@
 // =========================================================
 
 // Estaciones que solo se colocan dentro de la cabaña (van al hotbar al comprarlas).
-const CABIN_STATION_IDS = ['firepit', 'kitchen'];
+const CABIN_STATION_IDS = ['kitchen'];
 
 const CRAFTING_STATIONS = [
-  {
-    id: 'firepit', name: 'Fogata Rústica', icon: '🔥', npc: 'Chef Bruno', npcColor: '#ea580c',
-    reqSector: 'main', cost: { sol: 30, wood: 3, stone: 2 },
-    desc: 'Cocina platos rápidos para recuperar energía y cumplir pedidos básicos.'
-  },
   {
     id: 'workbench', name: 'Mesa Carpintería', icon: '🪚', npc: 'Carpintero Leo', npcColor: '#b45309',
     reqSector: 'exp1', cost: { sol: 50, wood: 5, stone: 2 },
@@ -39,9 +34,9 @@ const CRAFTING_STATIONS = [
 ];
 
 const RECIPES_CATALOG = [
-  // Fogata Rústica (firepit)
-  { id: 'bread_rustic', station: 'firepit', name: 'Pan Rústico', icon: '🍞', isFood: true, energy: 25, xp: 12, timeSec: 5, req: { wheat: 2 } },
-  { id: 'roasted_wheat', station: 'firepit', name: 'Gachas Doradas', icon: '🥣', isFood: true, energy: 40, xp: 18, timeSec: 7, req: { wheat: 3, honey: 1 } },
+  // Recetas básicas (antes en la Fogata Rústica, ahora en la Cocina Campestre)
+  { id: 'bread_rustic', station: 'kitchen', name: 'Pan Rústico', icon: '🍞', isFood: true, energy: 25, xp: 12, timeSec: 5, req: { wheat: 2 } },
+  { id: 'roasted_wheat', station: 'kitchen', name: 'Gachas Doradas', icon: '🥣', isFood: true, energy: 40, xp: 18, timeSec: 7, req: { wheat: 3, honey: 1 } },
   { id: 'omelette', station: 'kitchen', name: 'Tortilla Campesina', icon: '🍳', isFood: true, energy: 75, xp: 35, timeSec: 8, reqSkill: { key: 'cooking', lvl: 5 }, req: { egg: 2, milk: 1 } },
   { id: 'roast_chicken', station: 'kitchen', name: 'Pollo Asado Real', icon: '🍗', isFood: true, energy: 100, xp: 65, timeSec: 12, reqSkill: { key: 'cooking', lvl: 40 }, req: { chickenMeat: 1, wheat: 2 } },
   { id: 'corn_bread', station: 'kitchen', name: 'Pan de Maíz', icon: '🌽🍞', isFood: true, energy: 55, xp: 28, timeSec: 9, reqSkill: { key: 'cooking', lvl: 5 }, req: { corn: 2, egg: 1 } },
@@ -277,6 +272,37 @@ function buyCraftingStation(stationId) {
   showToast(`🍳 Haz clic en tu pasto libre para colocar: ${st.name}`);
 }
 
+const BAKERY_BURN_MS = 5 * 60 * 1000;
+
+function isBakeryLit(obj) {
+  return Boolean(obj && obj.litUntil && obj.litUntil > Date.now());
+}
+
+function formatBurnTime(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+}
+
+function bakeryHeatHtml(obj) {
+  const lit = isBakeryLit(obj);
+  const status = lit ? `<div style="font-size:11px; color:#fde68a;">⏳ Encendido: ${formatBurnTime(obj.litUntil - Date.now())}</div>` : '';
+  const label = lit ? '➕ Añadir 5 min (1 Madera)' : '🔥 Encender Horno (1 Madera — 5 min)';
+  return `<div style="margin-bottom:8px;">${status}<button class="btn btn-design" style="padding:8px; font-size:12px; width:100%;" onclick="lightBakery()">${label}</button></div>`;
+}
+
+function lightBakery() {
+  const obj = activeStationObj;
+  if (!obj || obj.stationId !== 'bakery') return;
+  if ((state.wood || 0) < 1) return showToast('❌ Necesitas 1 Madera para encender el horno');
+  state.wood -= 1;
+  obj.litUntil = Math.max(Date.now(), obj.litUntil || 0) + BAKERY_BURN_MS;
+  PokiAudio.playSfx('craft');
+  updateHUD();
+  saveGame();
+  showToast('🔥 ¡Horno encendido por 5 minutos!');
+  openStationPanel(obj);
+}
+
 function openStationPanel(stationObj) {
   ensureCraftState();
   activeStationObj = stationObj;
@@ -333,6 +359,7 @@ function openStationPanel(stationObj) {
     reqHtml += `<div style="color:${skillMet ? '#86efac' : '#fca5a5'}; font-size:12px;">📊 ${skillName}: <b>Nv. ${skillLevel}/${rec.reqSkill.lvl}</b></div>`;
   }
 
+  if (stationObj.stationId === 'bakery' && !isBakeryLit(stationObj)) canCook = false;
   const isCooking = stationObj.cooking && Date.now() < stationObj.cooking.readyAt;
   const isReady = stationObj.cooking && Date.now() >= stationObj.cooking.readyAt;
   const secsLeft = isCooking ? Math.ceil((stationObj.cooking.readyAt - Date.now()) / 1000) : 0;
@@ -355,6 +382,7 @@ function openStationPanel(stationObj) {
         ${useHoneyBoost ? '✅' : '⬜'} <b>Boost de Miel (x2):</b> Gasta 1 🍯 Miel para obtener doble platillo (Tienes: ${state.honey} 🍯)
       </div>
     ` : ''}
+    ${stationObj.stationId === 'bakery' ? bakeryHeatHtml(stationObj) : ''}
     <div style="display:flex; flex-direction:column; gap:6px;">
       <button class="btn btn-build" style="padding:10px; font-size:13px;"
         ${(!canCook || isCooking || isReady) ? 'disabled' : ''}
@@ -384,6 +412,7 @@ function startCooking(recipeId) {
   if (!activeStationObj || activeStationObj.cooking) return;
   const rec = RECIPES_CATALOG.find(r => r.id === recipeId);
   if (!rec) return;
+  if (activeStationObj.stationId === 'bakery' && !isBakeryLit(activeStationObj)) return showToast('🔥 Enciende el horno con 1 Madera primero');
   PokiAudio.playSfx('craft');
   if (rec.reqSkill && (state.skills?.[rec.reqSkill.key]?.lvl || 1) < rec.reqSkill.lvl) {
     const skillName = SKILLS_CATALOG.find(skill => skill.id === rec.reqSkill.key)?.name || rec.reqSkill.key;
@@ -468,7 +497,7 @@ function cycleSelectedFood() {
 function eatSelectedFoodOnPlayer() {
   const foods = getAvailableFoods();
   if (foods.length === 0) {
-    return showToast("🍽️ No tienes platillos cocinados. ¡Prepara algo en tu Fogata o Cocina!");
+    return showToast("🍽️ No tienes platillos cocinados. ¡Prepara algo en tu Cocina o Panadería!");
   }
   let food = foods.find(f => f.id === state.selectedFoodId) || foods[0];
   state.selectedFoodId = food.id;
@@ -583,7 +612,8 @@ function drawCraftingStation(obj) {
   const stMeta = CRAFTING_STATIONS.find(s => s.id === obj.stationId) || CRAFTING_STATIONS[0];
 
   // Cocina con sprite real: si carga, reemplaza la base, el icono y el NPC genericos.
-  const useKitchenSprite = obj.stationId === 'kitchen' && typeof window.drawKitchenSprite === 'function' && window.drawKitchenSprite(ctx, ox, oy, 1, 1, TILE);
+  const useKitchenSprite = (obj.stationId === 'kitchen' && typeof window.drawKitchenSprite === 'function' && window.drawKitchenSprite(ctx, ox, oy, 1, 1, TILE))
+    || (obj.stationId === 'bakery' && typeof window.drawBakerySprite === 'function' && window.drawBakerySprite(ctx, ox, oy, obj.w || 2, obj.h || 1, TILE, isBakeryLit(obj)));
   if (!useKitchenSprite) {
   // Base de la estación
   ctx.fillStyle = '#451a03';

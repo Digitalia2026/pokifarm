@@ -844,6 +844,17 @@ state.cabinFloor2Objects = Array.isArray(state.cabinFloor2Objects)
   ? state.cabinFloor2Objects.filter(obj => obj && (obj.type === 'chest' || obj.type === 'station') && Number.isFinite(obj.tx) && Number.isFinite(obj.ty))
   : [];
 state.storedStations = state.storedStations && typeof state.storedStations === 'object' && !Array.isArray(state.storedStations) ? state.storedStations : {};
+// Fogata Rústica eliminada: sus objetos y guardados pasan a Cocina Campestre sin perder nada
+if (state.storedStations.firepit) {
+  state.storedStations.kitchen = (state.storedStations.kitchen || 0) + state.storedStations.firepit;
+  delete state.storedStations.firepit;
+}
+for (const list of [state.objects, state.cabinObjects, state.cabinFloor2Objects]) {
+  if (!Array.isArray(list)) continue;
+  for (const o of list) {
+    if (o && o.type === 'station' && o.stationId === 'firepit') o.stationId = 'kitchen';
+  }
+}
 if (Array.isArray(state.objects)) {
   state.objects = state.objects.filter(obj => {
     if (obj && obj.type === 'station' && (obj.stationId === 'firepit' || obj.stationId === 'kitchen') && !obj.cooking) {
@@ -980,8 +991,8 @@ const TUTORIAL_STEPS = [
   "6. Riego Obligatorio: Selecciona la Regadera 💧 y haz CLIC en el brote verde. ¡Recuerda que sin agua los cultivos nunca crecerán!",
   "7. Cosecha y Nivel: Cuando el trigo brille dorado, usa la Mano ✋ para cosechar, ganar ☀️ SOL y subir tu Nivel (XP).",
   "8. Girasoles Productores: Abre 🌻 arriba a la derecha, construye un Girasol en tu pasto y haz CLIC sobre la producción acumulada.",
-  "9. Estaciones de Crafteo: Abre 🍳 arriba a la derecha, compra la Fogata Rústica 🔥, entra a tu cabaña y colócala DENTRO de la casa para desbloquear recetas. No se puede colocar afuera.",
-  "10. Cocina y Recetas: Entra a tu cabaña, haz CLIC en tu Fogata Rústica, elige Pan Rústico 🍞, pulsa 'Cocinar' y luego 'Recoger' al terminar el tiempo.",
+  "9. Estaciones de Crafteo: Abre 🍳 arriba a la derecha, compra la Cocina Campestre 🍳, entra a tu cabaña y colócala DENTRO de la casa para desbloquear recetas. No se puede colocar afuera.",
+  "10. Cocina y Recetas: Entra a tu cabaña, haz CLIC en tu Cocina Campestre, elige Pan Rústico 🍞, pulsa 'Cocinar' y luego 'Recoger' al terminar el tiempo.",
   "11. Recuperar Energía: Selecciona el Pan Rústico 🍞 en tu hotbar y haz CLIC encima de tu propio personaje para comértelo y recuperar Energía ⚡.",
   "12. Tablero de Entregas: Abre 📦 arriba a la derecha y entrega pedidos de aldeanos para ganar ☀️ SOL, XP y tokens 🪙 POKI.",
   "13. Expansión y Modo Diseño: Haz CLIC en el cartel 'VENTA' para agrandar tu isla, o pulsa 'M' (📐) para mover árboles, rocas y edificios sin colisiones.",
@@ -1157,7 +1168,7 @@ function getHotbarItems() {
     const count = state.storedStations[stationId] || 0;
     if (count <= 0) return;
     const meta = CRAFTING_STATIONS.find(s => s.id === stationId);
-    items.push({ id: 'station:' + stationId, icon: meta ? meta.icon : '🍳', name: meta ? meta.name : stationId, count, type: 'station' });
+    items.push({ id: 'station:' + stationId, stationId, icon: meta ? meta.icon : '🍳', name: meta ? meta.name : stationId, count, type: 'station' });
   });
   if (state.fertilizer > 0) {
     items.push({ id: 'fertilizer', icon: '💩✨', name: 'Abono', count: state.fertilizer, type: 'fertilizer' });
@@ -2216,7 +2227,7 @@ function placeCabinChest(tx, ty) {
   showToast('🧰 Cofre de Madera colocado en la cabaña');
 }
 
-const CABIN_STATION_FOOTPRINT = { kitchen: { w: 2, h: 1 } };
+const STATION_FOOTPRINT = { kitchen: { w: 2, h: 1 }, bakery: { w: 2, h: 1 } };
 
 function cabinObjPlayerNear(o) {
   return cabinPlayerNear(o.tx + (o.w || 1) / 2, o.ty + (o.h || 1) / 2, 2.2);
@@ -2281,6 +2292,66 @@ function toggleCabinDesignMode() {
   updateHUD();
 }
 
+// Colocar una estación del hotbar en La Land (horno; la cocina solo va dentro de la casa).
+function placeLandStationFromHotbar(tx, ty, stationId) {
+  if ((state.storedStations[stationId] || 0) <= 0) return showToast('❌ No tienes esa estación en tu hotbar');
+  if (!isTileInRange(tx, ty)) return showToast('👣 Acércate un poco más');
+  const fp = STATION_FOOTPRINT[stationId] || { w: 1, h: 1 };
+  if (!canPlaceAt(tx, ty, fp.w, fp.h)) return showToast('❌ Ese cuadro está ocupado o fuera de tu terreno');
+  const meta = CRAFTING_STATIONS.find(s => s.id === stationId);
+  state.objects.push({
+    id: 'st_' + Date.now(), type: 'station', stationId,
+    name: meta ? meta.name : stationId, cooking: null, litUntil: 0,
+    tx, ty, w: fp.w, h: fp.h, sector: getSectorAt(tx, ty)
+  });
+  state.storedStations[stationId] -= 1;
+  if (state.storedStations[stationId] <= 0) delete state.storedStations[stationId];
+  updateHUD();
+  saveGame();
+  showToast(`${meta ? meta.icon : '🍳'} ${meta ? meta.name : 'Estación'} colocada en tu isla`);
+}
+
+// Horno bajo el cursor (en La Land o en la cabaña) para mostrar su tooltip.
+function getHoveredBakery() {
+  if (currentScene === 'land') {
+    const o = state.objects.find(obj => obj.type === 'station' && obj.stationId === 'bakery' && footprintContains(obj, mouse.tx, mouse.ty));
+    if (!o) return null;
+    const camX = Math.floor(canvas.width / 2 - state.player.x);
+    const camY = Math.floor(canvas.height / 2 - state.player.y);
+    return { obj: o, x: camX + (o.tx + (o.w || 1) / 2) * TILE, y: camY + o.ty * TILE };
+  }
+  if (currentScene === 'cabin_interior' || currentScene === 'cabin_second_floor') {
+    const viewport = getCabinViewport();
+    const tx = Math.floor((mouse.screenX - viewport.x) / TILE);
+    const ty = Math.floor((mouse.screenY - viewport.y) / TILE);
+    const list = currentScene === 'cabin_second_floor' ? state.cabinFloor2Objects : state.cabinObjects;
+    const o = list.find(obj => obj.type === 'station' && obj.stationId === 'bakery' && footprintContains(obj, tx, ty));
+    if (!o) return null;
+    return { obj: o, x: viewport.x + (o.tx + (o.w || 1) / 2) * TILE, y: viewport.y + o.ty * TILE };
+  }
+  return null;
+}
+
+function updateStationTooltip() {
+  const tip = document.getElementById('station-tooltip');
+  if (!tip) return;
+  const hit = getHoveredBakery();
+  if (!hit) {
+    tip.style.display = 'none';
+    return;
+  }
+  const lit = isBakeryLit(hit.obj);
+  tip.textContent = lit
+    ? `🔥 Horno Encendido (⏳ ${formatBurnTime(hit.obj.litUntil - Date.now())})`
+    : '🪵 Horno Apagado (Clic para encender con 1 Madera)';
+  const rect = canvas.getBoundingClientRect();
+  const scale = rect.width / canvas.width;
+  tip.style.left = `${rect.left + hit.x * scale}px`;
+  tip.style.top = `${rect.top + (hit.y - 92) * scale}px`;
+  tip.style.display = 'block';
+}
+setInterval(updateStationTooltip, 200);
+
 function activeStationId() {
   return typeof activeItemId === 'string' && activeItemId.startsWith('station:') ? activeItemId.slice(8) : null;
 }
@@ -2289,7 +2360,7 @@ function placeCabinStation(tx, ty, floor2, stationId) {
   const stock = (state.storedStations || {})[stationId] || 0;
   if (stock <= 0) return showToast('❌ No tienes esa estación en tu hotbar');
   const meta = CRAFTING_STATIONS.find(s => s.id === stationId);
-  const fp = CABIN_STATION_FOOTPRINT[stationId] || { w: 1, h: 1 };
+  const fp = STATION_FOOTPRINT[stationId] || { w: 1, h: 1 };
   if (!canPlaceCabinFootprint(floor2, tx, ty, fp.w, fp.h)) {
     return showToast('❌ No cabe la estación ahí (paredes, cama, clóset, escalera u otro mueble)');
   }
@@ -2299,7 +2370,7 @@ function placeCabinStation(tx, ty, floor2, stationId) {
   });
   state.storedStations[stationId] = stock - 1;
   if (state.storedStations[stationId] <= 0) delete state.storedStations[stationId];
-  if (stationId === 'firepit') advanceTutorial(8);
+  if (stationId === 'kitchen') advanceTutorial(8);
   updateHUD();
   saveGame();
   showToast(`${meta ? meta.icon : '🍳'} ${meta ? meta.name : 'Estación'} colocada dentro de tu cabaña`);
@@ -2870,7 +2941,10 @@ function interactAt(tx, ty) {
   }
 
   const activeItem = getHotbarItems().find(item => item.id === activeItemId);
-  if (activeItem && activeItem.type === 'station') return showToast('🏠 Esta estación se coloca dentro de tu cabaña');
+  if (activeItem && activeItem.type === 'station') {
+    if (CABIN_STATION_IDS.includes(activeItem.stationId)) return showToast('🏠 Esta estación se coloca dentro de tu cabaña');
+    return placeLandStationFromHotbar(tx, ty, activeItem.stationId);
+  }
   const equippedTool = getEquippedTool();
   const equippedToolDefinition = equippedTool ? TOOL_DEFINITIONS[equippedTool.id] : null;
   if (activeItem && activeItem.type === 'food' &&
@@ -2911,7 +2985,8 @@ function interactAt(tx, ty) {
   if (interactWithAnimalAt(tx, ty)) return;
 
   if (state.placingItem) {
-    if (!isTileFree(tx, ty)) return showToast("❌ Ese cuadro está ocupado o fuera de tu terreno");
+    const pendingFp = state.placingItem.kind === 'station' ? (STATION_FOOTPRINT[state.placingItem.data.id] || { w: 1, h: 1 }) : { w: 1, h: 1 };
+    if (!canPlaceAt(tx, ty, pendingFp.w, pendingFp.h)) return showToast("❌ Ese cuadro está ocupado o fuera de tu terreno");
     const secKey = getSectorAt(tx, ty);
     const item = state.placingItem;
     if (item.kind === 'sunflower') {
@@ -2941,7 +3016,7 @@ function interactAt(tx, ty) {
     } else if (item.kind === 'station') {
       state.objects.push({
         id: 'st_' + Date.now(), type: 'station', stationId: item.data.id,
-        name: item.data.name, cooking: null, tx, ty, w: 1, h: 1, sector: secKey
+        name: item.data.name, cooking: null, litUntil: 0, tx, ty, w: pendingFp.w, h: pendingFp.h, sector: secKey
       });
       addXp(25);
       showToast(`🍳 ¡${item.data.name} construida! (+25 XP)`);
@@ -4183,5 +4258,6 @@ updateHUD();
   requestAnimationFrame(frame);
 })();
 </script>
+<div id="station-tooltip" style="display:none; position:fixed; transform:translate(-50%,-100%); background:rgba(0,0,0,0.8); color:#fff; padding:4px 8px; border-radius:6px; font:bold 12px sans-serif; pointer-events:none; z-index:50; white-space:nowrap;"></div>
 </body>
 </html>

@@ -80,6 +80,7 @@
   const paths = [
     CABIN_IMAGE_PATH,
     'assets/kitchen.png',
+    'assets/bakery.png',
     ...LAND_BIOME_IMAGE_PATHS,
     'cabin_interior_closed.jpeg',
     'cabin_interior_open.jpeg',
@@ -982,6 +983,7 @@
     const y = Math.round(obj.ty * tileSize);
     const w = obj.w || 1, h = obj.h || 1;
     if (obj.stationId === 'kitchen' && drawKitchenSprite(ctx, x, y, w, h, tileSize)) return;
+    if (obj.stationId === 'bakery' && drawBakerySprite(ctx, x, y, w, h, tileSize, obj.litUntil > Date.now())) return;
     ctx.fillStyle = '#451a03';
     ctx.fillRect(x + 3, y + 6, w * tileSize - 6, h * tileSize - 10);
     ctx.strokeStyle = '#fbbf24';
@@ -990,8 +992,40 @@
     ctx.font = '22px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fff';
-    const icons = { kitchen: '🍳', firepit: '🔥' };
+    const icons = { kitchen: '🍳', bakery: '🥐' };
     ctx.fillText(icons[obj.stationId] || '🔧', x + (w * tileSize) / 2, y + h * tileSize - 12);
+  }
+
+  // Horno de Panadería: assets/bakery.png trae dos hornos lado a lado (izquierda apagado, derecha encendido).
+  const BAKERY_IMAGE_PATH = 'assets/bakery.png';
+  const BAKERY_CROP_Y = 123;
+  const BAKERY_CROP_HEIGHT = 425;
+  const BAKERY_CROP_OFF = { x: 189, width: 471 };  // mitad izquierda: horno apagado
+  const BAKERY_CROP_ON = { x: 744, width: 472 };   // mitad derecha: horno encendido
+  const BAKERY_DRAW_WIDTH = 96;                    // 2 cuadros de 48 px
+
+  // Dibuja el horno anclado a la base de su area (footW x footH cuadros). Devuelve false si aun no carga.
+  function drawBakerySprite(ctx, x, y, footW, footH, tileSize, lit) {
+    const image = getImage(BAKERY_IMAGE_PATH);
+    if (!image) return false;
+    const src = lit ? BAKERY_CROP_ON : BAKERY_CROP_OFF;
+    const scale = BAKERY_DRAW_WIDTH / BAKERY_CROP_OFF.width;
+    const drawW = Math.round(src.width * scale);
+    const drawH = Math.round(BAKERY_CROP_HEIGHT * scale);
+    const footCenterX = x + (footW * tileSize) / 2;
+    const footBottom = y + footH * tileSize;
+    const dx = Math.round(footCenterX - drawW / 2);
+    const dy = Math.round(footBottom - drawH);
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = 'rgba(25, 16, 12, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(footCenterX, footBottom - 3, BAKERY_DRAW_WIDTH * 0.42, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(image, src.x, BAKERY_CROP_Y, src.width, BAKERY_CROP_HEIGHT, dx, dy, drawW, drawH);
+    ctx.restore();
+    return true;
   }
 
   function drawCabinObjects(ctx, cabinObjects, tileSize) {
@@ -1666,6 +1700,7 @@
   window.drawCabinInterior = drawCabinInterior;
   window.drawCabinSecondFloor = drawCabinSecondFloor;
   window.drawKitchenSprite = drawKitchenSprite;
+  window.drawBakerySprite = drawBakerySprite;
   window.drawSunnysideAnimal = drawSunnysideAnimal;
   window.drawSunVilleTerrain = drawSunVilleTerrain;
   window.drawSunVilleBuilding = drawSunVilleBuilding;
