@@ -23,7 +23,7 @@ const CRAFTING_STATIONS = [
   },
   {
     id: 'smithy', name: 'Yunque Herrería', icon: '⚒️', npc: 'Herrero Vulcan', npcColor: '#475569',
-    reqSector: 'exp5', cost: { sol: 160, wood: 8, stone: 10 },
+    reqSector: 'exp2', cost: { sol: 160, wood: 8, stone: 10 },
     desc: 'Funde lingotes de hierro y herramientas de alto valor.'
   },
   {
