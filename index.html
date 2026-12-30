@@ -1217,6 +1217,7 @@ function renderHotbar() {
 }
 
 function selectHotbarItem(id) {
+  if (cabinDesignMode && String(id).startsWith('station:')) resetCabinDesignUi();
   const item = getHotbarItems().find(candidate => candidate.id === id);
   if (!item) return;
   activeItemId = id;
@@ -2117,6 +2118,7 @@ function exitCabinInterior() {
   state.player.dir = 'down';
   state.player.walkCycle = 0;
   currentScene = 'land';
+  resetCabinDesignUi();
   PokiAudio.playSfx('door');
   PokiAudio.setSceneMusic('land');
   updateMouseTile();
@@ -2282,10 +2284,25 @@ function storeDesignObject(obj, list) {
   return true;
 }
 
+// Restaura el botón 📐 a su color normal y apaga el diseño de la cabaña.
+function resetCabinDesignUi() {
+  cabinDesignMode = false;
+  cabinMovingObject = null;
+  window.cabinSelectedObj = null;
+  const btn = document.getElementById('btn-design');
+  if (btn) {
+    btn.style.background = '#10b981';
+    btn.style.color = '#064e3b';
+  }
+}
+
 function toggleCabinDesignMode() {
   cabinDesignMode = !cabinDesignMode;
   cabinMovingObject = null;
   window.cabinSelectedObj = null;
+  const btn = document.getElementById('btn-design');
+  btn.style.background = cabinDesignMode ? '#f59e0b' : '#10b981';
+  btn.style.color = cabinDesignMode ? '#1f2937' : '#064e3b';
   showToast(cabinDesignMode
     ? '📐 Diseño de cabaña: clic en un cofre o estación para moverlo. Clic de nuevo sobre él para guardarlo en tu mochila'
     : '📐 Modo Diseño de la cabaña desactivado');

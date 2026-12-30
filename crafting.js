@@ -220,7 +220,8 @@ function addCraftedItem(key, qty) {
 }
 
 function openStationsShop() {
-  if (currentScene !== 'land') return showToast("🏝️ Vuelve a tu Land para comprar estaciones");
+  const inCabin = currentScene === 'cabin_interior' || currentScene === 'cabin_second_floor';
+  if (currentScene !== 'land' && !inCabin) return showToast("🏝️ Vuelve a tu Land o a tu cabaña para comprar estaciones");
   const list = document.getElementById('stations-list');
   list.innerHTML = '';
 
@@ -269,7 +270,9 @@ function buyCraftingStation(stationId) {
   state.placingItem = { kind: 'station', data: st };
   closeModals();
   updateHUD();
-  showToast(`🍳 Haz clic en tu pasto libre para colocar: ${st.name}`);
+  showToast(currentScene === 'land'
+    ? `🍳 Haz clic en tu pasto libre para colocar: ${st.name}`
+    : `🍳 ${st.name} comprada. Sal a tu isla para colocarla`);
 }
 
 const BAKERY_BURN_MS = 5 * 60 * 1000;
